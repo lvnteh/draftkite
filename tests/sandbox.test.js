@@ -204,27 +204,21 @@ async function reviewerFor(protoId) {
     expect(res.status).toBe(201);
   });
 
-  test('POST /p/:token/enter rejects a CROSS-origin (foreign) submission', async () => {
-    // The entry form is a TOP-LEVEL navigation: browsers may legitimately send
-    // Origin: null for a same-origin form post, so opaque origin is NOT treated
-    // as hostile here (the hidden _csrf token proves same-origin intent instead).
-    // A NAMED foreign origin, however, is a classic CSRF and is rejected.
+  test('POST /p/:token/enter is retired — a logged-out email submission cannot open a prototype', async () => {
+    // The general email-entry gate was retired when personal invitations shipped
+    // (2026-11-30 plan, Task 0). A logged-out email POST no longer establishes a
+    // session; it returns 410 Gone with no email processing and no disclosure.
     const agent = request.agent(app);
     const res = await agent
       .post(`/p/${htmlToken}/enter`)
-      .set('Origin', 'http://evil.example')
       .send({ email: 'rev@sap.com' });
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(410);
   });
 
-  test('POST /p/:token/enter allows a same-origin / origin-less submission (token not hard-enforced in test)', async () => {
-    const agent = request.agent(app);
-    const res = await agent
-      .post(`/p/${htmlToken}/enter`)
-      .send({ email: 'rev@sap.com' });
-    // Allowlisted email → redirect to the view (302). Proves the form-nav guard
-    // does not block a legitimate same-origin entry.
-    expect(res.status).toBe(302);
-    expect(res.headers.location).toBe(`/p/${htmlToken}/view`);
+  test('GET /p/:token no longer renders an email form (invitation required)', async () => {
+    const res = await request(app).get(`/p/${htmlToken}`);
+    expect(res.status).toBe(200);
+    expect(res.text).not.toContain('name="email"');
+    expect(res.text).toContain('personal invitation');
   });
 });

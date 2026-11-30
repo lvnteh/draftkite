@@ -35,6 +35,11 @@ module.exports = {
   baseUrl: process.env.BASE_URL || 'http://localhost:3000',
   uploadsPath: process.env.UPLOADS_PATH || './uploads',
   databaseUrl: process.env.DATABASE_URL || '',
+  // Dedicated 32-byte key (hex or base64) for AES-256-GCM encryption of reviewer
+  // invitation link secrets, so an admin can re-Copy a link without rotating it.
+  // Kept OUT of the DB and the repo. Resolved lazily (see services/invitationCrypto)
+  // so the app boots without it; only invitation issuance/copy require it.
+  invitationSecretKey: process.env.INVITATION_SECRET_KEY || '',
   supabaseUrl: process.env.SUPABASE_URL || '',
   supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
   storageBucket: process.env.SUPABASE_STORAGE_BUCKET || 'prototypes',

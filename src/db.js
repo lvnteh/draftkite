@@ -403,6 +403,126 @@ async function initDb() {
       ON storage_cleanup_queue(status, next_attempt_at)
   `);
 
+  // --- Personal reviewer invitations (2026-11-30 plan) ---
+  // A personal invitation binds ONE reviewer email to ONE prototype. The link
+  // secret authorizes entry as that reviewer; the email gate confirms intent.
+  // See docs/superpowers/plans/2026-11-30-personal-reviewer-invitations.md.
+  //
+  // Columns:
+  //   email              : normalized (trim+lowercase) reviewer address. Immutable
+  //                        for the row's life — correcting an email revokes this
+  //                        row and creates a different one (never reassigns).
+  //   credential_version : bumped by replace/reissue. A grant stamped with an old
+  //                        version fails its next check. Extend does NOT bump it.
+  //   row_revision       : bumped by EVERY lifecycle mutation (extend/replace/
+  //                        revoke/archive/reissue). Stale-admin-action guard.
+  //   token_hash         : SHA-256 of the raw secret, UNIQUE, for lookup/compare.
+  //                        Nulled on revoke/archive so the secret can't be matched.
+  //   secret_enc         : AES-256-GCM ciphertext of the raw secret (iv:tag:ct hex)
+  //                        under INVITATION_SECRET_KEY, so an admin can re-Copy the
+  //                        link without rotating it. Nulled on revoke/archive.
+  //   status             : 'active' only while live. revoke/archive set the matching
+  //                        timestamp; expiry is COMPUTED from expires_at + now, not
+  //                        stored as a status (an active row past expires_at reads as
+  //                        Expired). 'archived' hides from normal lists.
+  //   first_opened_at    : first SUCCESSFUL email-gate entry (never set by GET/HEAD,
+  //                        previews, bad-email attempts, or admin Copy).
+  //   last_activity_at   : last authorized reviewer request through this invitation.
+  // one managed (non-archived) row per (prototype_id, email): partial unique index.
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS reviewer_invitations (
+      id                 TEXT PRIMARY KEY,
+      prototype_id       TEXT NOT NULL REFERENCES prototypes(id) ON DELETE CASCADE,
+      email              TEXT NOT NULL,
+      credential_version INTEGER NOT NULL DEFAULT 1,
+      row_revision       INTEGER NOT NULL DEFAULT 1,
+      token_hash         TEXT UNIQUE,
+      secret_enc         TEXT,
+      status             TEXT NOT NULL DEFAULT 'active'
+                           CONSTRAINT reviewer_invitations_status_check
+                           CHECK (status IN ('active','revoked','archived')),
+      created_by         TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at         TEXT NOT NULL,
+      issued_at          TEXT NOT NULL,
+      expires_at         TEXT NOT NULL,
+      revoked_at         TEXT,
+      archived_at        TEXT,
+      first_opened_at    TEXT,
+      last_activity_at   TEXT
+    )
+  `);
+  // At most one MANAGED (active/revoked but not archived) invitation per
+  // prototype+email, so re-adding an existing reviewer can't silently mint a
+  // second live credential. Archived rows are excluded so history can pile up and
+  // a Reissue after archiving is always possible.
+  await _pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_reviewer_inv_managed
+      ON reviewer_invitations(prototype_id, LOWER(email))
+      WHERE status <> 'archived'
+  `);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_reviewer_inv_proto ON reviewer_invitations(prototype_id)`);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_reviewer_inv_expiry ON reviewer_invitations(status, expires_at)`);
+
+  // Append-only lifecycle audit: issue/extend/replace/revoke/archive/reissue/
+  // authorization-removal. Never stores a raw secret. actor_user_id is the admin
+  // who performed it (NULL for a system-triggered authorization-removal event).
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS reviewer_invitation_events (
+      id            TEXT PRIMARY KEY,
+      invitation_id TEXT NOT NULL REFERENCES reviewer_invitations(id) ON DELETE CASCADE,
+      event         TEXT NOT NULL,
+      actor_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      detail        TEXT,
+      created_at    TEXT NOT NULL
+    )
+  `);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_reviewer_inv_events ON reviewer_invitation_events(invitation_id, created_at)`);
+
+  // Server-side reviewer session store. SEPARATE from express-session (account
+  // auth) — a reviewer cookie carries only an opaque session id; every grant
+  // lives here. One session row owns N prototype-scoped grants (the 20-grant cap
+  // is enforced in the service). A grant is bound to an invitation + credential
+  // version + prototype with a FIXED expiry; ordinary activity never extends it.
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS reviewer_sessions (
+      id          TEXT PRIMARY KEY,
+      csrf_token  TEXT NOT NULL,
+      created_at  TEXT NOT NULL,
+      expires_at  TEXT NOT NULL
+    )
+  `);
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS reviewer_grants (
+      id                 TEXT PRIMARY KEY,
+      session_id         TEXT NOT NULL REFERENCES reviewer_sessions(id) ON DELETE CASCADE ON UPDATE CASCADE,
+      invitation_id      TEXT NOT NULL REFERENCES reviewer_invitations(id) ON DELETE CASCADE,
+      prototype_id       TEXT NOT NULL REFERENCES prototypes(id) ON DELETE CASCADE,
+      credential_version INTEGER NOT NULL,
+      entered_at         TEXT NOT NULL,
+      expires_at         TEXT NOT NULL,
+      UNIQUE (session_id, prototype_id)
+    )
+  `);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_reviewer_grants_session ON reviewer_grants(session_id)`);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_reviewer_sessions_expiry ON reviewer_sessions(expires_at)`);
+
+  // Ensure the session_id FK carries ON UPDATE CASCADE even on databases where
+  // reviewer_grants was created before that clause was added — session-id rotation
+  // (fixation defense) UPDATEs the reviewer_sessions PK and must carry grants along.
+  await _pool.query(`
+    DO $$ BEGIN
+      ALTER TABLE reviewer_grants DROP CONSTRAINT IF EXISTS reviewer_grants_session_id_fkey;
+      ALTER TABLE reviewer_grants ADD CONSTRAINT reviewer_grants_session_id_fkey
+        FOREIGN KEY (session_id) REFERENCES reviewer_sessions(id) ON DELETE CASCADE ON UPDATE CASCADE;
+    END $$
+  `);
+
+  // Stable invited-reviewer comment authorship. author_kind extends to
+  // 'invited_reviewer'; author_invitation_id is the STABLE identity (survives link
+  // replacement, so own-comment edit rights persist across a new link). The
+  // display email is a server-derived snapshot written into comments.email.
+  await _pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS author_invitation_id TEXT REFERENCES reviewer_invitations(id) ON DELETE SET NULL`);
+
   // org_id is the tenant boundary on prototypes. Nullable at first (existing
   // rows), backfilled by the migration below, then enforced NOT NULL (see the
   // EMS consolidation migration + the ALTER ... SET NOT NULL after it).
@@ -731,6 +851,8 @@ async function cleanDb() {
     TRUNCATE TABLE comments, prototype_versions, prototypes, allowlist,
                    access_log, nav_events, explanations, api_tokens,
                    docs_repos, org_invitations, storage_cleanup_queue,
+                   reviewer_grants, reviewer_sessions,
+                   reviewer_invitation_events, reviewer_invitations,
                    org_memberships, organizations, users
     RESTART IDENTITY CASCADE
   `);

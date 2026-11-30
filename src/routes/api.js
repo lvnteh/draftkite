@@ -5,9 +5,22 @@ const { nanoid } = require('nanoid');
 const annotations = require('../services/annotations');
 const storage = require('../services/storage');
 const orgs = require('../services/orgs');
+const reviewerSessions = require('../services/reviewerSessions');
 const reviewerCsrf = require('../middleware/reviewerCsrf');
 
 const router = express.Router();
+
+// Make the reviewer-session CSRF token available to the CSRF guard so a
+// personal-invitation reviewer (who has NO account session) can authorize
+// mutations with the token stamped into their review shell. Best-effort: absence
+// just means the account-token branch decides. Runs before the guard.
+router.use(async (req, res, next) => {
+  try {
+    const session = await reviewerSessions.getSession(req);
+    if (session) req._reviewerCsrfToken = session.csrf_token;
+  } catch { /* ignore — guard falls back to account token */ }
+  next();
+});
 
 // CSRF + same-origin / opaque-origin guard for these cookie-authenticated
 // reviewer mutations. Applied router-wide: it is a no-op for safe methods and
@@ -85,12 +98,17 @@ async function handleScreenshot(screenshot) {
 //   { kind:'account', userId, email, role }  — an authenticated org MEMBER acting
 //        with their account (role = 'admin' | 'viewer'); identity is the canonical
 //        users.email, NEVER a request-body email.
-//   { kind:'reviewer', email }               — a share-link reviewer whose session
-//        is bound to EXACTLY this prototype AND whose session email still passes
-//        the effective-access rule (explicit allowlist OR current same-org member
-//        email). A member entering their email on an own-org link lands here.
+//   { kind:'invited_reviewer', email, invitationId } — a PERSONAL-invitation
+//        reviewer whose separate reviewer-session grant for EXACTLY this prototype
+//        revalidates (credential version current, invitation active, effective
+//        access still holds). invitationId is the STABLE author identity (survives
+//        link replacement). The display email is the server-held invitation email.
+//   { kind:'reviewer', email }               — a LEGACY share-link reviewer whose
+//        shared-session is bound to this prototype AND whose session email still
+//        passes effective access. (Retained for existing sessions; no new ones.)
 //   null                                       — not authorized for this prototype.
-// An account membership takes precedence (richer capabilities) when both apply.
+// An account membership takes precedence (richer capabilities); then a personal
+// invitation grant; then a legacy shared-session reviewer.
 async function resolveActor(req, prototypeId) {
   if (!prototypeId || !req.session) return null;
 
@@ -107,9 +125,14 @@ async function resolveActor(req, prototypeId) {
     }
   }
 
-  // Reviewer actor: the share session must be bound to THIS prototype, and the
-  // session email must STILL satisfy the effective-access rule (re-checked here,
-  // not trusted from when the session was created).
+  // Personal-invitation reviewer: a separate reviewer-session grant for THIS
+  // prototype that still revalidates (see reviewerSessions.resolveGrant).
+  const grant = await reviewerSessions.resolveGrant(req, prototypeId);
+  if (grant) {
+    return { kind: 'invited_reviewer', email: (grant.email || '').toLowerCase(), invitationId: grant.invitation.id };
+  }
+
+  // Legacy shared-session reviewer: bound to THIS prototype, email still effective.
   if (req.session.prototypeId === prototypeId && req.session.customerEmail) {
     const { allowed } = await orgs.effectiveReviewerAccess(prototypeId, req.session.customerEmail);
     if (allowed) return { kind: 'reviewer', email: (req.session.customerEmail || '').toLowerCase() };
@@ -126,8 +149,14 @@ const canExplain = (actor) => !!actor && actor.kind === 'account' && actor.role 
 
 // May `actor` edit/delete THIS comment row? Admins may always (moderation).
 // Otherwise only the ORIGINAL author, and only within the 5-minute window, keyed
-// off the server-derived author identity (author_user_id for accounts,
-// author_kind='reviewer' + email for reviewers) — never the request-body email.
+// off the server-derived author identity — never the request-body email:
+//   account          : author_user_id === actor.userId
+//   invited_reviewer : author_invitation_id === actor.invitationId (STABLE across
+//                      link replacement, so a reviewer keeps own-comment rights
+//                      after confirming with a new link). An email match alone is
+//                      NEVER sufficient — a legacy email-entry session supplying
+//                      the same address cannot edit an invited reviewer's comment.
+//   reviewer (legacy): author_kind==='reviewer' && email matches
 // Legacy rows (author_kind NULL) have insufficient identity and are admin-only.
 function canEditOwnComment(actor, row) {
   if (canModerate(actor)) return true;
@@ -135,6 +164,7 @@ function canEditOwnComment(actor, row) {
   const withinWindow = (Date.now() - new Date(row.created_at).getTime()) <= EDIT_WINDOW_MS;
   if (!withinWindow) return false;
   if (actor.kind === 'account') return row.author_kind === 'account' && row.author_user_id === actor.userId;
+  if (actor.kind === 'invited_reviewer') return row.author_kind === 'invited_reviewer' && row.author_invitation_id === actor.invitationId;
   if (actor.kind === 'reviewer') return row.author_kind === 'reviewer' && (row.email || '').toLowerCase() === actor.email;
   return false;
 }
@@ -153,6 +183,7 @@ router.post('/comments', async (req, res) => {
     const commentEmail = actor.email;
     const authorUserId = actor.kind === 'account' ? actor.userId : null;
     const authorKind = actor.kind;
+    const authorInvitationId = actor.kind === 'invited_reviewer' ? actor.invitationId : null;
 
     try {
       let versionId;
@@ -169,7 +200,7 @@ router.post('/comments', async (req, res) => {
       }
       const shot = parentId ? null : await handleScreenshot(screenshot);
       const { id } = await annotations.createComment(prototypeId, versionId,
-        { email: commentEmail, type, comment, element, breadcrumb, pageUrl, tag, xPct, yPct, parentId, anchor, authorUserId, authorKind, ...(shot || {}) });
+        { email: commentEmail, type, comment, element, breadcrumb, pageUrl, tag, xPct, yPct, parentId, anchor, authorUserId, authorKind, authorInvitationId, ...(shot || {}) });
       return res.status(201).json({ ok: true, id });
     } catch (e) {
       if (e.code === 'ANCHOR_REQUIRED') return res.status(400).json({ error: 'Range comment requires an anchor quote.' });
@@ -198,7 +229,7 @@ router.patch('/comments/:commentId', async (req, res) => {
   const { comment } = req.body;
   if (!comment || !comment.trim()) return res.status(400).json({ error: 'Comment is required.' });
   const { rows } = await getDb().query(
-    'SELECT id, prototype_id, author_user_id, author_kind, email, created_at FROM comments WHERE id = $1',
+    'SELECT id, prototype_id, author_user_id, author_kind, author_invitation_id, email, created_at FROM comments WHERE id = $1',
     [req.params.commentId]);
   if (!rows.length) return res.status(404).json({ error: 'Not found.' });
   const row = rows[0];
@@ -213,7 +244,7 @@ router.patch('/comments/:commentId', async (req, res) => {
 
 router.delete('/comments/:commentId', async (req, res) => {
   const { rows } = await getDb().query(
-    'SELECT id, prototype_id, author_user_id, author_kind, email, created_at, screenshot_key FROM comments WHERE id = $1',
+    'SELECT id, prototype_id, author_user_id, author_kind, author_invitation_id, email, created_at, screenshot_key FROM comments WHERE id = $1',
     [req.params.commentId]);
   if (!rows.length) return res.status(404).json({ error: 'Not found.' });
   const row = rows[0];

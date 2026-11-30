@@ -102,10 +102,20 @@ function guard(req, res, next, opts) {
   // --- Double-submit token check (gated for test/dev compatibility) ----------
   if (!tokenEnforcementEnabled()) return next();
 
-  const expected = req.session && req.session.csrfToken;
   const provided = req.get('x-csrf-token')
     || (req.body && typeof req.body === 'object' ? req.body._csrf : undefined);
-  if (!expected || !provided || !safeEqual(provided, expected)) {
+  // Accept EITHER the account-session token (members) OR the separate
+  // reviewer-session token (personal-invitation reviewers have no account
+  // session; their token lives in the reviewer-session store). The reviewer
+  // branch is async-resolved by the caller and stashed on req by a thin wrapper;
+  // here we check the account token first, then the reviewer token if present.
+  const accountExpected = req.session && req.session.csrfToken;
+  const reviewerExpected = req._reviewerCsrfToken;
+  const matches = !!provided && (
+    (accountExpected && safeEqual(provided, accountExpected)) ||
+    (reviewerExpected && safeEqual(provided, reviewerExpected))
+  );
+  if (!matches) {
     return res.status(403).json({ error: 'Invalid or missing CSRF token.' });
   }
   return next();

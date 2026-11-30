@@ -42,17 +42,42 @@ let app, protoId, shareToken;
 
     app = express();
     app.use(express.urlencoded({ extended: true }));
+    app.use(express.json());
     app.use(session({ secret: 'test', resave: false, saveUninitialized: false }));
+    // Seed an authorized reviewer session directly. The general email-entry gate
+    // (POST /p/:token/enter) was RETIRED when personal invitations shipped
+    // (2026-11-30 plan, Task 0); a logged-out email can no longer open a
+    // prototype. Delivery still serves /view + /raw to a session that is already
+    // bound to the prototype (member "open as self", or a legacy reviewer
+    // session) — this seed stands in for that session so these tests exercise the
+    // delivery/version/sandbox behavior, not the retired gate.
+    app.post('/__seed', (req, res) => { Object.assign(req.session, req.body); res.json({ ok: true }); });
     app.use('/p', deliveryRouter);
   });
+
+  // Helper: an agent carrying an authorized reviewer session bound to the share
+  // token's prototype (replaces the retired POST /enter flow).
+  async function reviewerAgent() {
+    const agent = request.agent(app);
+    await agent.post('/__seed').send({ prototypeId: protoId, customerEmail: 'allowed@example.com' });
+    return agent;
+  }
 
   afterAll(async () => {
     await closeDb();
   });
 
-  test('GET /p/:token renders the prototype', async () => {
+  test('GET /p/:token shows the invitation-required page (general email gate retired)', async () => {
     const res = await request(app).get(`/p/${shareToken}`);
     expect(res.status).toBe(200);
+    expect(res.text).toContain('personal invitation');
+    // The retired email form must be gone.
+    expect(res.text).not.toContain('name="email"');
+  });
+
+  test('POST /p/:token/enter is retired (410, no email processing)', async () => {
+    const res = await request(app).post(`/p/${shareToken}/enter`).send('email=allowed@example.com');
+    expect(res.status).toBe(410);
   });
 
   test('GET /p/:token with unknown token responds 404', async () => {
@@ -72,8 +97,7 @@ let app, protoId, shareToken;
     // Establish an authorized reviewer session. HTML prototypes are served in a
     // shell iframe: /view returns the shell (pointing at /raw), and /raw returns
     // the actual published bytes. Verify the published version flows through /raw.
-    const agent = request.agent(app);
-    await agent.post(`/p/${shareToken}/enter`).send('email=allowed@example.com');
+    const agent = await reviewerAgent();
     const viewRes = await agent.get(`/p/${shareToken}/view`);
     expect(viewRes.status).toBe(200);
     expect(viewRes.text).toContain(`/p/${shareToken}/raw`); // shell references the raw route
@@ -91,8 +115,7 @@ let app, protoId, shareToken;
     const v = await versions.createDraft(protoId, mdFile, 'md', 'markdown');
     await versions.publish(protoId, v.version);
 
-    const agent = request.agent(app);
-    await agent.post(`/p/${shareToken}/enter`).send('email=allowed@example.com');
+    const agent = await reviewerAgent();
     const res = await agent.get(`/p/${shareToken}/view`);
 
     expect(res.status).toBe(200);
@@ -115,8 +138,7 @@ let app, protoId, shareToken;
     const v = await versions.createDraft(protoId, htmlFile, 'html', 'html');
     await versions.publish(protoId, v.version);
 
-    const agent = request.agent(app);
-    await agent.post(`/p/${shareToken}/enter`).send('email=allowed@example.com');
+    const agent = await reviewerAgent();
     // The shell (/view) is the TRUSTED app-origin page and carries no CSP of its
     // own. The prototype bytes live at /raw and are now isolated: they carry the
     // sandbox CSP (opaque-origin, scripts allowed) but NEVER the strict markdown
@@ -135,8 +157,7 @@ let app, protoId, shareToken;
   test('a draft or unknown ?version redirects to the live view (Review Focus #1)', async () => {
     // The suite has published v1 (html) earlier; v999 does not exist, so it
     // must 302 to the bare live view rather than leaking/serving anything.
-    const agent = request.agent(app);
-    await agent.post(`/p/${shareToken}/enter`).send('email=allowed@example.com');
+    const agent = await reviewerAgent();
     const res = await agent.get(`/p/${shareToken}/view?version=999`).redirects(0);
     expect(res.status).toBe(302);
     expect(res.headers.location).toBe(`/p/${shareToken}/view`);
@@ -151,8 +172,7 @@ let app, protoId, shareToken;
     const v = await versions.createDraft(protoId, vfile, 'vx');
     await versions.setPublished(protoId, v.version);
 
-    const agent = request.agent(app);
-    await agent.post(`/p/${shareToken}/enter`).send('email=allowed@example.com');
+    const agent = await reviewerAgent();
     const res = await agent.get(`/p/${shareToken}/view?version=${v.version}`);
     expect(res.status).toBe(200);
     expect(res.text).toContain(`data-version="${v.version}"`);

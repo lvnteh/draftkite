@@ -9,3 +9,12 @@ const { testUrl } = require('./tests/test-db');
 
 process.env.DATABASE_URL = testUrl;
 process.env.NODE_ENV = 'test';
+
+// Reviewer-invitation link encryption (AES-256-GCM) needs a 32-byte key, or
+// issuance throws. Set a deterministic dev-only key here — before src/config.js
+// captures it — so every suite can exercise invitation issuance. Harmless for
+// suites that don't use it. Tests that need the "key missing" path override
+// config.invitationSecretKey at runtime instead of relying on env absence.
+if (!process.env.INVITATION_SECRET_KEY) {
+  process.env.INVITATION_SECRET_KEY = '0'.repeat(64); // 32 bytes of hex zeros, dev/test only
+}

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{csrfToken}}">
+<title>Reviewer invitations — {{orgName}} — DraftKite (Beta!)</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:hsl(222,47%,11%);background:hsl(220,14%,96%);min-height:100vh}
+a{color:hsl(252,83%,57%);text-decoration:none}
+.topbar{background:hsl(252,83%,57%);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
+.topbar__title{font-weight:700;font-size:15px;color:#fff}
+.topbar a{color:rgba(255,255,255,.9);font-size:13px;font-weight:600}
+.page{max-width:1040px;margin:0 auto;padding:28px 24px}
+.org-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+h1{font-size:22px}
+.org-id{font-size:11px;color:hsl(220,9%,56%);font-family:monospace}
+.sub{color:hsl(220,9%,46%);margin-bottom:20px}
+.card{background:#fff;border-radius:12px;border:1px solid hsl(220,13%,91%);margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden}
+.card__head{padding:14px 18px;border-bottom:1px solid hsl(220,13%,91%);font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid hsl(220,13%,91%)}
+.tabs{display:inline-flex;gap:4px;flex-wrap:wrap}
+.tab{font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid hsl(220,13%,87%);background:#fff;color:hsl(222,47%,30%);cursor:pointer}
+.tab.active{background:hsl(252,83%,57%);color:#fff;border-color:hsl(252,83%,57%)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:hsl(220,9%,46%);padding:10px 18px;border-bottom:1px solid hsl(220,13%,91%)}
+.tbl td{padding:12px 18px;border-bottom:1px solid hsl(220,14%,96%);font-size:13px;vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.badge-active{background:#e6f9f0;color:#1a7f4b}
+.badge-expired{background:hsl(38,92%,92%);color:hsl(38,92%,30%)}
+.badge-revoked{background:hsl(0,84%,93%);color:hsl(0,84%,40%)}
+.badge-archived{background:hsl(220,14%,93%);color:hsl(220,9%,40%)}
+.count-badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;background:hsl(38,92%,92%);color:hsl(38,92%,30%)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;white-space:nowrap;line-height:1}
+.btn-primary{background:hsl(252,83%,57%);color:#fff}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-secondary{background:#fff;color:hsl(222,47%,11%);border:1px solid hsl(220,13%,87%)}
+.input{padding:8px 12px;border:1px solid hsl(220,13%,87%);border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
+.rel{color:hsl(220,9%,46%);font-size:11px;display:block}
+.muted{color:hsl(220,9%,56%)}
+.skipped{font-size:12px;color:hsl(38,92%,30%);margin-left:8px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="/admin/orgs/{{orgId}}/prototypes">← Prototypes</a>
+  <span class="topbar__title">Reviewer invitations</span>
+  <form method="post" action="/admin/logout" style="margin-left:auto">
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    <button type="submit" class="btn btn-secondary">Log out</button>
+  </form>
+</div>
+<div class="page">
+  <div class="org-head"><h1>{{orgName}}</h1><span class="org-id">{{orgId}}</span></div>
+  <p class="sub">Personal invitations to review prototypes across this organization. Links are shared manually — DraftKite sends no email.</p>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="tabs" id="filter-tabs">
+        <span class="tab" data-filter="active">Active</span>
+        <span class="tab" data-filter="expired">Expired <span class="count-badge" id="expired-count">{{expiredCount}}</span></span>
+        <span class="tab" data-filter="revoked">Revoked</span>
+        <span class="tab" data-filter="archived">Archived</span>
+        <span class="tab" data-filter="all">All</span>
+      </div>
+      <form id="search-form" style="margin-left:auto;display:flex;gap:8px">
+        <input class="input" id="search-box" name="search" type="search" placeholder="Search prototype or email" value="{{search}}">
+        <button type="submit" class="btn btn-secondary">Search</button>
+      </form>
+    </div>
+    <div id="bulk-bar" style="display:none;padding:12px 18px;border-bottom:1px solid hsl(220,13%,91%);background:hsl(38,92%,97%)">
+      <button class="btn btn-primary" id="archive-btn" onclick="archiveSelected()" disabled>Archive selected expired</button>
+      <span id="bulk-note" class="muted" style="margin-left:8px;font-size:12px"></span>
+    </div>
+    <table class="tbl">
+      <thead><tr>
+        <th id="th-select" style="width:28px"></th>
+        <th>Prototype</th><th>Email</th><th>Status</th><th>First opened</th><th>Last activity</th>
+      </tr></thead>
+      <tbody id="inv-body"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+<script>
+const CSRF = document.querySelector('meta[name=csrf-token]').content || '';
+const ORG_ID = "{{orgId}}";
+const ORG_ROLE = "{{orgRole}}";
+const FILTER = "{{filter}}";
+const SEARCH = "{{search}}";
+const INVITATIONS = {{invitationsJson}};
+const IS_ADMIN = ORG_ROLE === 'admin';
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmt(iso){return iso?new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):null;}
+// Relative label like "3 days ago" / "in 5 days".
+function rel(iso){
+  if(!iso) return '';
+  const d=new Date(iso).getTime(), now=Date.now(), diff=d-now;
+  const abs=Math.abs(diff), day=86400000;
+  const days=Math.round(abs/day);
+  if(abs<day){ const h=Math.round(abs/3600000); const u=h<=1?'an hour':h+' hours'; return diff<0?u+' ago':'in '+u; }
+  const u=days===1?'a day':days+' days';
+  return diff<0?u+' ago':'in '+u;
+}
+function statusCell(v){
+  const label={active:'Active',expired:'Expired',revoked:'Revoked',archived:'Archived'}[v.status]||v.status;
+  let date='', r='';
+  if(v.status==='expired'){ date=fmt(v.expiresAt); r='Expired '+rel(v.expiresAt); }
+  else if(v.status==='active'){ date=fmt(v.expiresAt); r='Expires '+rel(v.expiresAt); }
+  else if(v.status==='revoked'){ date=fmt(v.revokedAt); r=date?'Revoked':''; }
+  else if(v.status==='archived'){ date=fmt(v.archivedAt); r=date?'Archived':''; }
+  return `<span class="badge badge-${esc(v.status)}">${esc(label)}</span>`
+    + (date?`<span class="rel">${esc(r)} · ${esc(date)}</span>`:'');
+}
+
+// Set active tab + wire filter navigation (full reload preserves search).
+document.querySelectorAll('#filter-tabs .tab').forEach(t=>{
+  if(t.dataset.filter===FILTER) t.classList.add('active');
+  t.addEventListener('click',()=>{
+    const u=new URL(location.href); u.searchParams.set('filter',t.dataset.filter);
+    location.href=u.toString();
+  });
+});
+document.getElementById('search-form').addEventListener('submit',(e)=>{
+  e.preventDefault();
+  const u=new URL(location.href);
+  u.searchParams.set('filter',FILTER);
+  u.searchParams.set('search',document.getElementById('search-box').value);
+  location.href=u.toString();
+});
+
+const CAN_BULK = IS_ADMIN && FILTER==='expired';
+function render(){
+  const b=document.getElementById('inv-body');
+  if(!INVITATIONS.length){ b.innerHTML='<tr><td colspan="6" class="muted">No invitations.</td></tr>'; return; }
+  b.innerHTML=INVITATIONS.map(v=>{
+    const box = CAN_BULK
+      ? `<input type="checkbox" class="sel" value="${esc(v.id)}" onchange="syncBulk()">`
+      : '';
+    const opened = v.firstOpenedAt ? fmt(v.firstOpenedAt) : '<span class="muted">Never opened</span>';
+    const active = v.lastActivityAt ? fmt(v.lastActivityAt) : '<span class="muted">—</span>';
+    const protoLink = v.shareToken
+      ? `<a href="/admin/orgs/${encodeURIComponent(ORG_ID)}/prototypes/${encodeURIComponent(v.prototypeId)}">${esc(v.prototypeName||v.prototypeId)}</a>`
+      : esc(v.prototypeName||v.prototypeId);
+    return `<tr id="inv-${esc(v.id)}">
+      <td>${box}</td>
+      <td>${protoLink}</td>
+      <td>${esc(v.email)}</td>
+      <td>${statusCell(v)}</td>
+      <td>${opened}</td>
+      <td>${active}</td>
+    </tr>`;
+  }).join('');
+  // Hide the select column entirely when bulk isn't available.
+  document.getElementById('th-select').style.display = CAN_BULK ? '' : 'none';
+  document.querySelectorAll('#inv-body td:first-child').forEach(td=>{ if(!CAN_BULK) td.style.display='none'; });
+  if(CAN_BULK){ document.getElementById('bulk-bar').style.display='block'; }
+}
+function selectedIds(){ return [...document.querySelectorAll('.sel:checked')].map(c=>c.value); }
+function syncBulk(){
+  const n=selectedIds().length;
+  const btn=document.getElementById('archive-btn');
+  btn.disabled = n===0;
+  btn.textContent = n>0 ? `Archive ${n} selected expired` : 'Archive selected expired';
+}
+async function archiveSelected(){
+  const ids=selectedIds();
+  if(!ids.length) return;
+  if(!confirm(`Archive ${ids.length} expired invitation(s)? Feedback and history are preserved; links stop working.`)) return;
+  const r=await fetch(`/admin/orgs/${ORG_ID}/reviewer-invitations/archive-expired`,{
+    method:'POST',headers:{'Content-Type':'application/json','x-csrf-token':CSRF,'x-expected-org':ORG_ID},
+    credentials:'include',body:JSON.stringify({invitationIds:ids,expectedOrgId:ORG_ID})});
+  if(!r.ok){ const e=await r.json().catch(()=>({})); alert(e.error||('HTTP '+r.status)); return; }
+  const res=await r.json();
+  const skips=(res.skipped||[]);
+  if(skips.length){
+    const reasons={'no-longer-expired':'no longer expired','not-in-org':'not found','CONFLICT':'changed','error':'error'};
+    alert(`Archived ${res.archived.length}. Skipped ${skips.length}: `
+      + skips.map(s=>`${s.id} (${reasons[s.reason]||s.reason})`).join(', ')
+      + '. These changed since the list loaded — reloading.');
+  }
+  location.reload();
+}
+render(); syncBulk();
+</script>
+</body>
+</html>

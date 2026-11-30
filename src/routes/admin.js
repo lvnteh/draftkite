@@ -16,6 +16,8 @@ const filetype = require('../services/filetype');
 const versions = require('../services/versions');
 const annotations = require('../services/annotations');
 const storageCleanup = require('../services/storageCleanup');
+const reviewerInvitations = require('../services/reviewerInvitations');
+const reviewerSessions = require('../services/reviewerSessions');
 const { orgCreateLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
@@ -123,8 +125,16 @@ router.post('/logout', (req, res) => {
     res.clearCookie('connect.sid');
     res.redirect('/admin/login');
   };
-  if (req.session) return req.session.destroy(finish);
-  return finish();
+  // Clear any reviewer (personal-invitation) session too, so logging out of an
+  // account on a SHARED browser doesn't carry a prior user's review grants
+  // forward (2026-11-30 plan §7). Independent of the account session store;
+  // best-effort so logout never fails on it.
+  reviewerSessions.clearAll(req, res)
+    .catch(() => {})
+    .finally(() => {
+      if (req.session) return req.session.destroy(finish);
+      return finish();
+    });
 });
 
 // Stash a validated same-application continuation (invite accept / deep link)
@@ -242,6 +252,9 @@ router.post('/orgs/switch', orgs.requireLogin, async (req, res) => {
   const m = await orgs.membership(req.userId, orgId);
   if (!m) return res.status(403).json({ error: 'No access to this organization.' });
   req.session.activeOrgId = orgId;
+  // Switching the active account org clears reviewer state on this browser so a
+  // review grant opened under one identity doesn't bleed into another (plan §7).
+  await reviewerSessions.clearAll(req, res).catch(() => {});
   const wantsJson = req.accepts(['html', 'json']) === 'json';
   if (wantsJson) return res.json({ ok: true, redirect: `/admin/orgs/${orgId}/prototypes` });
   res.redirect(`/admin/orgs/${orgId}/prototypes`);
@@ -463,15 +476,212 @@ async function prototypeSettingsHandler(req, res) {
   const proto = await getOrgPrototype(req.params.id, req.orgId, 'id');
   if (!proto) return res.status(404).send('Not found.');
   await getDb().query('UPDATE prototypes SET name = $1 WHERE id = $2', [req.body.name || 'Untitled', proto.id]);
+  // Snapshot the explicit allowlist BEFORE the rewrite so we can detect which
+  // emails the admin removed. An email that loses its explicit entry AND is not a
+  // current org member loses effective access, so its invitations must be revoked
+  // (plan §6/§8) — re-adding access later never resurrects the old secret.
+  const { rows: beforeRows } = await getDb().query(
+    'SELECT LOWER(email) AS email FROM allowlist WHERE prototype_id = $1', [proto.id]);
+  const before = new Set(beforeRows.map(r => r.email));
   await getDb().query('DELETE FROM allowlist WHERE prototype_id = $1', [proto.id]);
   const emails = (req.body.allowlist || '').split(/\r?\n/).map(e => e.trim().toLowerCase()).filter(Boolean);
+  const after = new Set(emails);
   for (const email of emails) {
     await getDb().query(
       'INSERT INTO allowlist (prototype_id, email) VALUES ($1,$2) ON CONFLICT DO NOTHING',
       [proto.id, email]
     );
   }
+  // For every removed explicit email, revoke its invitations if it no longer has
+  // effective access (idempotent; a still-effective org member keeps access).
+  for (const email of before) {
+    if (after.has(email)) continue;
+    const { allowed } = await orgs.effectiveReviewerAccess(proto.id, email);
+    if (!allowed) {
+      await reviewerInvitations.revokeForLostAccess({ prototypeId: proto.id, email, reason: 'allowlist-removed' })
+        .catch(() => { /* best-effort; a concurrent revoke is fine */ });
+    }
+  }
   res.redirect(`/admin/orgs/${req.orgId}/prototypes/${proto.id}?saved=1`);
+}
+
+// --- Reviewer invitations (personal-reviewer-invitations plan, Task 4) --------
+
+// Build the absolute origin for turning a service-returned link PATH into a full
+// shareable URL, honoring the reverse proxy's forwarded scheme/host.
+function requestOrigin(req) {
+  const proto = (req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  return `${proto}://${host}`;
+}
+
+// Map a reviewerInvitations service error to an HTTP response. Returns true if it
+// handled (and sent) the error, false if the caller should rethrow/500.
+function sendInvitationError(res, err) {
+  switch (err && err.code) {
+    case 'STALE_ACTION':
+      res.status(409).json({ error: err.message || 'The invitation changed since you loaded it. Reload and try again.' });
+      return true;
+    case 'CONFLICT':
+      res.status(409).json({ error: err.message || 'Conflict.' });
+      return true;
+    case 'NOT_FOUND':
+      res.status(404).json({ error: err.message || 'Invitation not found.' });
+      return true;
+    case 'INVITATION_KEY':
+      res.status(500).json({ error: 'Reviewer invitation link encryption is not configured. Set INVITATION_SECRET_KEY to enable invitations.' });
+      return true;
+    default:
+      return false;
+  }
+}
+
+// GET list (read; viewers may see status — the payload never carries secrets).
+async function listReviewerInvitationsHandler(req, res) {
+  if (!await getOrgPrototype(req.params.id, req.orgId, 'id')) return res.status(404).json({ error: 'Not found.' });
+  const invitations = await reviewerInvitations.listForPrototype(req.params.id);
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ invitations });
+}
+
+// POST create/add reviewer (admin). Adds allowlist + issues in one tx; returns a
+// link ONLY when a fresh secret was minted (created === true). An already-active
+// reviewer returns created:false with no link (admin uses Copy).
+async function createReviewerInvitationHandler(req, res) {
+  if (rejectOrgMismatch(req, res)) return;
+  if (!await getOrgPrototype(req.params.id, req.orgId, 'id')) return res.status(404).json({ error: 'Not found.' });
+  const email = (req.body.email || '').trim();
+  if (!email) return res.status(400).json({ error: 'Email is required.' });
+  const windowDays = req.body.windowDays ? parseInt(req.body.windowDays, 10) : undefined;
+  try {
+    const { invitation, secret, created } = await reviewerInvitations.addReviewerAndIssue({
+      prototypeId: req.params.id, email, actorUserId: req.userId, windowDays,
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      invitation: reviewerInvitations.toView(invitation),
+      link: secret ? requestOrigin(req) + reviewerInvitations.linkPath(invitation.id, secret) : null,
+      created: !!created,
+    });
+  } catch (err) {
+    if (sendInvitationError(res, err)) return;
+    console.error('createReviewerInvitation error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+}
+
+async function copyReviewerInvitationHandler(req, res) {
+  if (rejectOrgMismatch(req, res)) return;
+  if (!await getOrgPrototype(req.params.id, req.orgId, 'id')) return res.status(404).json({ error: 'Not found.' });
+  try {
+    const { path: linkPath } = await reviewerInvitations.copyLink(req.params.invitationId, req.params.id);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ link: requestOrigin(req) + linkPath });
+  } catch (err) {
+    if (sendInvitationError(res, err)) return;
+    console.error('copyReviewerInvitation error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+}
+
+async function extendReviewerInvitationHandler(req, res) {
+  if (rejectOrgMismatch(req, res)) return;
+  if (!await getOrgPrototype(req.params.id, req.orgId, 'id')) return res.status(404).json({ error: 'Not found.' });
+  const expectedRevision = req.body.expectedRevision;
+  let expiresAt = req.body.expiresAt;
+  if (!expiresAt) {
+    expiresAt = new Date(Date.now() + reviewerInvitations.DEFAULT_WINDOW_DAYS * 86400000).toISOString();
+  }
+  try {
+    const row = await reviewerInvitations.extend({
+      invitationId: req.params.invitationId, prototypeId: req.params.id,
+      actorUserId: req.userId, expiresAt, expectedRevision,
+    });
+    res.json({ invitation: reviewerInvitations.toView(row) });
+  } catch (err) {
+    if (sendInvitationError(res, err)) return;
+    console.error('extendReviewerInvitation error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+}
+
+async function replaceReviewerInvitationHandler(req, res) {
+  if (rejectOrgMismatch(req, res)) return;
+  if (!await getOrgPrototype(req.params.id, req.orgId, 'id')) return res.status(404).json({ error: 'Not found.' });
+  try {
+    const { invitation, path: linkPath } = await reviewerInvitations.replace({
+      invitationId: req.params.invitationId, prototypeId: req.params.id,
+      actorUserId: req.userId, expectedRevision: req.body.expectedRevision,
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ invitation: reviewerInvitations.toView(invitation), link: requestOrigin(req) + linkPath });
+  } catch (err) {
+    if (sendInvitationError(res, err)) return;
+    console.error('replaceReviewerInvitation error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+}
+
+async function revokeReviewerInvitationHandler(req, res) {
+  if (rejectOrgMismatch(req, res)) return;
+  if (!await getOrgPrototype(req.params.id, req.orgId, 'id')) return res.status(404).json({ error: 'Not found.' });
+  try {
+    const row = await reviewerInvitations.revoke({
+      invitationId: req.params.invitationId, prototypeId: req.params.id,
+      actorUserId: req.userId, expectedRevision: req.body.expectedRevision,
+    });
+    res.json({ invitation: reviewerInvitations.toView(row) });
+  } catch (err) {
+    if (sendInvitationError(res, err)) return;
+    console.error('revokeReviewerInvitation error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+}
+
+async function reissueReviewerInvitationHandler(req, res) {
+  if (rejectOrgMismatch(req, res)) return;
+  if (!await getOrgPrototype(req.params.id, req.orgId, 'id')) return res.status(404).json({ error: 'Not found.' });
+  const windowDays = req.body.windowDays ? parseInt(req.body.windowDays, 10) : undefined;
+  try {
+    const { invitation, path: linkPath } = await reviewerInvitations.reissue({
+      invitationId: req.params.invitationId, prototypeId: req.params.id,
+      actorUserId: req.userId, windowDays, expectedRevision: req.body.expectedRevision,
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ invitation: reviewerInvitations.toView(invitation), link: requestOrigin(req) + linkPath });
+  } catch (err) {
+    if (sendInvitationError(res, err)) return;
+    console.error('reissueReviewerInvitation error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+}
+
+// Org-wide invitation overview page.
+async function orgReviewerInvitationsPageHandler(req, res) {
+  const filter = ['all', 'active', 'expired', 'revoked', 'archived'].includes(req.query.filter)
+    ? req.query.filter : 'all';
+  const search = (req.query.search || '').toString().trim();
+  const org = await orgs.getOrg(req.orgId);
+  const invitations = await reviewerInvitations.listForOrg(req.orgId, { filter, search });
+  const expiredCount = await reviewerInvitations.expiredCountForOrg(req.orgId);
+  renderAdmin(res, 'admin-reviewer-invitations.html', {
+    orgId: req.orgId,
+    orgName: escapeHtml(org ? org.name : ''),
+    orgRole: req.orgRole,
+    filter,
+    search: escapeHtml(search),
+    expiredCount,
+    invitationsJson: JSON.stringify(invitations).replace(/</g, '\\u003c'),
+  });
+}
+
+async function archiveExpiredReviewerInvitationsHandler(req, res) {
+  if (rejectOrgMismatch(req, res)) return;
+  const invitationIds = Array.isArray(req.body.invitationIds) ? req.body.invitationIds : [];
+  const result = await reviewerInvitations.archiveExpired({
+    orgId: req.orgId, invitationIds, actorUserId: req.userId,
+  });
+  res.json(result);
 }
 
 async function createVersionHandler(req, res) {
@@ -935,6 +1145,15 @@ orgRouter.post('/prototypes/:id/settings', orgs.requireAdminParam, prototypeSett
 orgRouter.post('/prototypes/:id/versions', orgs.requireAdminParam, upload.single('file'), createVersionHandler);
 orgRouter.post('/prototypes/:id/publish', orgs.requireAdminParam, publishVersionHandler);
 orgRouter.get('/prototypes/:id/allowlist-count', orgs.requireOrgParam, allowlistCountHandler);
+// Reviewer invitations (per-prototype). List is a read (viewers may see status);
+// every mutation is admin-only.
+orgRouter.get('/prototypes/:id/reviewer-invitations', orgs.requireOrgParam, listReviewerInvitationsHandler);
+orgRouter.post('/prototypes/:id/reviewer-invitations', orgs.requireAdminParam, createReviewerInvitationHandler);
+orgRouter.post('/prototypes/:id/reviewer-invitations/:invitationId/copy', orgs.requireAdminParam, copyReviewerInvitationHandler);
+orgRouter.post('/prototypes/:id/reviewer-invitations/:invitationId/extend', orgs.requireAdminParam, extendReviewerInvitationHandler);
+orgRouter.post('/prototypes/:id/reviewer-invitations/:invitationId/replace', orgs.requireAdminParam, replaceReviewerInvitationHandler);
+orgRouter.post('/prototypes/:id/reviewer-invitations/:invitationId/revoke', orgs.requireAdminParam, revokeReviewerInvitationHandler);
+orgRouter.post('/prototypes/:id/reviewer-invitations/:invitationId/reissue', orgs.requireAdminParam, reissueReviewerInvitationHandler);
 orgRouter.delete('/prototypes/:id', orgs.requireAdminParam, deletePrototypeHandler);
 orgRouter.post('/prototypes/:id/comments', orgs.requireOrgParam, listCommentsHandler);
 orgRouter.get('/prototypes/:id/comments/:commentId/screenshot', orgs.requireOrgParam, commentScreenshotHandler);
@@ -952,6 +1171,9 @@ orgRouter.get('/tokens/page', orgs.requireAdminParam, tokensPageHandler);
 // Members / invitations / org settings (Task 4 / 5)
 orgRouter.get('/members', orgs.requireAdminParam, membersPageHandler);
 orgRouter.post('/members/invite', orgs.requireAdminParam, inviteCreateHandler);
+// Org-wide reviewer-invitation overview + bulk cleanup.
+orgRouter.get('/reviewer-invitations', orgs.requireOrgParam, orgReviewerInvitationsPageHandler);
+orgRouter.post('/reviewer-invitations/archive-expired', orgs.requireAdminParam, archiveExpiredReviewerInvitationsHandler);
 orgRouter.post('/members/invite/:inviteId/revoke', orgs.requireAdminParam, inviteRevokeHandler);
 orgRouter.post('/members/invite/:inviteId/reissue', orgs.requireAdminParam, inviteReissueHandler);
 orgRouter.post('/members/:userId/role', orgs.requireAdminParam, setMemberRoleHandler);

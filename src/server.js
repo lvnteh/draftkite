@@ -6,6 +6,7 @@ const helmet = require('helmet');
 const { initDb, getDb, closeDb, seedDevUser } = require('./db');
 const config = require('./config');
 const deliveryRouter = require('./routes/delivery');
+const reviewRouter = require('./routes/review');
 const apiRouter = require('./routes/api');
 const adminRouter = require('./routes/admin');
 const apiV1Router = require('./routes/apiV1');
@@ -104,6 +105,7 @@ app.use('/sdk', express.static(path.join(__dirname, '../public/sdk'), {
   },
 }));
 app.use('/p', deliveryRouter);
+app.use('/review', reviewRouter);
 app.use('/api/v1', apiV1Router);
 app.use('/api', apiRouter);
 // CSRF guard is applied to the admin router only. Enforcement is prod-gated

@@ -61,6 +61,11 @@ textarea.input{resize:vertical;line-height:1.5}
 .btn-primary{background:hsl(252,83%,57%);color:#fff}.btn-primary:hover{background:hsl(252,83%,48%)}
 .btn-secondary{background:#fff;color:hsl(222,47%,11%);border:1px solid hsl(220,13%,87%)}.btn-secondary:hover{background:hsl(252,83%,96%)}
 .btn-danger{background:#fff;color:#c0392b;border:1px solid #e0c0bd}.btn-danger:hover{background:#fdf2f2}
+.btn-sm{padding:5px 11px;font-size:12px}
+.row-actions{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;flex-wrap:wrap}
+.badge-accepted{background:#e6f9f0;color:#1a7f4b}
+.badge-expired{background:hsl(38,92%,92%);color:hsl(38,92%,30%)}
+.badge-revoked{background:hsl(0,84%,93%);color:hsl(0,84%,40%)}
 .form-pad{padding:24px}
 .danger-zone{margin-top:28px;padding:16px;border:1px solid #fccfcf;border-radius:12px;background:#fffafa}
 .danger-zone__title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#c0392b;margin-bottom:10px}
@@ -284,6 +289,48 @@ textarea.input{resize:vertical;line-height:1.5}
             <button type="submit" class="btn btn-primary">Save Changes</button>
           </div>
         </form>
+
+        <!-- Reviewer invitations (personal, manually shared) -->
+        <div id="reviewer-invites" style="margin-top:28px;border-top:1px solid hsl(220,13%,91%);padding-top:22px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <h3 style="font-size:15px;font-weight:700">Reviewer invitations</h3>
+            <a href="/admin/orgs/{{orgId}}/reviewer-invitations" style="font-size:12px">Org-wide overview →</a>
+          </div>
+          <p style="font-size:12px;color:hsl(220,9%,46%);margin:6px 0 14px;max-width:640px">
+            Each invitation is a personal link for one email. Copy it and share it yourself — DraftKite sends no email.
+            Entering the matching email confirms who the reviewer is; it does not verify their inbox.
+          </p>
+          <div id="ri-admin-controls">
+            <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px">
+              <div class="field" style="margin:0">
+                <label for="ri-email" style="font-size:12px">Reviewer email</label>
+                <input class="input" id="ri-email" type="email" placeholder="reviewer@company.com">
+              </div>
+              <div class="field" style="margin:0;max-width:140px">
+                <label for="ri-days" style="font-size:12px">Expires in (days)</label>
+                <input class="input" id="ri-days" type="number" min="1" value="14">
+              </div>
+              <button type="button" class="btn btn-primary" onclick="riCreate()">Add reviewer</button>
+              <span id="ri-msg" style="font-size:12px"></span>
+            </div>
+            <div id="ri-link-box" style="display:none;background:hsl(252,83%,97%);border:1px solid hsl(252,83%,90%);border-radius:8px;padding:12px;margin-bottom:16px">
+              <div style="font-size:12px;font-weight:600;margin-bottom:6px" id="ri-link-label">Invitation link (copy and send it yourself)</div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input class="input" id="ri-link-value" readonly style="flex:1;font-family:monospace;font-size:11px" onclick="this.select()">
+                <button type="button" class="btn btn-secondary" onclick="riCopyToClipboard()">Copy</button>
+              </div>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl" style="width:100%">
+              <thead><tr>
+                <th>Email</th><th>Status</th><th>First opened</th><th>Last activity</th><th></th>
+              </tr></thead>
+              <tbody id="ri-body"><tr><td colspan="5" style="color:hsl(220,9%,46%);padding:12px">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="danger-zone" id="danger-zone">
           <div class="danger-zone__title">Danger Zone</div>
           <button type="button" class="btn btn-danger" onclick="deleteProto()">Delete this prototype</button>
@@ -396,6 +443,7 @@ const CSRF = document.querySelector('meta[name=csrf-token]')?.content || '';
 const PROTO_ID = '{{id}}';
 const ORG_ID = '{{orgId}}';
 const ORG_ROLE = '{{orgRole}}';
+const IS_ADMIN = ORG_ROLE === 'admin';
 const BASE = `/admin/orgs/${ORG_ID}`;
 const PBASE = `${BASE}/prototypes/${PROTO_ID}`;
 const SHARE_TOKEN = '{{shareToken}}';
@@ -631,6 +679,9 @@ function deleteProto() {
   const form = document.getElementById('settings-form'); if (form) form.style.display = 'none';
   const dz = document.getElementById('danger-zone'); if (dz) dz.style.display = 'none';
   const vn = document.getElementById('settings-viewer-note'); if (vn) vn.style.display = 'block';
+  // Reviewer-invitation management is admin-only; viewers may still see the
+  // status table (loaded below) but not the create/lifecycle controls.
+  const ric = document.getElementById('ri-admin-controls'); if (ric) ric.style.display = 'none';
   // Comment moderation + clear-all are admin-only.
   hide('[onclick^="clearAllComments"]');
   // Version upload form is already admin-gated by data-org-role below.
@@ -639,6 +690,120 @@ function deleteProto() {
 loadComments(1);
 loadLog(1);
 loadAllowlistCount();
+loadReviewerInvitations();
+
+// --- Reviewer invitations (personal links) ---------------------------------
+const RI_BASE = PBASE + '/reviewer-invitations';
+function riRel(iso){
+  if(!iso) return '';
+  const d=new Date(iso).getTime(), diff=d-Date.now(), abs=Math.abs(diff), day=86400000;
+  if(abs<day){ const h=Math.round(abs/3600000)||1; const u=h<=1?'an hour':h+' hours'; return diff<0?u+' ago':'in '+u; }
+  const days=Math.round(abs/day); const u=days===1?'a day':days+' days'; return diff<0?u+' ago':'in '+u;
+}
+function riFmt(iso){ return iso?new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):null; }
+function riStatusCell(v){
+  const label={active:'Active',expired:'Expired',revoked:'Revoked',archived:'Archived'}[v.status]||v.status;
+  const cls={active:'badge-accepted',expired:'badge-expired',revoked:'badge-revoked',archived:'badge-revoked'}[v.status]||'';
+  let r='',date='';
+  if(v.status==='expired'){ date=riFmt(v.expiresAt); r='Expired '+riRel(v.expiresAt); }
+  else if(v.status==='active'){ date=riFmt(v.expiresAt); r='Expires '+riRel(v.expiresAt); }
+  else if(v.status==='revoked'){ date=riFmt(v.revokedAt); r='Revoked'; }
+  else if(v.status==='archived'){ date=riFmt(v.archivedAt); r='Archived'; }
+  return `<span class="badge ${cls}">${esc(label)}</span>`
+    + (date?`<div style="font-size:11px;color:hsl(220,9%,46%);margin-top:2px">${esc(r)} · ${esc(date)}</div>`:'');
+}
+async function loadReviewerInvitations(){
+  const body=document.getElementById('ri-body');
+  try{
+    const r=await fetch(RI_BASE,{credentials:'include'});
+    if(!r.ok){ body.innerHTML='<tr><td colspan="5" style="padding:12px;color:#c0392b">Could not load invitations.</td></tr>'; return; }
+    const { invitations }=await r.json();
+    if(!invitations.length){ body.innerHTML='<tr><td colspan="5" style="padding:12px;color:hsl(220,9%,46%)">No reviewer invitations yet.</td></tr>'; return; }
+    body.innerHTML=invitations.map(v=>{
+      const opened=v.firstOpenedAt?riFmt(v.firstOpenedAt):'<span style="color:hsl(220,9%,56%)">Never opened</span>';
+      const active=v.lastActivityAt?riFmt(v.lastActivityAt):'<span style="color:hsl(220,9%,56%)">—</span>';
+      let actions='';
+      if(IS_ADMIN){
+        const rev=v.rowRevision;
+        if(v.status==='active'){
+          actions=`<button class="btn btn-secondary btn-sm" onclick="riCopy('${esc(v.id)}')">Copy</button>
+            <button class="btn btn-secondary btn-sm" onclick="riExtend('${esc(v.id)}',${rev})">Extend</button>
+            <button class="btn btn-secondary btn-sm" onclick="riReplace('${esc(v.id)}',${rev})">Replace</button>
+            <button class="btn btn-danger btn-sm" onclick="riRevoke('${esc(v.id)}',${rev})">Revoke</button>`;
+        } else if(v.status==='expired'){
+          actions=`<button class="btn btn-secondary btn-sm" onclick="riExtend('${esc(v.id)}',${rev})">Extend</button>
+            <button class="btn btn-danger btn-sm" onclick="riRevoke('${esc(v.id)}',${rev})">Revoke</button>`;
+        } else { // revoked or archived
+          actions=`<button class="btn btn-secondary btn-sm" onclick="riReissue('${esc(v.id)}',${rev})">Reissue</button>`;
+        }
+      }
+      return `<tr id="ri-${esc(v.id)}">
+        <td>${esc(v.email)}</td>
+        <td>${riStatusCell(v)}</td>
+        <td>${opened}</td>
+        <td>${active}</td>
+        <td><div class="row-actions">${actions}</div></td>
+      </tr>`;
+    }).join('');
+  }catch(e){ body.innerHTML='<tr><td colspan="5" style="padding:12px;color:#c0392b">Could not load invitations.</td></tr>'; }
+}
+function riShowLink(link,label){
+  document.getElementById('ri-link-label').textContent=label||'Invitation link (copy and send it yourself)';
+  document.getElementById('ri-link-value').value=link;
+  document.getElementById('ri-link-box').style.display='block';
+}
+function riCopyToClipboard(){
+  const el=document.getElementById('ri-link-value'); el.select();
+  navigator.clipboard.writeText(el.value).catch(()=>{});
+}
+async function riPost(url,body){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-csrf-token':CSRF,'x-expected-org':ORG_ID},
+    credentials:'include',body:JSON.stringify({...(body||{}),expectedOrgId:ORG_ID})});
+  const data=await r.json().catch(()=>({}));
+  return { ok:r.ok, status:r.status, data };
+}
+async function riCreate(){
+  const email=document.getElementById('ri-email').value.trim();
+  const days=parseInt(document.getElementById('ri-days').value,10);
+  const msg=document.getElementById('ri-msg'); msg.textContent=''; msg.style.color='';
+  if(!email){ msg.textContent='Enter an email.'; msg.style.color='#c0392b'; return; }
+  const { ok,data }=await riPost(RI_BASE,{email,windowDays:(days>0?days:undefined)});
+  if(!ok){ msg.textContent=data.error||'Failed.'; msg.style.color='#c0392b'; return; }
+  if(data.link){ riShowLink(data.link); msg.textContent='Invitation ready.'; msg.style.color='#1a7f4b'; }
+  else { msg.textContent='This reviewer already has an active invitation — use Copy in the table.'; msg.style.color='hsl(38,92%,30%)'; }
+  document.getElementById('ri-email').value='';
+  loadReviewerInvitations();
+}
+async function riCopy(id){
+  const { ok,data }=await riPost(RI_BASE+'/'+id+'/copy',{});
+  if(!ok){ alert(data.error||'Could not copy link.'); return; }
+  riShowLink(data.link,'Invitation link (unchanged — existing sessions still valid)');
+}
+async function riExtend(id,rev){
+  const { ok,data }=await riPost(RI_BASE+'/'+id+'/extend',{expectedRevision:rev});
+  if(!ok){ alert(data.error||'Could not extend.'); }
+  loadReviewerInvitations();
+}
+async function riReplace(id,rev){
+  if(!confirm('Replace this link? The old link and any sessions opened with it stop working immediately.')) return;
+  const { ok,data }=await riPost(RI_BASE+'/'+id+'/replace',{expectedRevision:rev});
+  if(!ok){ alert(data.error||'Could not replace.'); loadReviewerInvitations(); return; }
+  riShowLink(data.link,'New invitation link (old link now invalid)');
+  loadReviewerInvitations();
+}
+async function riRevoke(id,rev){
+  if(!confirm('Revoke this invitation? Its link and sessions stop working. Comments and history are kept.')) return;
+  const { ok,data }=await riPost(RI_BASE+'/'+id+'/revoke',{expectedRevision:rev});
+  if(!ok){ alert(data.error||'Could not revoke.'); }
+  loadReviewerInvitations();
+}
+async function riReissue(id,rev){
+  if(!confirm('Issue a brand-new link for this reviewer? The old credential never reactivates.')) return;
+  const { ok,data }=await riPost(RI_BASE+'/'+id+'/reissue',{expectedRevision:rev});
+  if(!ok){ alert(data.error||'Could not reissue.'); loadReviewerInvitations(); return; }
+  riShowLink(data.link,'New invitation link');
+  loadReviewerInvitations();
+}
 
 // Funnels
 let funnelsLoaded = false;

@@ -167,30 +167,32 @@ let adminEmail, viewerEmail;
     expect((await reviewer.post('/api/explanations').send({ prototypeId: protoId, elementSelector: '.r', body: 'x' })).status).toBe(403);
   });
 
-  // ── Effective reviewer access via the share-link /enter flow ──────────────
-  test('logged-out same-org admin opens an own-org share link by entering their account email (no allowlist row)', async () => {
-    const ag = request.agent(app);  // fresh, logged-out
-    const enter = await ag.post(`/p/${shareToken}/enter`).type('form').send({ email: '  ' + adminEmail.toUpperCase() + ' ' });
-    expect(enter.status).toBe(302);           // mixed-case + whitespace normalized, membership-derived grant
-    expect(enter.headers.location).toContain(`/p/${shareToken}/view`);
+  // ── Effective reviewer access (resolver invariants) ───────────────────────
+  // The general email-entry gate (POST /p/:token/enter) was retired when personal
+  // invitations shipped (2026-11-30 plan, Task 0). These tests still verify the
+  // effectiveReviewerAccess resolver — membership-derived access, cross-org
+  // denial, and revocation-on-next-request — by seeding a reviewer session
+  // directly (the mechanism the member "open as self" path uses) and asserting
+  // the /api guard, which runs the same resolver on every request.
+  test('same-org admin email has effective reviewer access via membership (no allowlist row)', async () => {
+    // Mixed-case + whitespace is normalized by the resolver.
+    const ag = await reviewerAgent('  ' + adminEmail.toUpperCase() + ' ');
+    expect((await ag.get(`/api/comments/${protoId}`)).status).toBe(200);
   });
 
-  test('a member of ANOTHER org is denied on the share link (cross-org)', async () => {
+  test('a member of ANOTHER org is denied (cross-org): no effective access', async () => {
     const orgBUserId = await mkUser(`cm-bmember-${nanoid(5)}@sap.com`);
     const { rows } = await getDb().query('SELECT email FROM users WHERE id = $1', [orgBUserId]);
     await addMember(orgB, orgBUserId, 'admin');
-    const ag = request.agent(app);
-    const enter = await ag.post(`/p/${shareToken}/enter`).type('form').send({ email: rows[0].email });
-    expect(enter.status).toBe(403);           // membership is in org B, prototype is in org A
+    const ag = await reviewerAgent(rows[0].email);   // membership is in org B, prototype is in org A
+    expect((await ag.get(`/api/comments/${protoId}`)).status).toBe(403);
   });
 
   test('removing a member ends inherited share access on the next protected request', async () => {
-    // Add a temp viewer, let them enter via membership, then remove them.
     const tempId = await mkUser(`cm-temp-${nanoid(5)}@sap.com`);
     const { rows: tr } = await getDb().query('SELECT email FROM users WHERE id = $1', [tempId]);
     await addMember(orgA, tempId, 'viewer');
-    const ag = request.agent(app);
-    expect((await ag.post(`/p/${shareToken}/enter`).type('form').send({ email: tr[0].email })).status).toBe(302);
+    const ag = await reviewerAgent(tr[0].email);
     // Their /api read works while the membership stands.
     expect((await ag.get(`/api/comments/${protoId}`)).status).toBe(200);
     // Remove the membership → the very next protected read is denied.
@@ -204,8 +206,8 @@ let adminEmail, viewerEmail;
     const email = dr[0].email;
     await addMember(orgA, id, 'viewer');
     await getDb().query('INSERT INTO allowlist (prototype_id,email) VALUES ($1,$2) ON CONFLICT DO NOTHING', [protoId, email]);
-    const ag = request.agent(app);
-    expect((await ag.post(`/p/${shareToken}/enter`).type('form').send({ email })).status).toBe(302);
+    const ag = await reviewerAgent(email);
+    expect((await ag.get(`/api/comments/${protoId}`)).status).toBe(200);
     // Remove the membership — the explicit allowlist row still grants access.
     await getDb().query('DELETE FROM org_memberships WHERE org_id = $1 AND user_id = $2', [orgA, id]);
     expect((await ag.get(`/api/comments/${protoId}`)).status).toBe(200);

@@ -33,47 +33,43 @@ function shellOriginFor(req) {
   try { return new URL(config.baseUrl).origin; } catch { return config.baseUrl; }
 }
 
+// General share-token entry is RETIRED for logged-out reviewers (2026-11-30 plan,
+// Task 0 decision: logged-out review requires a PERSONAL invitation at
+// /review/:invitationId/link/:secret). This route no longer presents an email
+// form or accepts an email alone. It only:
+//   - hands an already-authorized visitor straight to the review shell (a member
+//     who used "open as member", which seeds req.session.customerEmail/prototypeId,
+//     or a legacy reviewer whose session is still bound to this prototype and
+//     whose email still has effective access), OR
+//   - shows a page explaining a personal invitation (or org sign-in) is required.
+// It never discloses reviewer emails and never accepts an email as a substitute.
 router.get('/:shareToken', async (req, res) => {
   const { rows } = await getDb().query(
     'SELECT id FROM prototypes WHERE share_token = $1',
     [req.params.shareToken]
   );
   if (!rows[0]) return res.status(404).send('Prototype not found.');
-  const html = readView('email-entry.html')
-    .split('{{shareToken}}').join(req.params.shareToken)
-    .split('{{csrfToken}}').join(reviewerCsrf.ensureToken(req))
-    .split('{{error}}').join('');
-  res.send(html);
-});
+  const protoId = rows[0].id;
 
-router.post('/:shareToken/enter', reviewerCsrf.reviewerCsrfFormNav, async (req, res) => {
-  const { rows: protoRows } = await getDb().query(
-    'SELECT * FROM prototypes WHERE share_token = $1',
-    [req.params.shareToken]
-  );
-  const proto = protoRows[0];
-  if (!proto) return res.status(404).send('Prototype not found.');
-
-  const email = (req.body.email || '').trim().toLowerCase();
-  // Effective reviewer access (Task 6): an email qualifies via an explicit
-  // allowlist row OR as the canonical email of a current admin/viewer member of
-  // the prototype's owning org. So a logged-out same-org admin/viewer can open
-  // their own org's share link by entering their account email, with NO explicit
-  // allowlist entry. Membership in another org grants nothing (the resolver pins
-  // to prototype.org_id).
-  const { allowed } = await orgs.effectiveReviewerAccess(proto.id, email);
-
-  if (!allowed) {
-    const html = readView('email-entry.html')
-      .split('{{shareToken}}').join(req.params.shareToken)
-      .split('{{csrfToken}}').join(reviewerCsrf.ensureToken(req))
-      .split('{{error}}').join('<div class="alert">That email isn\'t on the access list for this prototype.</div>');
-    return res.status(403).send(html);
+  // Already-authorized session (member open-as-self, or a still-valid legacy
+  // reviewer session) → straight to the shell; the /view guard re-checks access.
+  if (req.session && req.session.prototypeId === protoId && req.session.customerEmail) {
+    const { allowed } = await orgs.effectiveReviewerAccess(protoId, req.session.customerEmail);
+    if (allowed) return res.redirect(`/p/${req.params.shareToken}/view`);
   }
 
-  req.session.customerEmail = email;
-  req.session.prototypeId = proto.id;
-  res.redirect(`/p/${req.params.shareToken}/view`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.status(200).send(readView('review-invitation-required.html'));
+});
+
+// POST enter is retired: a logged-out email submission can no longer open a
+// prototype. Personal invitations are the logged-out path; members sign in. We
+// return 410 Gone with no email processing and no disclosure.
+router.post('/:shareToken/enter', reviewerCsrf.reviewerCsrfFormNav, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  return res.status(410).send(readView('review-invitation-required.html'));
 });
 
 // Resolve which prototype + version to serve for an authenticated view request.
