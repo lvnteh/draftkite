@@ -10,7 +10,7 @@
     copy:     'hsl(38,92%,50%)',
     question: 'hsl(217,91%,60%)',
     idea:     'hsl(142,71%,45%)',
-    other:    'hsl(252,83%,57%)',
+    other:    'hsl(221,83%,57%)',
   };
   const TAG_LABEL = { bug: 'Bug', copy: 'Copy', question: 'Question', idea: 'Idea', other: 'Other' };
 
@@ -41,7 +41,7 @@
     }
     #__fb-tooltip {
       position: fixed; z-index: 2147483646;
-      background: #fff; border: 1px solid hsl(220,13%,91%); border-radius: 12px;
+      background: #fff; border: 1px solid #e4d8c0; border-radius: 12px;
       padding: 14px 16px; width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       font-size: 13px; line-height: 1.55; pointer-events: none;
@@ -51,17 +51,17 @@
       font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
       color: #fff; margin-bottom: 7px;
     }
-    .__fb-tooltip-email { font-weight: 600; color: hsl(252,83%,50%); margin-bottom: 4px; }
-    .__fb-tooltip-comment { font-weight: 400; color: hsl(222,47%,11%); margin-bottom: 4px; white-space: pre-wrap; }
-    .__fb-tooltip-date { color: hsl(220,9%,46%); font-size: 12px; }
+    .__fb-tooltip-email { font-weight: 600; color: hsl(221,83%,50%); margin-bottom: 4px; }
+    .__fb-tooltip-comment { font-weight: 400; color: #2b2622; margin-bottom: 4px; white-space: pre-wrap; }
+    .__fb-tooltip-date { color: #6b6459; font-size: 12px; }
     .__fb-tooltip-replies {
       margin-top: 8px; padding-top: 8px;
-      border-top: 1px solid hsl(220,13%,91%);
+      border-top: 1px solid #e4d8c0;
       display: flex; flex-direction: column; gap: 4px;
     }
-    .__fb-tooltip-reply { font-size: 12px; color: hsl(222,47%,11%); line-height: 1.4; }
-    .__fb-tooltip-reply-email { font-weight: 600; color: hsl(252,83%,50%); margin-right: 3px; }
-    .__fb-tooltip-reply-date { color: hsl(220,9%,46%); font-size: 11px; margin-left: 3px; }
+    .__fb-tooltip-reply { font-size: 12px; color: #2b2622; line-height: 1.4; }
+    .__fb-tooltip-reply-email { font-weight: 600; color: hsl(221,83%,50%); margin-right: 3px; }
+    .__fb-tooltip-reply-date { color: #6b6459; font-size: 11px; margin-left: 3px; }
   `;
 
   const styleEl = document.createElement('style');

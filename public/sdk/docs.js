@@ -60,7 +60,7 @@ if (typeof document !== 'undefined') {
     { id: 'question', label: 'Question', color: 'hsl(217,91%,60%)' },
     { id: 'change-request', label: 'Change', color: 'hsl(38,92%,50%)' },
     { id: 'delete', label: 'Delete', color: 'hsl(0,84%,60%)' },
-    { id: 'note', label: 'Note', color: 'hsl(252,83%,57%)' },
+    { id: 'note', label: 'Note', color: 'hsl(221,83%,57%)' },
   ];
   const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

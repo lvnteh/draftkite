@@ -18,7 +18,7 @@
   /* warm neutrals (paper) */
   --bg:#f6efe2;                /* page background */
   --surface:#fffaf0;           /* cards, inputs, menus */
-  --surface-2:#fbf5e9;         /* subtle raised fill */
+  --surface-2:#fdf7ec;         /* subtle raised fill (lighter than --bg) */
   --border:#e4d8c0;            /* hairlines */
   --border-strong:#d8c9ab;     /* stronger borders (inputs, buttons) */
 
