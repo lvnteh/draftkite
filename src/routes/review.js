@@ -24,6 +24,7 @@ const config = require('../config');
 const storage = require('../services/storage');
 const versions = require('../services/versions');
 const markdown = require('../services/markdown');
+const reviewBriefs = require('../services/reviewBriefs');
 const orgs = require('../services/orgs');
 const reviewerInvitations = require('../services/reviewerInvitations');
 const reviewerSessions = require('../services/reviewerSessions');
@@ -177,7 +178,9 @@ async function resolveServed(req, res) {
     if (!served) { res.redirect(302, `/review/${invitation.id}/view`); return null; }
   } else {
     const pub = await versions.resolvePublished(proto.id);
-    served = pub ? { ...pub, version: await versions.publishedVersionNumber(proto.id) } : null;
+    const num = pub ? await versions.publishedVersionNumber(proto.id) : null;
+    const row = num != null ? await reviewBriefs.versionRow(proto.id, num) : null;
+    served = pub ? { ...pub, version: num, id: row ? row.id : null } : null;
   }
   const filename = served ? served.filename : proto.filename;
   const contentType = served ? served.contentType : (proto.content_type || 'html');
@@ -192,7 +195,7 @@ async function resolveServed(req, res) {
   } else {
     documentHtml = raw;
   }
-  return { invitation, proto, documentHtml, contentType, servedVersion };
+  return { invitation, proto, documentHtml, contentType, servedVersion, servedVersionId: served ? served.id : null };
 }
 
 // Tiny cache-free helper: map invitationId → its prototype_id (resolveGrant needs
@@ -205,15 +208,25 @@ async function invitationPrototypeId(invitationId) {
 router.get('/:invitationId/view', async (req, res) => {
   const resolved = await resolveServed(req, res);
   if (!resolved) return;
-  const { invitation, proto, documentHtml, contentType, servedVersion } = resolved;
+  const { invitation, proto, documentHtml, contentType, servedVersion, servedVersionId } = resolved;
 
   const publishedVersions = await versions.listPublishedVersions(proto.id);
   const session = await reviewerSessions.getSession(req);
+  // Review brief bootstrap for the invited reviewer (stable actor = invitation id).
+  // Normal review entry → auto-open when unseen.
+  let reviewBrief = null;
+  if (servedVersionId) {
+    const snap = await reviewBriefs.briefSnapshotForVersion({
+      versionId: servedVersionId, actor: { kind: 'invited_reviewer', invitationId: invitation.id },
+    });
+    if (snap) reviewBrief = { ...snap, autoOpen: !snap.seen };
+  }
   const versionCtx = {
     version: servedVersion,
     versions: publishedVersions,
     viewBase: `/review/${invitation.id}/view`,
     csrfToken: session ? session.csrf_token : '',
+    reviewBrief,
   };
 
   // The SDK's data-email is the server-validated invitation email (display only);

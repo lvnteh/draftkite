@@ -8,7 +8,7 @@
 > migration, org deletion with durable storage cleanup, and the Task 6 capability
 > matrix + shared effective-reviewer-access resolver are specified and
 > implemented per
-> [`docs/superpowers/plans/2026-11-27-org-accounts-invites-self-serve.md`](../plans/2026-11-27-org-accounts-invites-self-serve.md).
+> [`docs/superpowers/plans/implemented/2026-11-27-org-accounts-invites-self-serve.md`](../plans/implemented/2026-11-27-org-accounts-invites-self-serve.md).
 > That plan supersedes the "admin-provisioned orgs" and "Default Organization"
 > decisions below (now EMS); the two-role admin/viewer model is unchanged.
 
@@ -24,8 +24,8 @@ personal ownership.
 | Decision | Choice | Notes |
 |----------|--------|-------|
 | Membership | **Multi-org** | A user can belong to N orgs via `org_memberships`. Session holds an `activeOrgId`. |
-| Org creation | **Admin-provisioned (now)** | Orgs + memberships are created by a super-admin seed/CLI. Self-serve signup-creates-org is a *future* plan: `docs/superpowers/plans/2026-07-29-future-self-serve-org-signup.md`. |
-| Roles (now) | **admin + viewer** | `admin` = full control of prototypes + org (members, tokens, settings). `viewer` = read org prototypes/feedback/analytics + add comments; cannot create/edit/delete/publish prototypes or manage the org. Owner/Member split is a *future* plan: `docs/superpowers/plans/2026-07-29-future-owner-member-roles.md`. |
+| Org creation | **Admin-provisioned (now)** | Orgs + memberships are created by a super-admin seed/CLI. Self-serve signup-creates-org is a *future* plan: `docs/superpowers/plans/archive/2026-07-29-future-self-serve-org-signup.md`. |
+| Roles (now) | **admin + viewer** | `admin` = full control of prototypes + org (members, tokens, settings). `viewer` = read org prototypes/feedback/analytics + add comments; cannot create/edit/delete/publish prototypes or manage the org. Owner/Member split is a *future* plan: `docs/superpowers/plans/planned/2026-07-29-future-owner-member-roles.md`. |
 | Migration | **All existing data → one shared org** | A single `Default Organization` is created; every existing prototype gets its `org_id`; every existing user becomes an `admin` member. |
 
 ## Terminology — two distinct "viewer"-like actors
@@ -178,8 +178,8 @@ The reviewer-facing `/api/*` routes keep the P0 session/owner logic, but the
 ## Out of scope (future plans, files written now)
 
 - **Self-serve org creation on signup** →
-  `docs/superpowers/plans/2026-07-29-future-self-serve-org-signup.md`
+  `docs/superpowers/plans/archive/2026-07-29-future-self-serve-org-signup.md`
 - **Owner/Member role split** (Owner = billing/delete-org above Admin; Member =
   create/manage prototypes but not org) →
-  `docs/superpowers/plans/2026-07-29-future-owner-member-roles.md`
+  `docs/superpowers/plans/planned/2026-07-29-future-owner-member-roles.md`
 - Org-switcher UI, invitations/email, per-token roles, billing.

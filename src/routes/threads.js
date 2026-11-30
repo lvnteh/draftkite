@@ -17,6 +17,7 @@ const rateLimit = require('express-rate-limit');
 const { getDb } = require('../db');
 const reviewAccess = require('../services/reviewAccess');
 const threadQuery = require('../services/threadQuery');
+const reviewBriefs = require('../services/reviewBriefs');
 const reviewerInvitations = require('../services/reviewerInvitations');
 const reviewerSessions = require('../services/reviewerSessions');
 const orgs = require('../services/orgs');
@@ -119,7 +120,7 @@ function renderEntryPage(res, { prototypeId, threadId, replyId, error } = {}) {
 // Render the thread page for an authorized actor.
 // This is a minimal server-rendered page that tells the SDK which thread to open.
 // The SDK's openThread() call handles loading and displaying the actual content.
-function renderThreadPage(res, { prototypeId, threadId, replyId, actor, versionCtx, proto }) {
+function renderThreadPage(res, { prototypeId, threadId, replyId, actor, versionCtx, reviewBrief, proto }) {
   setPrivateHeaders(res);
   const threadJson = JSON.stringify({ prototypeId, threadId, replyId: replyId || null });
   const actorJson = JSON.stringify({
@@ -128,6 +129,7 @@ function renderThreadPage(res, { prototypeId, threadId, replyId, actor, versionC
     role: actor.role || null,
   });
   const versionJson = JSON.stringify(versionCtx);
+  const briefJson = reviewBrief ? JSON.stringify(reviewBrief) : null;
   // Decide the view URL to link to for "Open prototype":
   let viewUrl = null;
   if (proto && proto.share_token) {
@@ -135,6 +137,8 @@ function renderThreadPage(res, { prototypeId, threadId, replyId, actor, versionC
       ? `/p/${proto.share_token}/view?version=${versionCtx.versionNumber}`
       : `/p/${proto.share_token}/view`;
   }
+  // escape single quotes for safe embedding in single-quoted body attributes.
+  const attrEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -144,10 +148,11 @@ function renderThreadPage(res, { prototypeId, threadId, replyId, actor, versionC
   <link rel="stylesheet" href="/sdk/style.css">
 </head>
 <body
-  data-thread='${threadJson}'
-  data-actor='${actorJson}'
-  data-version-ctx='${versionJson}'
-  ${viewUrl ? `data-view-url="${viewUrl}"` : ''}
+  data-thread='${attrEsc(threadJson)}'
+  data-actor='${attrEsc(actorJson)}'
+  data-version-ctx='${attrEsc(versionJson)}'
+  ${briefJson ? `data-review-brief='${attrEsc(briefJson)}'` : ''}
+  ${viewUrl ? `data-view-url="${attrEsc(viewUrl)}"` : ''}
 >
 <noscript><p>JavaScript is required to view this thread.</p></noscript>
 <script>
@@ -207,12 +212,24 @@ router.get('/:threadId', async (req, res) => {
     return res.redirect(302, thread.canonicalUrl);
   }
 
+  // Review brief for the thread's ORIGINAL version (review-brief plan §3). On a
+  // thread entry the brief is made AVAILABLE with an unseen indicator but must
+  // NOT auto-open (discussion keeps priority) and opening the thread must NOT
+  // record a dismissal — so autoOpen is always false here. Resolved only when the
+  // original version is known; an unknown/missing original gets no substituted brief.
+  let reviewBrief = null;
+  if (thread.versionCtx && thread.versionCtx.versionId) {
+    const snap = await reviewBriefs.briefSnapshotForVersion({ versionId: thread.versionCtx.versionId, actor });
+    if (snap) reviewBrief = { ...snap, autoOpen: false };
+  }
+
   renderThreadPage(res, {
     prototypeId,
     threadId: thread.root.id,
     replyId: thread.replyId,
     actor,
     versionCtx: thread.versionCtx,
+    reviewBrief,
     proto,
   });
 });

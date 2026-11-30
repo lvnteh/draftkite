@@ -10,6 +10,7 @@ const storage = require('../services/storage');
 const versions = require('../services/versions');
 const markdown = require('../services/markdown');
 const orgs = require('../services/orgs');
+const reviewBriefs = require('../services/reviewBriefs');
 const reviewerCsrf = require('../middleware/reviewerCsrf');
 const accountContext = require('../middleware/accountContext');
 const reviewAccess = require('../services/reviewAccess');
@@ -142,7 +143,11 @@ async function resolveServed(req, res) {
     if (!served) { res.redirect(302, `/p/${req.params.shareToken}/view`); return null; }
   } else {
     const pub = await versions.resolvePublished(proto.id);
-    served = pub ? { ...pub, version: await versions.publishedVersionNumber(proto.id) } : null;
+    const num = pub ? await versions.publishedVersionNumber(proto.id) : null;
+    // resolvePublished omits the version-row id; resolve it so the brief binding
+    // (keyed on the immutable version id) can be looked up for this served version.
+    const row = num != null ? await reviewBriefs.versionRow(proto.id, num) : null;
+    served = pub ? { ...pub, version: num, id: row ? row.id : null } : null;
   }
   const filename = served ? served.filename : proto.filename;
   const contentType = served ? served.contentType : (proto.content_type || 'html');
@@ -157,7 +162,7 @@ async function resolveServed(req, res) {
   } else {
     documentHtml = raw;
   }
-  return { proto, documentHtml, contentType, servedVersion, actor };
+  return { proto, documentHtml, contentType, servedVersion, servedVersionId: served ? served.id : null, actor };
 }
 
 // Lock scripts to same-origin for the markdown view ONLY. We fully control that
@@ -202,11 +207,20 @@ function setHtmlSandboxCsp(res) {
 router.get('/:shareToken/view', customerAuth, async (req, res) => {
   const resolved = await resolveServed(req, res);
   if (!resolved) return;
-  const { proto, documentHtml, contentType, servedVersion, actor } = resolved;
+  const { proto, documentHtml, contentType, servedVersion, servedVersionId, actor } = resolved;
   // Use the server-derived actor email for display/logging; never the session field.
   const displayEmail = actor.email || req.session.customerEmail || '';
 
   const publishedVersions = await versions.listPublishedVersions(proto.id);
+  // Review brief bootstrap (review-brief plan §3). This IS a normal review entry,
+  // so the panel auto-opens when a published brief exists and this actor has not
+  // dismissed that exact revision. Resolved once here and carried in the trusted
+  // shell so a slow client fetch can't surprise-open it mid-task.
+  let reviewBrief = null;
+  if (servedVersionId) {
+    const snap = await reviewBriefs.briefSnapshotForVersion({ versionId: servedVersionId, actor });
+    if (snap) reviewBrief = { ...snap, autoOpen: !snap.seen };
+  }
   const versionCtx = {
     version: servedVersion,
     versions: publishedVersions, // [{version, note, createdAt, contentType, isCurrent}]
@@ -215,6 +229,7 @@ router.get('/:shareToken/view', customerAuth, async (req, res) => {
     // it on its same-origin mutations. The sandboxed prototype never sees this —
     // it only exists in the shell document (app origin), not in /raw.
     csrfToken: reviewerCsrf.ensureToken(req),
+    reviewBrief,
   };
 
   let output;

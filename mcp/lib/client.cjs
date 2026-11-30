@@ -207,6 +207,47 @@ class DraftkiteClient {
     });
   }
 
+  // --- v2 review brief ---------------------------------------------------------
+
+  async briefGet(id, version, { draft } = {}) {
+    const path = draft
+      ? `/api/v2/prototypes/${id}/versions/${version}/review-brief/draft`
+      : `/api/v2/prototypes/${id}/versions/${version}/review-brief`;
+    return this._json(path);
+  }
+
+  async briefSave(id, version, { heading, body, expectedDraftRevision, idempotencyKey } = {}) {
+    return this._json(`/api/v2/prototypes/${id}/versions/${version}/review-brief/draft`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey || uuid() },
+      body: JSON.stringify({ heading, body, expectedDraftRevision }),
+    });
+  }
+
+  async briefPublish(id, version, { expectedDraftRevision, expectedBindingRevision, idempotencyKey } = {}) {
+    return this._json(`/api/v2/prototypes/${id}/versions/${version}/review-brief/publication`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey || uuid() },
+      body: JSON.stringify({ expectedDraftRevision, expectedBindingRevision }),
+    });
+  }
+
+  async briefDiscard(id, version, { expectedDraftRevision, idempotencyKey } = {}) {
+    return this._json(`/api/v2/prototypes/${id}/versions/${version}/review-brief/draft`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey || uuid() },
+      body: JSON.stringify({ expectedDraftRevision }),
+    });
+  }
+
+  async briefUnpublish(id, version, { expectedBindingRevision, idempotencyKey } = {}) {
+    return this._json(`/api/v2/prototypes/${id}/versions/${version}/review-brief/publication`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey || uuid() },
+      body: JSON.stringify({ expectedBindingRevision }),
+    });
+  }
+
   // --- v2 invitation -----------------------------------------------------------
 
   async listInvitations(id) {

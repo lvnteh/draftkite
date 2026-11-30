@@ -14,6 +14,7 @@ const versions = require('../services/versions');
 const annotations = require('../services/annotations');
 const reviewerInvitations = require('../services/reviewerInvitations');
 const apiOperations = require('../services/apiOperations');
+const reviewBriefs = require('../services/reviewBriefs');
 const filetype = require('../services/filetype');
 const { ALL_SCOPES, DEFAULT_SCOPES } = require('../services/tokens');
 
@@ -169,6 +170,7 @@ router.get('/context', async (req, res) => {
         scopedTokens: true,
         idempotency: true,
         expectedOrg: true,
+        reviewBrief: true,
       },
       limits: {
         maxPrototypeBytes: config.maxPrototypeBytes,
@@ -1104,6 +1106,143 @@ router.post('/reviewer-invitations/archive-expired', requireScope('reviewers:man
       if (ids.length > 200) throw new ApiError(400, 'TOO_MANY', 'Maximum 200 IDs per request.');
       const result = await reviewerInvitations.archiveExpired({ orgId: req.orgId, invitationIds: ids, actorUserId: req.userId });
       return { status: 200, body: result };
+    }));
+
+// --- Review brief (review-brief plan §9) -------------------------------------
+// Routes under /prototypes/:id/versions/:version/review-brief. Version is a
+// NUMBER; resolve it to an immutable row id within the token's org. Writes use
+// the idempotency wrapper + optimistic revision preconditions; reviewer
+// dismissals are NOT exposed to bearer tokens (an agent must never suppress a
+// human's welcome, plan §9).
+
+// Resolve (prototypeId, versionNumber) → { versionId, version } scoped to org,
+// or throw a 404 ApiError. Used by every brief route below.
+async function ownedVersion(req) {
+  if (!await getOwned(req.params.id, req.orgId)) {
+    throw new ApiError(404, 'NOT_FOUND', 'Prototype not found.');
+  }
+  const n = parseInt(req.params.version, 10);
+  if (Number.isNaN(n)) throw new ApiError(400, 'INVALID_VERSION', 'version must be an integer.');
+  const vrow = await reviewBriefs.versionRow(req.params.id, n);
+  if (!vrow) throw new ApiError(404, 'VERSION_NOT_FOUND', 'Version not found.');
+  return { versionId: vrow.id, version: vrow.version };
+}
+
+// GET published/ready brief for this exact version (no human preference, no write).
+router.get('/prototypes/:id/versions/:version/review-brief', requireScope('prototypes:read'), async (req, res) => {
+  try {
+    const v = await ownedVersion(req).catch(e => { throw e; });
+    const brief = await reviewBriefs.resolvePublishedForVersion(v.versionId);
+    res.json({ prototypeId: req.params.id, version: v.version, versionId: v.versionId, brief: brief || null, requestId: req.v2RequestId });
+  } catch (err) {
+    if (err instanceof ApiError) return v2Error(res, err.httpStatus, err.code, err.message, err.details, req.v2RequestId);
+    console.error('GET review-brief error:', err);
+    v2Error(res, 500, 'SERVER_ERROR', 'Internal server error.', null, req.v2RequestId);
+  }
+});
+
+// GET editor draft + counters (admin/write scope).
+router.get('/prototypes/:id/versions/:version/review-brief/draft', requireScope('prototypes:write'), async (req, res) => {
+  try {
+    const v = await ownedVersion(req);
+    const row = await reviewBriefs.getVersionBrief(null, v.versionId);
+    res.json({
+      prototypeId: req.params.id, version: v.version, versionId: v.versionId,
+      draft: row ? { heading: row.draft_heading, body: row.draft_body } : { heading: null, body: null },
+      draftRevision: row ? row.draft_revision : 0,
+      bindingRevision: row ? row.binding_revision : 0,
+      publishedRevisionId: row ? row.published_revision_id : null,
+      requestId: req.v2RequestId,
+    });
+  } catch (err) {
+    if (err instanceof ApiError) return v2Error(res, err.httpStatus, err.code, err.message, err.details, req.v2RequestId);
+    console.error('GET review-brief/draft error:', err);
+    v2Error(res, 500, 'SERVER_ERROR', 'Internal server error.', null, req.v2RequestId);
+  }
+});
+
+// PUT save draft (idempotent; optimistic on draft revision).
+router.put('/prototypes/:id/versions/:version/review-brief/draft', requireScope('prototypes:write'),
+  withIdempotency('PUT /prototypes/:id/versions/:version/review-brief/draft',
+    (req) => ({ id: req.params.id, version: req.params.version, heading: req.body.heading ?? null, body: req.body.body ?? null, expectedDraftRevision: req.body.expectedDraftRevision ?? null }),
+    async (req) => {
+      const v = await ownedVersion(req);
+      try {
+        const row = await reviewBriefs.saveDraft({
+          prototypeId: req.params.id, versionId: v.versionId,
+          heading: req.body.heading, body: req.body.body,
+          expectedDraftRevision: req.body.expectedDraftRevision != null ? parseInt(req.body.expectedDraftRevision, 10) : null,
+          actorUserId: req.userId,
+        });
+        return { status: 200, body: { versionId: v.versionId, draftRevision: row.draft_revision } };
+      } catch (e) {
+        if (e.code === 'STALE_ACTION') throw new ApiError(409, 'STALE_ACTION', e.message, { currentRevision: e.currentRevision });
+        if (e.code === 'INVALID_BRIEF') throw new ApiError(422, 'INVALID_BRIEF', e.message);
+        throw e;
+      }
+    }));
+
+// DELETE draft (discard a specific observed draft revision).
+router.delete('/prototypes/:id/versions/:version/review-brief/draft', requireScope('prototypes:write'),
+  withIdempotency('DELETE /prototypes/:id/versions/:version/review-brief/draft',
+    (req) => ({ id: req.params.id, version: req.params.version, expectedDraftRevision: req.body.expectedDraftRevision ?? null }),
+    async (req) => {
+      const v = await ownedVersion(req);
+      try {
+        const row = await reviewBriefs.discardDraft({
+          prototypeId: req.params.id, versionId: v.versionId,
+          expectedDraftRevision: req.body.expectedDraftRevision != null ? parseInt(req.body.expectedDraftRevision, 10) : null,
+        });
+        return { status: 200, body: { versionId: v.versionId, draftRevision: row.draft_revision } };
+      } catch (e) {
+        if (e.code === 'STALE_ACTION') throw new ApiError(409, 'STALE_ACTION', e.message, { currentRevision: e.currentRevision });
+        throw e;
+      }
+    }));
+
+// PUT publication — publish/prepare the saved draft (publish scope).
+router.put('/prototypes/:id/versions/:version/review-brief/publication', requireScope('prototypes:publish'),
+  withIdempotency('PUT /prototypes/:id/versions/:version/review-brief/publication',
+    (req) => ({ id: req.params.id, version: req.params.version, expectedDraftRevision: req.body.expectedDraftRevision ?? null, expectedBindingRevision: req.body.expectedBindingRevision ?? null }),
+    async (req) => {
+      const v = await ownedVersion(req);
+      try {
+        const result = await reviewBriefs.publish({
+          prototypeId: req.params.id, versionId: v.versionId,
+          expectedDraftRevision: req.body.expectedDraftRevision != null ? parseInt(req.body.expectedDraftRevision, 10) : null,
+          expectedBindingRevision: req.body.expectedBindingRevision != null ? parseInt(req.body.expectedBindingRevision, 10) : null,
+          actorUserId: req.userId,
+        });
+        return { status: 200, body: {
+          versionId: v.versionId,
+          revisionId: result.revision.id,
+          bindingChanged: result.bindingChanged,
+          bindingRevision: result.versionBrief.binding_revision,
+        } };
+      } catch (e) {
+        if (e.code === 'STALE_ACTION') throw new ApiError(409, 'STALE_ACTION', e.message, { currentRevision: e.currentRevision });
+        if (e.code === 'INVALID_BRIEF') throw new ApiError(422, 'INVALID_BRIEF', e.message);
+        throw e;
+      }
+    }));
+
+// DELETE publication — remove the visible binding for this version (publish scope).
+router.delete('/prototypes/:id/versions/:version/review-brief/publication', requireScope('prototypes:publish'),
+  withIdempotency('DELETE /prototypes/:id/versions/:version/review-brief/publication',
+    (req) => ({ id: req.params.id, version: req.params.version, expectedBindingRevision: req.body.expectedBindingRevision ?? null }),
+    async (req) => {
+      const v = await ownedVersion(req);
+      try {
+        const row = await reviewBriefs.unpublish({
+          prototypeId: req.params.id, versionId: v.versionId,
+          expectedBindingRevision: req.body.expectedBindingRevision != null ? parseInt(req.body.expectedBindingRevision, 10) : null,
+        });
+        return { status: 200, body: { versionId: v.versionId, bindingRevision: row.binding_revision } };
+      } catch (e) {
+        if (e.code === 'STALE_ACTION') throw new ApiError(409, 'STALE_ACTION', e.message, { currentRevision: e.currentRevision });
+        if (e.code === 'NOT_FOUND') throw new ApiError(404, 'NOT_FOUND', e.message);
+        throw e;
+      }
     }));
 
 // --- Shared helpers -----------------------------------------------------------

@@ -18,6 +18,12 @@ function sdkScript(protoId, email, contentType, versionCtx) {
     // Session-bound CSRF token for the SDK's same-origin mutations. Lives only in
     // the trusted shell/app-origin document (never in the sandboxed /raw frame).
     if (versionCtx.csrfToken) vAttrs += ` data-csrf-token="${escAttr(versionCtx.csrfToken)}"`;
+    // Review-brief bootstrap snapshot (review-brief plan §3). A JSON object:
+    //   { revisionId, heading, bodyHtml, seen, autoOpen }
+    // Carried in the TRUSTED shell document only — never the sandboxed iframe.
+    // `autoOpen` is the server's decision (false on thread entry / when seen) so
+    // a slow client can't surprise-open the panel over a running task.
+    if (versionCtx.reviewBrief) vAttrs += ` data-review-brief="${escAttr(JSON.stringify(versionCtx.reviewBrief))}"`;
   }
   return `<script src="/sdk/anchor.js"></script>\n`
     + `<script src="/sdk/feedback.js" data-proto-id="${escAttr(protoId)}" data-email="${encodeURIComponent(email)}"${ctAttr}${vAttrs}></script>`;

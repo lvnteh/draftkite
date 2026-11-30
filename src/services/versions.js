@@ -4,6 +4,7 @@
 // serves. All functions assume ownership has already been checked by the caller.
 const { nanoid } = require('nanoid');
 const { getDb } = require('../db');
+const reviewBriefs = require('./reviewBriefs');
 
 // Highest version number for a prototype (0 if none — shouldn't happen post-backfill).
 async function latestVersion(prototypeId) {
@@ -73,6 +74,13 @@ async function createDraft(prototypeId, filename, note, contentType = 'html', { 
           [nanoid(12), id, threadId, new Date().toISOString()]);
       }
     }
+
+    // Inherit the review brief bound to the declared source base, in the SAME
+    // transaction (review-brief plan §4). Only a PUBLISHED binding is copied;
+    // unpublished draft wording is never inherited. No base ⇒ inherits nothing.
+    await reviewBriefs.inheritOnCreate(client, {
+      prototypeId, newVersionId: id, baseVersionNumber: baseVersion != null ? parseInt(baseVersion, 10) : null,
+    });
 
     await client.query('COMMIT');
     return { id, version, status: 'draft' };

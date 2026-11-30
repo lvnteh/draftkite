@@ -36,6 +36,12 @@ function makeCtx(overrides = {}) {
         anchor: null, element: { selector: '#btn' }, replies: [], replyCount: 0,
         links: { thread: 'https://example.com/t/1' },
       }),
+    briefGet: async (id, version, opts) => (calls.push(['briefGet', id, version, opts]),
+      overrides.briefGet || { version, versionId: 'vid' + version, brief: { revisionId: 'revABCDEF123', heading: 'Welcome', bodyHtml: '<p>hi</p>', seen: false } }),
+    briefSave: async (id, version, o) => (calls.push(['briefSave', id, version, o]), overrides.briefSave || { versionId: 'vid' + version, draftRevision: 1 }),
+    briefPublish: async (id, version, o) => (calls.push(['briefPublish', id, version, o]), overrides.briefPublish || { versionId: 'vid' + version, revisionId: 'revABCDEF123', bindingChanged: true, bindingRevision: 1 }),
+    briefDiscard: async (id, version, o) => (calls.push(['briefDiscard', id, version, o]), overrides.briefDiscard || { versionId: 'vid' + version, draftRevision: 2 }),
+    briefUnpublish: async (id, version, o) => (calls.push(['briefUnpublish', id, version, o]), overrides.briefUnpublish || { versionId: 'vid' + version, bindingRevision: 2 }),
   };
   const manifest = overrides.manifest || {
     remote: 'https://r',
@@ -385,4 +391,61 @@ test('preview errors clearly when the server did not return an orgId', async () 
   const result = await handlers.preview(ctx, { file_or_id: 'checkout.html', version: 2 });
   expect(result.structured.error).toBe('ORG_UNKNOWN');
   expect(result.structured.url).toBeUndefined();
+});
+
+// --- review brief ---
+
+test('brief reads the published brief for a version', async () => {
+  const { ctx, calls } = makeCtx({});
+  const r = await handlers.brief(ctx, { file_or_id: 'checkout.html', version: 2 });
+  const call = calls.find(c => c[0] === 'briefGet');
+  expect(call[1]).toBe('ID_C');
+  expect(call[2]).toBe(2);
+  expect(r.structured.brief.heading).toBe('Welcome');
+});
+
+test('brief requires a version', async () => {
+  const { ctx } = makeCtx({});
+  const r = await handlers.brief(ctx, { file_or_id: 'checkout.html' });
+  expect(r.structured.error).toBe('VERSION_REQUIRED');
+});
+
+test('brief draft:true reads the private draft', async () => {
+  const { ctx, calls } = makeCtx({ briefGet: { version: 2, draft: { heading: 'H', body: 'B' }, draftRevision: 3, bindingRevision: 0 } });
+  const r = await handlers.brief(ctx, { file_or_id: 'checkout.html', version: 2, draft: true });
+  const call = calls.find(c => c[0] === 'briefGet');
+  expect(call[3]).toEqual({ draft: true });
+  expect(r.structured.draftRevision).toBe(3);
+});
+
+test('brief_save requires body and forwards the draft text', async () => {
+  const { ctx, calls } = makeCtx({});
+  const empty = await handlers.briefSave(ctx, { file_or_id: 'checkout.html', version: 2, body: '  ' });
+  expect(empty.structured.error).toBe('BODY_REQUIRED');
+  const ok = await handlers.briefSave(ctx, { file_or_id: 'checkout.html', version: 2, heading: 'H', body: 'Real body', expected_draft_revision: 0 });
+  const call = calls.find(c => c[0] === 'briefSave');
+  expect(call[3]).toMatchObject({ heading: 'H', body: 'Real body', expectedDraftRevision: 0 });
+  expect(ok.text).toMatch(/Not visible to reviewers/);
+});
+
+test('brief_publish surfaces a stale-revision conflict', async () => {
+  const { ctx } = makeCtx({});
+  ctx.client.briefPublish = async () => { const e = new Error('x'); e.status = 409; e.body = { message: 'changed' }; throw e; };
+  const r = await handlers.briefPublish(ctx, { file_or_id: 'checkout.html', version: 2 });
+  expect(r.structured.error).toBe('STALE_ACTION');
+});
+
+test('brief_publish reports a successful publish', async () => {
+  const { ctx, calls } = makeCtx({});
+  const r = await handlers.briefPublish(ctx, { file_or_id: 'checkout.html', version: 2, expected_draft_revision: 1, expected_binding_revision: 0 });
+  const call = calls.find(c => c[0] === 'briefPublish');
+  expect(call[3]).toMatchObject({ expectedDraftRevision: 1, expectedBindingRevision: 0 });
+  expect(r.text).toMatch(/Published review brief/);
+});
+
+test('brief_unpublish maps 404 to a clear message', async () => {
+  const { ctx } = makeCtx({});
+  ctx.client.briefUnpublish = async () => { const e = new Error('x'); e.status = 404; throw e; };
+  const r = await handlers.briefUnpublish(ctx, { file_or_id: 'checkout.html', version: 2 });
+  expect(r.structured.error).toBe('NOT_FOUND');
 });

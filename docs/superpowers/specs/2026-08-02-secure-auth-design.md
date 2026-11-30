@@ -1,10 +1,18 @@
 # Secure Authentication & Registration — Design (Admins + Viewers)
 
+> **Historical design:** Current account work is described in the
+> [2026-11-30 account/password/login security plan](../plans/partially-implemented/2026-11-30-account-password-login-security.md),
+> whose core is implemented with remaining safeguards recorded there.
+> Initial reviewer access follows the
+> [personal invitation plan](../plans/implemented/2026-11-30-personal-reviewer-invitations.md).
+> The enterprise-SSO and emailed-OTP assumptions below are retained as history,
+> not current implementation requirements.
+
 **Date:** 2026-08-02
 **Status:** FUTURE / Deferred. Design captured at product request. No implementation
 now — this is the target model and the reasoning behind it. SSO is the chosen
 end-state for *both* audiences; the phased plan lives in
-`docs/superpowers/plans/2026-08-02-future-secure-auth.md`.
+`docs/superpowers/plans/archive/2026-08-02-future-secure-auth.md`.
 
 ---
 

@@ -18,6 +18,7 @@ const apiTokens = require('../services/tokens');
 const filetype = require('../services/filetype');
 const versions = require('../services/versions');
 const annotations = require('../services/annotations');
+const reviewBriefs = require('../services/reviewBriefs');
 const storageCleanup = require('../services/storageCleanup');
 const reviewerInvitations = require('../services/reviewerInvitations');
 const reviewerSessions = require('../services/reviewerSessions');
@@ -1063,6 +1064,120 @@ async function allowlistCountHandler(req, res) {
   res.json({ count: c.explicit, effectiveCount: c.effective, explicitCount: c.explicit });
 }
 
+// --- Review brief editor (admin, cookie-authenticated — review-brief plan §5/§9) ---
+// All require current same-org admin (requireAdminParam at registration) + CSRF.
+// Resolve the version NUMBER to an immutable row id scoped to the admin's org.
+async function resolveBriefVersion(req, res) {
+  if (!await getOrgPrototype(req.params.id, req.orgId, 'id')) { res.status(404).json({ error: 'Not found.' }); return null; }
+  const n = parseInt(req.params.version, 10);
+  if (Number.isNaN(n)) { res.status(400).json({ error: 'version must be an integer.' }); return null; }
+  const vrow = await reviewBriefs.versionRow(req.params.id, n);
+  if (!vrow) { res.status(404).json({ error: 'Version not found.' }); return null; }
+  return vrow;
+}
+
+// GET editor state: the private draft, counters, the bound published revision
+// (rendered for the preview-against-published case) — admin-only.
+async function briefGetHandler(req, res) {
+  const v = await resolveBriefVersion(req, res); if (!v) return;
+  const row = await reviewBriefs.getVersionBrief(null, v.id);
+  const published = await reviewBriefs.resolvePublishedForVersion(v.id);
+  res.json({
+    version: v.version, versionId: v.id, versionStatus: v.status,
+    draft: row ? { heading: row.draft_heading, body: row.draft_body } : { heading: null, body: null },
+    draftRevision: row ? row.draft_revision : 0,
+    bindingRevision: row ? row.binding_revision : 0,
+    publishedRevisionId: row ? row.published_revision_id : null,
+    published, // {revisionId, heading, bodyHtml, createdAt} | null
+  });
+}
+
+// Shared preview: render arbitrary editor text with the exact reviewer renderer,
+// WITHOUT saving. Lets the admin preview before publishing.
+async function briefPreviewHandler(req, res) {
+  const v = await resolveBriefVersion(req, res); if (!v) return;
+  try {
+    const content = reviewBriefs.validateContent({ heading: req.body.heading, body: req.body.body });
+    res.json({
+      heading: content.heading,
+      bodyHtml: require('../services/markdown').renderBrief(content.body || '').html,
+    });
+  } catch (e) {
+    if (e.code === 'INVALID_BRIEF') return res.status(422).json({ error: e.message, code: e.code });
+    throw e;
+  }
+}
+
+async function briefSaveHandler(req, res) {
+  const v = await resolveBriefVersion(req, res); if (!v) return;
+  try {
+    const row = await reviewBriefs.saveDraft({
+      prototypeId: req.params.id, versionId: v.id,
+      heading: req.body.heading, body: req.body.body,
+      expectedDraftRevision: req.body.expectedDraftRevision != null ? parseInt(req.body.expectedDraftRevision, 10) : null,
+      actorUserId: req.session.userId,
+    });
+    res.json({ draftRevision: row.draft_revision });
+  } catch (e) {
+    if (e.code === 'STALE_ACTION') return res.status(409).json({ error: e.message, code: e.code, currentRevision: e.currentRevision });
+    if (e.code === 'INVALID_BRIEF') return res.status(422).json({ error: e.message, code: e.code });
+    throw e;
+  }
+}
+
+async function briefDiscardHandler(req, res) {
+  const v = await resolveBriefVersion(req, res); if (!v) return;
+  try {
+    const row = await reviewBriefs.discardDraft({
+      prototypeId: req.params.id, versionId: v.id,
+      expectedDraftRevision: req.body.expectedDraftRevision != null ? parseInt(req.body.expectedDraftRevision, 10) : null,
+    });
+    res.json({ draftRevision: row.draft_revision });
+  } catch (e) {
+    if (e.code === 'STALE_ACTION') return res.status(409).json({ error: e.message, code: e.code, currentRevision: e.currentRevision });
+    throw e;
+  }
+}
+
+async function briefPublishHandler(req, res) {
+  const v = await resolveBriefVersion(req, res); if (!v) return;
+  try {
+    const result = await reviewBriefs.publish({
+      prototypeId: req.params.id, versionId: v.id,
+      expectedDraftRevision: req.body.expectedDraftRevision != null ? parseInt(req.body.expectedDraftRevision, 10) : null,
+      expectedBindingRevision: req.body.expectedBindingRevision != null ? parseInt(req.body.expectedBindingRevision, 10) : null,
+      actorUserId: req.session.userId,
+    });
+    res.json({
+      revisionId: result.revision.id,
+      bindingChanged: result.bindingChanged,
+      bindingRevision: result.versionBrief.binding_revision,
+      draftRevision: result.versionBrief.draft_revision,
+      // Label for the admin UI: "prepared" when the source version isn't published.
+      prepared: v.status !== 'published',
+    });
+  } catch (e) {
+    if (e.code === 'STALE_ACTION') return res.status(409).json({ error: e.message, code: e.code, currentRevision: e.currentRevision });
+    if (e.code === 'INVALID_BRIEF') return res.status(422).json({ error: e.message, code: e.code });
+    throw e;
+  }
+}
+
+async function briefUnpublishHandler(req, res) {
+  const v = await resolveBriefVersion(req, res); if (!v) return;
+  try {
+    const row = await reviewBriefs.unpublish({
+      prototypeId: req.params.id, versionId: v.id,
+      expectedBindingRevision: req.body.expectedBindingRevision != null ? parseInt(req.body.expectedBindingRevision, 10) : null,
+    });
+    res.json({ bindingRevision: row.binding_revision });
+  } catch (e) {
+    if (e.code === 'STALE_ACTION') return res.status(409).json({ error: e.message, code: e.code, currentRevision: e.currentRevision });
+    if (e.code === 'NOT_FOUND') return res.status(404).json({ error: e.message, code: e.code });
+    throw e;
+  }
+}
+
 async function deletePrototypeHandler(req, res) {
   if (rejectOrgMismatch(req, res)) return;
   const proto = await getOrgPrototype(req.params.id, req.orgId);
@@ -1490,6 +1605,13 @@ orgRouter.get('/prototypes/:id', orgs.requireOrgParam, prototypeDetailHandler);
 orgRouter.post('/prototypes/:id/settings', orgs.requireAdminParam, prototypeSettingsHandler);
 orgRouter.post('/prototypes/:id/versions', orgs.requireAdminParam, upload.single('file'), createVersionHandler);
 orgRouter.post('/prototypes/:id/publish', orgs.requireAdminParam, publishVersionHandler);
+// Review brief editor (admin-only; CSRF applied at the /admin mount).
+orgRouter.get('/prototypes/:id/versions/:version/review-brief', orgs.requireAdminParam, briefGetHandler);
+orgRouter.post('/prototypes/:id/versions/:version/review-brief/preview', orgs.requireAdminParam, briefPreviewHandler);
+orgRouter.put('/prototypes/:id/versions/:version/review-brief/draft', orgs.requireAdminParam, briefSaveHandler);
+orgRouter.delete('/prototypes/:id/versions/:version/review-brief/draft', orgs.requireAdminParam, briefDiscardHandler);
+orgRouter.put('/prototypes/:id/versions/:version/review-brief/publication', orgs.requireAdminParam, briefPublishHandler);
+orgRouter.delete('/prototypes/:id/versions/:version/review-brief/publication', orgs.requireAdminParam, briefUnpublishHandler);
 orgRouter.get('/prototypes/:id/allowlist-count', orgs.requireOrgParam, allowlistCountHandler);
 // Reviewer invitations (per-prototype). List is a read (viewers may see status);
 // every mutation is admin-only.

@@ -595,6 +595,74 @@ async function initDb() {
   `);
   await _pool.query(`CREATE INDEX IF NOT EXISTS idx_api_ops_org ON api_operations(org_id, expires_at)`);
 
+  // --- Review brief (2026-11-30 review-brief plan §6) -------------------------
+  // An admin-authored "welcome panel" shown to reviewers, bound per source
+  // version. Three tables:
+  //
+  //  review_brief_revisions  — IMMUTABLE published/ready content. A revision is
+  //    never edited; publishing new wording creates a new row. content_hash is the
+  //    normalized heading+body digest used for no-op detection (identical publish
+  //    reuses the revision → no new welcome).
+  //
+  //  prototype_version_briefs — at most ONE row per exact version id. Holds the
+  //    private draft (heading/body, admin-only) AND the bound published revision
+  //    (nullable). Separate counters: draft_revision for optimistic draft writes,
+  //    binding_revision for optimistic publish/remove. Binding references must
+  //    stay within the same prototype (enforced in the service + FK).
+  //
+  //  review_brief_dismissals — idempotent per (prototype, brief revision, actor).
+  //    Actor is the server-derived account user id OR stable invitation id; never
+  //    an email. The partial-unique indexes below make exactly one of the two
+  //    actor columns authoritative per row.
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS review_brief_revisions (
+      id            TEXT PRIMARY KEY,
+      prototype_id  TEXT NOT NULL REFERENCES prototypes(id) ON DELETE CASCADE,
+      heading       TEXT,
+      body          TEXT NOT NULL,
+      content_hash  TEXT NOT NULL,
+      author_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at    TEXT NOT NULL
+    )
+  `);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_brief_rev_proto ON review_brief_revisions(prototype_id)`);
+
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS prototype_version_briefs (
+      version_id          TEXT PRIMARY KEY REFERENCES prototype_versions(id) ON DELETE CASCADE,
+      prototype_id        TEXT NOT NULL REFERENCES prototypes(id) ON DELETE CASCADE,
+      published_revision_id TEXT REFERENCES review_brief_revisions(id) ON DELETE RESTRICT,
+      draft_heading       TEXT,
+      draft_body          TEXT,
+      draft_revision      INTEGER NOT NULL DEFAULT 0,
+      binding_revision    INTEGER NOT NULL DEFAULT 0,
+      updated_by          TEXT REFERENCES users(id) ON DELETE SET NULL,
+      updated_at          TEXT
+    )
+  `);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_version_briefs_proto ON prototype_version_briefs(prototype_id)`);
+
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS review_brief_dismissals (
+      id                TEXT PRIMARY KEY,
+      prototype_id      TEXT NOT NULL REFERENCES prototypes(id) ON DELETE CASCADE,
+      revision_id       TEXT NOT NULL REFERENCES review_brief_revisions(id) ON DELETE CASCADE,
+      account_user_id   TEXT REFERENCES users(id) ON DELETE CASCADE,
+      invitation_id     TEXT REFERENCES reviewer_invitations(id) ON DELETE CASCADE,
+      first_dismissed_at TEXT NOT NULL,
+      last_dismissed_at  TEXT NOT NULL,
+      -- Exactly one actor identity must be set (account XOR invitation).
+      CONSTRAINT review_brief_dismissals_actor_chk
+        CHECK ((account_user_id IS NOT NULL) <> (invitation_id IS NOT NULL))
+    )
+  `);
+  // One dismissal row per (revision, actor). Two partial-unique indexes enforce
+  // idempotency separately for the two mutually-exclusive actor kinds.
+  await _pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS uq_brief_dismiss_account
+    ON review_brief_dismissals(revision_id, account_user_id) WHERE account_user_id IS NOT NULL`);
+  await _pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS uq_brief_dismiss_invite
+    ON review_brief_dismissals(revision_id, invitation_id) WHERE invitation_id IS NOT NULL`);
+
   // --- Account/password/login security (2026-11-30 plan §5/§9) ----------------
   // Credential/security version: a monotonic counter bumped on password change
   // and suspension. Every account session records the version it was minted at;
@@ -1008,6 +1076,7 @@ async function cleanDb() {
                    reviewer_invitation_events, reviewer_invitations,
                    account_security_events, account_sessions,
                    api_operations,
+                   review_brief_dismissals, prototype_version_briefs, review_brief_revisions,
                    org_memberships, organizations, users
     RESTART IDENTITY CASCADE
   `);

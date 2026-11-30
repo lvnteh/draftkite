@@ -215,6 +215,45 @@ registerTool('reviewer_link',
     invitation_id: z.string().describe('Invitation id from draftkite_reviewers') },
   handlers.reviewerLink);
 
+// review brief — read/save/publish/discard/unpublish the per-version welcome panel.
+registerTool('brief',
+  'Read the published/ready review brief for an exact version, or its editor draft (draft:true, write scope). Reading never shows a welcome to a human.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    version: z.number().int().describe('Exact source version number'),
+    draft: z.boolean().optional().describe('Read the private editor draft instead of the published brief') },
+  handlers.brief, { annotations: { readOnly: true } });
+
+registerTool('brief_save',
+  'Save heading/body to a version\'s PRIVATE review-brief draft. Never publishes and never shows a welcome to reviewers.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    version: z.number().int().describe('Exact source version number'),
+    heading: z.string().optional().describe('Optional heading (max 120 chars)'),
+    body: z.string().describe('Markdown body (max 20 KiB)'),
+    expected_draft_revision: z.number().int().optional().describe('Expected draft revision for conflict guard') },
+  handlers.briefSave);
+
+registerTool('brief_publish',
+  'Explicitly publish (or prepare, for an unpublished version) the saved brief draft. Requires publish scope. Returning reviewers see it once on their next normal entry.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    version: z.number().int().describe('Exact source version number'),
+    expected_draft_revision: z.number().int().optional().describe('Expected draft revision'),
+    expected_binding_revision: z.number().int().optional().describe('Expected published-binding revision') },
+  handlers.briefPublish);
+
+registerTool('brief_discard',
+  'Discard the saved review-brief draft for a version. Does not affect the published brief.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    version: z.number().int().describe('Exact source version number'),
+    expected_draft_revision: z.number().int().optional().describe('Expected draft revision') },
+  handlers.briefDiscard);
+
+registerTool('brief_unpublish',
+  'Remove the published review brief from a single version (publish scope). Other versions keep theirs; revision history is retained.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    version: z.number().int().describe('Exact source version number'),
+    expected_binding_revision: z.number().int().optional().describe('Expected published-binding revision') },
+  handlers.briefUnpublish);
+
 try {
   const transport = new StdioServerTransport();
   await server.connect(transport);

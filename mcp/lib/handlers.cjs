@@ -477,4 +477,92 @@ async function preview(ctx, { file_or_id, version }) {
   };
 }
 
-module.exports = { list, pull, thread, source, push, status, publish, resolve, reopen, reply, reviewers, reviewerLink, setBase, preview };
+// --- review brief ------------------------------------------------------------
+
+async function brief(ctx, { file_or_id, version, draft }) {
+  const id = manifestLib.resolveId(ctx.manifest, file_or_id);
+  if (version == null) return { text: 'version is required (the exact source version).', structured: { error: 'VERSION_REQUIRED' } };
+  try {
+    const data = await ctx.client.briefGet(id, version, { draft: !!draft });
+    if (draft) {
+      return {
+        text: `Draft brief for v${version}: ${data.draft && data.draft.body ? '(has draft)' : '(empty)'}; draftRevision ${data.draftRevision}, bindingRevision ${data.bindingRevision}.`,
+        structured: data,
+      };
+    }
+    if (!data.brief) return { text: `No published review brief on v${version}.`, structured: { brief: null, version: data.version } };
+    return {
+      text: `Review brief for v${data.version}${data.brief.heading ? ' — ' + data.brief.heading : ''} (revision ${String(data.brief.revisionId).slice(0, 8)}…).`,
+      structured: data,
+    };
+  } catch (e) {
+    if (e.status === 403) return { text: 'Insufficient scope.', structured: { error: 'INSUFFICIENT_SCOPE' } };
+    if (e.status === 404) return { text: 'Prototype or version not found.', structured: { error: 'NOT_FOUND' } };
+    throw e;
+  }
+}
+
+async function briefSave(ctx, { file_or_id, version, heading, body, expected_draft_revision }) {
+  const id = manifestLib.resolveId(ctx.manifest, file_or_id);
+  if (version == null) return { text: 'version is required.', structured: { error: 'VERSION_REQUIRED' } };
+  if (!body || !body.trim()) return { text: 'body is required to save a brief draft.', structured: { error: 'BODY_REQUIRED' } };
+  try {
+    const res = await ctx.client.briefSave(id, version, { heading, body, expectedDraftRevision: expected_draft_revision });
+    return { text: `Saved brief draft for v${version} (draftRevision ${res.draftRevision}). Not visible to reviewers until published.`, structured: res };
+  } catch (e) {
+    if (e.status === 409) return { text: `Conflict: ${e.body && e.body.message || 'draft changed'}.`, structured: { error: 'STALE_ACTION' } };
+    if (e.status === 422) return { text: `Invalid: ${e.body && e.body.message || 'brief content'}.`, structured: { error: 'INVALID_BRIEF' } };
+    if (e.status === 403) return { text: 'Insufficient scope — token requires prototypes:write.', structured: { error: 'INSUFFICIENT_SCOPE' } };
+    throw e;
+  }
+}
+
+async function briefPublish(ctx, { file_or_id, version, expected_draft_revision, expected_binding_revision }) {
+  const id = manifestLib.resolveId(ctx.manifest, file_or_id);
+  if (version == null) return { text: 'version is required.', structured: { error: 'VERSION_REQUIRED' } };
+  try {
+    const res = await ctx.client.briefPublish(id, version, { expectedDraftRevision: expected_draft_revision, expectedBindingRevision: expected_binding_revision });
+    return {
+      text: `Published review brief for v${version} (revision ${String(res.revisionId).slice(0, 8)}…, ${res.bindingChanged ? 'new binding' : 'unchanged binding'}).`,
+      structured: res,
+    };
+  } catch (e) {
+    if (e.status === 409) return { text: `Conflict: ${e.body && e.body.message || 'changed'}.`, structured: { error: 'STALE_ACTION' } };
+    if (e.status === 422) return { text: `Invalid: ${e.body && e.body.message || 'a published brief needs body content'}.`, structured: { error: 'INVALID_BRIEF' } };
+    if (e.status === 403) return { text: 'Insufficient scope — token requires prototypes:publish.', structured: { error: 'INSUFFICIENT_SCOPE' } };
+    throw e;
+  }
+}
+
+async function briefDiscard(ctx, { file_or_id, version, expected_draft_revision }) {
+  const id = manifestLib.resolveId(ctx.manifest, file_or_id);
+  if (version == null) return { text: 'version is required.', structured: { error: 'VERSION_REQUIRED' } };
+  try {
+    const res = await ctx.client.briefDiscard(id, version, { expectedDraftRevision: expected_draft_revision });
+    return { text: `Discarded brief draft for v${version}.`, structured: res };
+  } catch (e) {
+    if (e.status === 409) return { text: `Conflict: ${e.body && e.body.message || 'draft changed'}.`, structured: { error: 'STALE_ACTION' } };
+    if (e.status === 403) return { text: 'Insufficient scope — token requires prototypes:write.', structured: { error: 'INSUFFICIENT_SCOPE' } };
+    throw e;
+  }
+}
+
+async function briefUnpublish(ctx, { file_or_id, version, expected_binding_revision }) {
+  const id = manifestLib.resolveId(ctx.manifest, file_or_id);
+  if (version == null) return { text: 'version is required.', structured: { error: 'VERSION_REQUIRED' } };
+  try {
+    const res = await ctx.client.briefUnpublish(id, version, { expectedBindingRevision: expected_binding_revision });
+    return { text: `Removed the published review brief from v${version}. Other versions are unaffected.`, structured: res };
+  } catch (e) {
+    if (e.status === 409) return { text: `Conflict: ${e.body && e.body.message || 'changed'}.`, structured: { error: 'STALE_ACTION' } };
+    if (e.status === 404) return { text: 'No published brief to remove on this version.', structured: { error: 'NOT_FOUND' } };
+    if (e.status === 403) return { text: 'Insufficient scope — token requires prototypes:publish.', structured: { error: 'INSUFFICIENT_SCOPE' } };
+    throw e;
+  }
+}
+
+module.exports = {
+  list, pull, thread, source, push, status, publish, resolve, reopen, reply,
+  reviewers, reviewerLink, setBase, preview,
+  brief, briefSave, briefPublish, briefDiscard, briefUnpublish,
+};

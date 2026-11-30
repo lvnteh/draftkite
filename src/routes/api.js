@@ -5,6 +5,8 @@ const { nanoid } = require('nanoid');
 const annotations = require('../services/annotations');
 const storage = require('../services/storage');
 const orgs = require('../services/orgs');
+const versions = require('../services/versions');
+const reviewBriefs = require('../services/reviewBriefs');
 const reviewerSessions = require('../services/reviewerSessions');
 const reviewerCsrf = require('../middleware/reviewerCsrf');
 const accountContext = require('../middleware/accountContext');
@@ -343,6 +345,60 @@ router.delete('/explanations/:id', async (req, res) => {
   if (!canExplain(actor)) return res.status(403).json({ error: 'Only admins can delete explanations.' });
   await getDb().query('DELETE FROM explanations WHERE id = $1', [req.params.id]);
   res.json({ ok: true });
+});
+
+// --- Review brief (reviewer-facing, review-brief plan §9) --------------------
+// GET the published brief bound to a version the actor can access, with the
+// actor's seen/unseen state. The SDK uses this to decide auto-open (only on a
+// normal entry when unseen; the SDK itself suppresses auto-open on thread entry).
+router.get('/prototypes/:prototypeId/versions/:version/review-brief', async (req, res) => {
+  try {
+    const actor = await resolveActor(req, req.params.prototypeId);
+    if (!actor) return res.status(403).json({ error: 'Forbidden.' });
+    // Resolve the version NUMBER the reviewer is viewing to its published row.
+    // Reviewers only see published versions, so an explicit ?version must name one;
+    // otherwise use the current published pointer.
+    const n = parseInt(req.params.version, 10);
+    let served = null;
+    if (!Number.isNaN(n)) served = await versions.resolvePublishedVersion(req.params.prototypeId, n);
+    if (!served) {
+      const pub = await versions.resolvePublished(req.params.prototypeId);
+      if (pub) {
+        const num = await versions.publishedVersionNumber(req.params.prototypeId);
+        const row = num != null ? await reviewBriefs.versionRow(req.params.prototypeId, num) : null;
+        served = row ? { id: row.id, version: row.version } : null;
+      }
+    }
+    if (!served) return res.json({ brief: null });
+    const snapshot = await reviewBriefs.briefSnapshotForVersion({ versionId: served.id, actor });
+    res.json({ version: served.version, versionId: served.id, brief: snapshot });
+  } catch (err) {
+    console.error('GET review-brief error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+});
+
+// POST dismiss: record that THIS actor saw the EXACT displayed revision. The
+// revision id is supplied by the client (what it showed); it is reauthorized and
+// validated to belong to this prototype. A legacy/anonymous actor persists
+// nothing server-side (the SDK keeps a session-scoped suppression instead).
+router.post('/prototypes/:prototypeId/versions/:version/review-brief/dismiss', async (req, res) => {
+  try {
+    const actor = await resolveActor(req, req.params.prototypeId);
+    if (!actor) return res.status(403).json({ error: 'Forbidden.' });
+    const revisionId = typeof req.body.revisionId === 'string' ? req.body.revisionId : null;
+    if (!revisionId) return res.status(400).json({ error: 'revisionId is required.' });
+    try {
+      const persisted = await reviewBriefs.recordDismissal({ prototypeId: req.params.prototypeId, revisionId, actor });
+      res.json({ ok: true, persisted });
+    } catch (e) {
+      if (e.code === 'NOT_FOUND') return res.status(404).json({ error: e.message });
+      throw e;
+    }
+  } catch (err) {
+    console.error('POST review-brief/dismiss error:', err);
+    res.status(500).json({ error: 'Internal server error.' });
+  }
 });
 
 module.exports = router;

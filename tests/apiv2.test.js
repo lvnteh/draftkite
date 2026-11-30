@@ -498,4 +498,80 @@ async function mkPublishedProto(orgId, userId, body = '<h1>v1</h1>') {
       .field('sourceBaseVersion', '1').field('sourceBaseSha256', v1Sha);
     expect(res.status).toBe(201);
   });
+
+  // --- Review brief routes (review-brief plan §9) ----------------------------
+
+  test('context advertises the reviewBrief capability', async () => {
+    const res = await request(app).get('/api/v2/context').set(auth(fullToken));
+    expect(res.body.capabilities.reviewBrief).toBe(true);
+  });
+
+  test('brief draft save → publish → read; reviewer GET returns rendered published brief', async () => {
+    const { protoId } = await mkPublishedProto(orgId, userId);
+    const base = `/api/v2/prototypes/${protoId}/versions/1/review-brief`;
+
+    // Save a draft (write scope). Draft is NOT reviewer-visible yet.
+    const save = await request(app).put(`${base}/draft`)
+      .set(auth(fullToken)).set('Idempotency-Key', uuid())
+      .send({ heading: 'Welcome', body: 'Please review **checkout**.', expectedDraftRevision: 0 });
+    expect(save.status).toBe(200);
+    expect(save.body.draftRevision).toBe(1);
+
+    const unpublishedRead = await request(app).get(base).set(auth(fullToken));
+    expect(unpublishedRead.status).toBe(200);
+    expect(unpublishedRead.body.brief).toBeNull(); // draft not visible via the published read
+
+    // Publish (publish scope).
+    const pub = await request(app).put(`${base}/publication`)
+      .set(auth(fullToken)).set('Idempotency-Key', uuid())
+      .send({ expectedDraftRevision: 1, expectedBindingRevision: 0 });
+    expect(pub.status).toBe(200);
+    expect(pub.body.bindingChanged).toBe(true);
+
+    // Now the published read returns rendered, sanitized HTML.
+    const read = await request(app).get(base).set(auth(fullToken));
+    expect(read.body.brief.revisionId).toBe(pub.body.revisionId);
+    expect(read.body.brief.bodyHtml).toContain('<strong>checkout</strong>');
+    expect(read.body.brief.bodyHtml).not.toContain('<script'); // sanitized
+  });
+
+  test('brief draft routes require write scope; publication requires publish scope', async () => {
+    const { protoId } = await mkPublishedProto(orgId, userId);
+    const base = `/api/v2/prototypes/${protoId}/versions/1/review-brief`;
+    // read-only token lacks prototypes:write.
+    const draftDenied = await request(app).put(`${base}/draft`)
+      .set(auth(readOnlyToken)).set('Idempotency-Key', uuid()).send({ body: 'x' });
+    expect(draftDenied.status).toBe(403);
+    // A write-but-not-publish token cannot publish.
+    const writeOnly = (await tokens.createToken(userId, 'w', orgId, ['prototypes:read', 'prototypes:write'])).raw;
+    await request(app).put(`${base}/draft`).set(auth(writeOnly)).set('Idempotency-Key', uuid())
+      .send({ heading: 'H', body: 'body', expectedDraftRevision: 0 });
+    const pubDenied = await request(app).put(`${base}/publication`)
+      .set(auth(writeOnly)).set('Idempotency-Key', uuid()).send({});
+    expect(pubDenied.status).toBe(403);
+  });
+
+  test('publishing an empty body is rejected 422; stale draft revision is 409', async () => {
+    const { protoId } = await mkPublishedProto(orgId, userId);
+    const base = `/api/v2/prototypes/${protoId}/versions/1/review-brief`;
+    // Title-only draft cannot publish.
+    await request(app).put(`${base}/draft`).set(auth(fullToken)).set('Idempotency-Key', uuid())
+      .send({ heading: 'Title only', body: '', expectedDraftRevision: 0 });
+    const empty = await request(app).put(`${base}/publication`)
+      .set(auth(fullToken)).set('Idempotency-Key', uuid()).send({});
+    expect(empty.status).toBe(422);
+    expect(empty.body.code).toBe('INVALID_BRIEF');
+    // Stale expected draft revision → 409.
+    const stale = await request(app).put(`${base}/draft`).set(auth(fullToken)).set('Idempotency-Key', uuid())
+      .send({ body: 'new', expectedDraftRevision: 0 }); // current is 1
+    expect(stale.status).toBe(409);
+    expect(stale.body.code).toBe('STALE_ACTION');
+  });
+
+  test('there is NO bearer route to dismiss the welcome as a reviewer', async () => {
+    const { protoId } = await mkPublishedProto(orgId, userId);
+    const res = await request(app).post(`/api/v2/prototypes/${protoId}/versions/1/review-brief/dismiss`)
+      .set(auth(fullToken)).set('Idempotency-Key', uuid()).send({});
+    expect(res.status).toBe(404); // no such route — agents never suppress a human's panel
+  });
 });

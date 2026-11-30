@@ -50,7 +50,7 @@ the same with no persistent volume.
 - Repo-scoped `/docs` routes + a repo switcher and add/remove UI in the top bar.
 - Short-TTL in-memory cache for tree/contents/commits per `(repo, ref)`.
 - Login guard on `/docs`.
-- A `docs/superpowers/plans/2026-10-06-future-per-user-github-oauth.md` future plan.
+- A `docs/docs-app/plans/2026-10-06-future-per-user-github-oauth.md` future plan.
 
 **Out of v1 (future / documented):**
 - Per-user GitHub OAuth and per-user comment attribution (future plan doc).
@@ -164,7 +164,7 @@ inline composer, and focus/poll auto-refresh.
 
 ## Future — per-user GitHub OAuth
 
-A separate plan doc (`docs/superpowers/plans/2026-10-06-future-per-user-github-oauth.md`)
+A separate plan doc (`docs/docs-app/plans/2026-10-06-future-per-user-github-oauth.md`)
 captures: a GitHub OAuth (or GitHub App) connect flow, per-user token storage,
 reads and comment authorship under the acting user's identity, and the migration
 from the single configured token. Free from GitHub (within rate limits); the cost

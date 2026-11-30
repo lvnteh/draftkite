@@ -41,6 +41,22 @@
   let VERSIONS = [];
   try { VERSIONS = JSON.parse(script.getAttribute('data-versions') || '[]'); } catch (e) { VERSIONS = []; }
 
+  // Review brief bootstrap (review-brief plan §3). Read from the SDK script tag
+  // on delivery pages, or from the <body data-review-brief> on the thread page.
+  // Shape: { revisionId, heading, bodyHtml, seen, autoOpen } | null. autoOpen is
+  // the SERVER's decision (false on thread entry / when already seen), so a slow
+  // client can never surprise-open the panel over a running review task.
+  let REVIEW_BRIEF = null;
+  try {
+    REVIEW_BRIEF = JSON.parse(
+      script.getAttribute('data-review-brief')
+      || (document.body && document.body.getAttribute('data-review-brief'))
+      || 'null');
+  } catch (e) { REVIEW_BRIEF = null; }
+  // Session-scoped in-memory suppression: once dismissed this page load, don't
+  // reopen automatically even if a server persist failed (plan §6).
+  let briefDismissedThisLoad = false;
+
   function withVersion(url) {
     if (VERSION == null) return url;
     return url + (url.indexOf('?') === -1 ? '?' : '&') + 'version=' + VERSION;
@@ -170,6 +186,61 @@
       cursor: pointer; font-family: inherit;
     }
     #__fb-shot-prompt-skip:hover { background: hsl(220,14%,96%); color: hsl(222,47%,11%); }
+
+    /* Review brief welcome panel (review-brief plan §2). A readable modal above
+       the trusted shell; the prototype iframe/state underneath is untouched. */
+    #__fb-brief-backdrop {
+      position: fixed; inset: 0; z-index: 2147483647;
+      background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    #__fb-brief-backdrop.visible { display: flex; }
+    #__fb-brief {
+      width: 100%; max-width: 680px; max-height: 82vh; display: flex; flex-direction: column;
+      background: #fff; border-radius: 16px; box-shadow: 0 16px 48px rgba(0,0,0,.24);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: hsl(222,47%,11%);
+    }
+    #__fb-brief-head {
+      display: flex; align-items: flex-start; gap: 12px; padding: 20px 22px 12px;
+      border-bottom: 1px solid hsl(220,14%,94%);
+    }
+    #__fb-brief-head .fb-brief-titles { flex: 1; min-width: 0; }
+    #__fb-brief-kicker { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: hsl(252,83%,57%); }
+    #__fb-brief-title { font-size: 17px; font-weight: 700; margin: 2px 0 0; line-height: 1.3; }
+    #__fb-brief-meta { font-size: 12px; color: hsl(220,9%,46%); margin-top: 4px; }
+    #__fb-brief-close {
+      border: none; background: none; font-size: 22px; line-height: 1; cursor: pointer;
+      color: hsl(220,9%,46%); padding: 2px 6px; border-radius: 6px;
+    }
+    #__fb-brief-close:hover { background: hsl(220,14%,96%); color: hsl(222,47%,11%); }
+    #__fb-brief-body { padding: 16px 22px; overflow-y: auto; font-size: 14px; line-height: 1.6; }
+    #__fb-brief-body h1, #__fb-brief-body h2, #__fb-brief-body h3 { line-height: 1.3; margin: 1.1em 0 .4em; }
+    #__fb-brief-body h1:first-child, #__fb-brief-body h2:first-child, #__fb-brief-body h3:first-child { margin-top: 0; }
+    #__fb-brief-body ul, #__fb-brief-body ol { padding-left: 1.4em; }
+    #__fb-brief-body a { color: hsl(252,83%,53%); }
+    #__fb-brief-body blockquote { margin: .6em 0; padding-left: 12px; border-left: 3px solid hsl(220,14%,88%); color: hsl(220,9%,40%); }
+    #__fb-brief-foot { padding: 12px 22px 18px; display: flex; justify-content: flex-end; }
+    #__fb-brief-start {
+      padding: 10px 18px; border-radius: 8px; border: none;
+      background: hsl(252,83%,57%); color: #fff; font-size: 13px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+    }
+    #__fb-brief-start:hover { background: hsl(252,83%,48%); }
+    /* Sidebar "Review brief" button + its unseen dot. */
+    #__fb-brief-btn {
+      display: none; align-items: center; gap: 6px; margin-left: auto;
+      border: 1px solid hsl(220,13%,87%); background: #fff; border-radius: 7px;
+      padding: 4px 9px; font-size: 12px; font-weight: 600; color: hsl(222,47%,24%);
+      cursor: pointer; font-family: inherit; position: relative;
+    }
+    #__fb-brief-btn:hover { background: hsl(220,14%,97%); }
+    #__fb-brief-btn.fb-has-brief { display: inline-flex; }
+    #__fb-brief-btn .fb-brief-dot {
+      display: none; width: 7px; height: 7px; border-radius: 50%; background: hsl(252,83%,57%);
+    }
+    #__fb-brief-btn.fb-unseen .fb-brief-dot { display: inline-block; }
+    @media (prefers-reduced-motion: reduce) { #__fb-brief-backdrop { transition: none; } }
 
     /* Screenshot opt-in notice: a small styled inline panel (not window.confirm),
        anchored under the toolbar on the right, explaining what capture does. */
@@ -650,6 +721,9 @@
       <button class="fb-sidebar-tab" data-tab="general">
         General <span class="fb-sidebar-tab-badge" id="__fb-gen-badge">0</span>
       </button>
+      <button id="__fb-brief-btn" type="button" title="Review brief">
+        <span class="fb-brief-dot"></span>Review brief
+      </button>
       <button id="__fb-sidebar-collapse">&#8250;</button>
     </div>
     <div id="__fb-sidebar-pins" class="active">
@@ -745,6 +819,95 @@
     </div>
   `;
   document.body.appendChild(shotPromptBackdrop);
+
+  // Review brief welcome panel. One component serves the auto-welcome, manual
+  // reopen, and (admin) preview so the views cannot disagree (plan §1). The
+  // body HTML is already sanitized server-side by the restricted brief renderer.
+  const briefBackdrop = document.createElement('div');
+  briefBackdrop.id = '__fb-brief-backdrop';
+  briefBackdrop.setAttribute('role', 'dialog');
+  briefBackdrop.setAttribute('aria-modal', 'true');
+  briefBackdrop.setAttribute('aria-labelledby', '__fb-brief-title');
+  briefBackdrop.innerHTML = `
+    <div id="__fb-brief">
+      <div id="__fb-brief-head">
+        <div class="fb-brief-titles">
+          <div id="__fb-brief-kicker"></div>
+          <h2 id="__fb-brief-title"></h2>
+          <div id="__fb-brief-meta"></div>
+        </div>
+        <button id="__fb-brief-close" type="button" aria-label="Close review brief">&times;</button>
+      </div>
+      <div id="__fb-brief-body"></div>
+      <div id="__fb-brief-foot">
+        <button id="__fb-brief-start" type="button">Start reviewing</button>
+      </div>
+    </div>`;
+  document.body.appendChild(briefBackdrop);
+
+  let briefFocusReturn = null; // element to restore focus to on close
+  let briefUpdatedHeading = false;
+
+  // Open the panel. `opts.updated` picks the "Review brief updated" heading.
+  function openBrief(opts) {
+    if (!REVIEW_BRIEF) return;
+    briefFocusReturn = document.activeElement;
+    const updated = (opts && opts.updated) || briefUpdatedHeading;
+    document.getElementById('__fb-brief-kicker').textContent = updated ? 'Review brief updated' : 'Welcome to the prototype';
+    document.getElementById('__fb-brief-title').textContent = REVIEW_BRIEF.heading || 'Review brief';
+    const meta = document.getElementById('__fb-brief-meta');
+    meta.textContent = (VERSION != null ? `Version ${VERSION}` : '') ;
+    document.getElementById('__fb-brief-body').innerHTML = REVIEW_BRIEF.bodyHtml || '';
+    const startBtn = document.getElementById('__fb-brief-start');
+    startBtn.textContent = updated ? 'Continue reviewing' : 'Start reviewing';
+    briefBackdrop.classList.add('visible');
+    // Move focus into the dialog (the close control) without forcing scroll.
+    setTimeout(() => { try { document.getElementById('__fb-brief-close').focus(); } catch (_) {} }, 0);
+  }
+
+  // Close the panel. `record=true` persists this actor's dismissal for the exact
+  // revision; backdrop clicks pass record=false so a stray click is not a dismissal.
+  function closeBrief(record) {
+    if (!briefBackdrop.classList.contains('visible')) return;
+    briefBackdrop.classList.remove('visible');
+    briefUpdatedHeading = false;
+    if (briefFocusReturn && briefFocusReturn.focus) { try { briefFocusReturn.focus(); } catch (_) {} }
+    if (record && REVIEW_BRIEF && !briefDismissedThisLoad) {
+      briefDismissedThisLoad = true;
+      if (REVIEW_BRIEF) REVIEW_BRIEF.seen = true;
+      updateBriefButton();
+      // Fire-and-forget: a failed persist never blocks review (plan §6). The
+      // in-memory suppression above already stops a re-open this page load.
+      fetch(withVersion('/api/prototypes/' + PROTO_ID + '/versions/' + (VERSION != null ? VERSION : 0) + '/review-brief/dismiss'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: withCsrf({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ revisionId: REVIEW_BRIEF.revisionId }),
+      }).catch(() => {});
+    }
+  }
+
+  // Reflect brief availability + unseen state on the sidebar button.
+  function updateBriefButton() {
+    const btn = document.getElementById('__fb-brief-btn');
+    if (!btn) return;
+    if (REVIEW_BRIEF) {
+      btn.classList.add('fb-has-brief');
+      btn.classList.toggle('fb-unseen', !REVIEW_BRIEF.seen);
+    } else {
+      btn.classList.remove('fb-has-brief', 'fb-unseen');
+    }
+  }
+
+  // Wire controls. The backdrop click does NOT record a dismissal (plan §2).
+  document.getElementById('__fb-brief-close').addEventListener('click', () => closeBrief(true));
+  document.getElementById('__fb-brief-start').addEventListener('click', () => closeBrief(true));
+  briefBackdrop.addEventListener('click', (e) => { if (e.target === briefBackdrop) closeBrief(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && briefBackdrop.classList.contains('visible')) closeBrief(true);
+  });
+  const briefBtnEl = document.getElementById('__fb-brief-btn');
+  if (briefBtnEl) briefBtnEl.addEventListener('click', () => openBrief({ updated: false }));
 
   /* ── helpers ── */
   // The reviewer's current page. In framed mode this is the iframe's URL (from the
@@ -2668,5 +2831,20 @@
     }
     // Delay one frame to let loadPins() settle.
     requestAnimationFrame(() => requestAnimationFrame(tryOpen));
+  })();
+
+  // Review brief boot (plan §3). Always reflect the sidebar button. Auto-open the
+  // welcome ONLY on a normal review entry (the server set autoOpen) and never on
+  // the thread page (data-thread present) — there the discussion keeps priority
+  // and the brief stays available via the sidebar button with an unseen dot.
+  (function bootReviewBrief() {
+    updateBriefButton();
+    if (!REVIEW_BRIEF) return;
+    const onThreadPage = !!(document.body && document.body.getAttribute('data-thread'));
+    if (REVIEW_BRIEF.autoOpen && !REVIEW_BRIEF.seen && !onThreadPage && !briefDismissedThisLoad) {
+      // Open before any comment-mode screenshot prompt (the reviewer hasn't
+      // entered comment mode yet on a fresh entry, so this naturally precedes it).
+      openBrief({ updated: false });
+    }
   })();
 })();
