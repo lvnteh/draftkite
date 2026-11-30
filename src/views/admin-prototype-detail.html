@@ -67,6 +67,12 @@ textarea.input{resize:vertical;line-height:1.5}
 .danger-zone__title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--danger);margin-bottom:10px}
 .alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;background:var(--success-bg);color:var(--success);border:1px solid var(--success-border);display:none}
 .filter-bar{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bg);background:var(--surface-2)}
+/* Read-only org-members list ("Automatically allowed"): soft chips in a padded
+   well so it reads as inherited/not-editable, distinct from the add field below. */
+.auto-allowed{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);min-height:44px;align-content:flex-start}
+.auto-allowed__chip{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:20px;background:var(--surface);border:1px solid var(--border);font-size:12px;color:var(--ink)}
+.auto-allowed__role{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-faint)}
+.auto-allowed__empty{font-size:13px;color:var(--ink-soft)}
 .ua-cell{font-size:11px;color:var(--ink-soft);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .modal-backdrop{position:fixed;inset:0;background:rgba(15,20,40,.45);z-index:1000;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
 .modal-backdrop.open{opacity:1}
@@ -270,32 +276,32 @@ textarea.input{resize:vertical;line-height:1.5}
             <label for="proto-name">Prototype name</label>
             <input class="input" id="proto-name" name="name" type="text" value="{{name}}" required>
           </div>
-          <div class="field">
-            <label>Automatically allowed (org members) <span style="font-weight:400;color:var(--ink-soft)">— inherited, read-only</span></label>
-            <textarea class="input" rows="4" readonly style="background:var(--surface-2)">{{inheritedReviewers}}</textarea>
-            <span style="font-size:11px;color:var(--ink-soft)">Current org admins and viewers can open this prototype's share link by entering their account email — no explicit entry needed.</span>
-          </div>
-          <div class="field">
-            <label for="allowlist">Explicit reviewers <span style="font-weight:400;color:var(--ink-soft)">(one per line; external people outside the org)</span></label>
-            <textarea class="input" id="allowlist" name="allowlist" rows="8">{{allowlist}}</textarea>
-            <span style="font-size:11px;color:var(--ink-soft)">Removing an explicit reviewer still leaves access if that email is also a current org member.</span>
-          </div>
           <div style="display:flex;gap:10px;margin-top:6px">
             <button type="submit" class="btn btn-primary">Save Changes</button>
           </div>
         </form>
 
-        <!-- Reviewer invitations (personal, manually shared) -->
+        <!-- Reviewers: one list. Adding a reviewer issues a personal invitation
+             link (which also grants explicit access); org members are allowed
+             automatically and shown read-only, fetched live from org management. -->
         <div id="reviewer-invites" style="margin-top:28px;border-top:1px solid var(--border);padding-top:22px">
           <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-            <h3 style="font-size:15px;font-weight:700">Reviewer invitations</h3>
+            <h3 style="font-size:15px;font-weight:700">Reviewers</h3>
             <a href="/admin/orgs/{{orgId}}/reviewer-invitations" style="font-size:12px">Org-wide overview →</a>
           </div>
-          <p style="font-size:12px;color:var(--ink-soft);margin:6px 0 14px;max-width:640px">
-            Each invitation is a personal link for one email. Copy it and share it yourself — DraftKite sends no email.
-            Entering the matching email confirms who the reviewer is; it does not verify their inbox.
+          <p style="font-size:12px;color:var(--ink-soft);margin:6px 0 16px;max-width:640px">
+            Add anyone by email to get a personal review link — copy it and share it yourself, DraftKite sends no email.
+            Current org members can already open the share link with their account email, so you only need to add people outside the org.
           </p>
-          <div id="ri-admin-controls">
+
+          <!-- Automatically allowed: live, read-only org membership -->
+          <div class="field">
+            <label>Automatically allowed (org members) <span style="font-weight:400;color:var(--ink-soft)">— inherited, read-only</span></label>
+            <div id="auto-allowed" class="auto-allowed"><span class="auto-allowed__empty">Loading…</span></div>
+            <span style="font-size:11px;color:var(--ink-soft)">Managed in <a href="/admin/orgs/{{orgId}}/members">Organization → members</a>. They can open this prototype's share link with their account email — no reviewer link needed.</span>
+          </div>
+
+          <div id="ri-admin-controls" style="margin-top:4px">
             <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px">
               <div class="field" style="margin:0">
                 <label for="ri-email" style="font-size:12px">Reviewer email</label>
@@ -303,7 +309,7 @@ textarea.input{resize:vertical;line-height:1.5}
               </div>
               <div class="field" style="margin:0;max-width:140px">
                 <label for="ri-days" style="font-size:12px">Expires in (days)</label>
-                <input class="input" id="ri-days" type="number" min="1" value="14">
+                <input class="input input-sm" id="ri-days" type="number" min="1" value="14">
               </div>
               <button type="button" class="btn btn-primary" onclick="riCreate()">Add reviewer</button>
               <span id="ri-msg" style="font-size:12px"></span>
@@ -748,6 +754,21 @@ loadComments(1);
 loadLog(1);
 loadAllowlistCount();
 loadReviewerInvitations();
+loadAutoAllowed();
+
+// Live, read-only org-members list ("Automatically allowed"). Fetched from org
+// management so it always reflects current membership (not a page snapshot).
+async function loadAutoAllowed(){
+  const box=document.getElementById('auto-allowed');
+  if(!box) return;
+  try{
+    const r=await fetch(`${BASE}/members.json`,{credentials:'include'});
+    if(!r.ok){ box.innerHTML='<span class="auto-allowed__empty">Couldn’t load org members.</span>'; return; }
+    const { members }=await r.json();
+    if(!members || !members.length){ box.innerHTML='<span class="auto-allowed__empty">No org members yet.</span>'; return; }
+    box.innerHTML=members.map(m=>`<span class="auto-allowed__chip">${esc(m.email)}<span class="auto-allowed__role">${esc(m.role)}</span></span>`).join('');
+  }catch(e){ box.innerHTML='<span class="auto-allowed__empty">Couldn’t load org members.</span>'; }
+}
 
 // --- Reviewer invitations (personal links) ---------------------------------
 const RI_BASE = PBASE + '/reviewer-invitations';

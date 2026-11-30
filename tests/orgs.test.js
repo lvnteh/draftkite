@@ -207,6 +207,30 @@ async function mkPrototype(orgId, ownerId, name = 'P') {
       expect((await agent.post(`/admin/prototypes/${protoId}/settings`).send('name=Renamed')).status).toBe(302);
       expect((await agent.post('/admin/tokens').send('name=t')).status).toBe(201);
     });
+
+    test('a name-only settings save does NOT wipe the explicit allowlist', async () => {
+      // Reviewers are managed via the invitation flow now; the Settings form is
+      // name-only and must never clear existing allowlist rows (regression guard:
+      // an absent `allowlist` field used to DELETE every reviewer).
+      await getDb().query(
+        'INSERT INTO allowlist (prototype_id, email) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+        [protoId, 'keep-me@vendor.com']);
+      const agent = await login(app, adminEmail);
+      const res = await agent.post(`/admin/prototypes/${protoId}/settings`).send('name=StillHere');
+      expect(res.status).toBe(302);
+      const { rows } = await getDb().query(
+        'SELECT 1 FROM allowlist WHERE prototype_id = $1 AND email = $2', [protoId, 'keep-me@vendor.com']);
+      expect(rows.length).toBe(1);
+    });
+
+    test('org members.json lists current members (live, read-only)', async () => {
+      const agent = await login(app, adminEmail);
+      const res = await agent.get(`/admin/orgs/${orgId}/members.json`);
+      expect(res.status).toBe(200);
+      const emails = res.body.members.map(m => m.email.toLowerCase());
+      expect(emails).toContain(adminEmail.toLowerCase());
+      expect(emails).toContain(viewerEmail.toLowerCase());
+    });
   });
 
   describe('cross-org isolation', () => {

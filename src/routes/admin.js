@@ -783,18 +783,13 @@ async function createPrototypeHandler(req, res) {
 async function prototypeDetailHandler(req, res) {
   const proto = await getOrgPrototype(req.params.id, req.orgId);
   if (!proto) return res.status(404).send('Not found.');
-  const { rows: allowRows } = await getDb().query('SELECT email FROM allowlist WHERE prototype_id = $1', [proto.id]);
-  const allowlist = allowRows.map(r => r.email).join('\n');
-  // Inherited (org member) reviewer emails for the settings page's read-only
-  // "automatically allowed" section (Task 6). Deduplicated, lowercased.
-  const { rows: inheritedRows } = await getDb().query(
-    `SELECT DISTINCT LOWER(u.email) AS email FROM org_memberships m
-       JOIN users u ON u.id = m.user_id WHERE m.org_id = $1 ORDER BY LOWER(u.email)`, [req.orgId]);
+  // The Sharing tab manages reviewers through the invitation list and shows org
+  // members live via /members.json, so the page no longer bakes in an allowlist
+  // textarea or an inherited-members snapshot.
   res.send(renderView('admin-prototype-detail.html', {
-    id: proto.id, name: escapeHtml(proto.name), allowlist: escapeHtml(allowlist),
+    id: proto.id, name: escapeHtml(proto.name),
     shareToken: proto.share_token, csrfToken: res.locals.csrfToken || '', orgRole: req.orgRole,
     orgId: req.orgId,
-    inheritedReviewers: escapeHtml(inheritedRows.map(r => r.email).join('\n')),
     contentType: proto.content_type || 'html',
     uploadAccept: proto.content_type === 'markdown' ? '.md' : '.html',
   }));
@@ -805,30 +800,37 @@ async function prototypeSettingsHandler(req, res) {
   const proto = await getOrgPrototype(req.params.id, req.orgId, 'id');
   if (!proto) return res.status(404).send('Not found.');
   await getDb().query('UPDATE prototypes SET name = $1 WHERE id = $2', [req.body.name || 'Untitled', proto.id]);
-  // Snapshot the explicit allowlist BEFORE the rewrite so we can detect which
-  // emails the admin removed. An email that loses its explicit entry AND is not a
-  // current org member loses effective access, so its invitations must be revoked
-  // (plan §6/§8) — re-adding access later never resurrects the old secret.
-  const { rows: beforeRows } = await getDb().query(
-    'SELECT LOWER(email) AS email FROM allowlist WHERE prototype_id = $1', [proto.id]);
-  const before = new Set(beforeRows.map(r => r.email));
-  await getDb().query('DELETE FROM allowlist WHERE prototype_id = $1', [proto.id]);
-  const emails = (req.body.allowlist || '').split(/\r?\n/).map(e => e.trim().toLowerCase()).filter(Boolean);
-  const after = new Set(emails);
-  for (const email of emails) {
-    await getDb().query(
-      'INSERT INTO allowlist (prototype_id, email) VALUES ($1,$2) ON CONFLICT DO NOTHING',
-      [proto.id, email]
-    );
-  }
-  // For every removed explicit email, revoke its invitations if it no longer has
-  // effective access (idempotent; a still-effective org member keeps access).
-  for (const email of before) {
-    if (after.has(email)) continue;
-    const { allowed } = await orgs.effectiveReviewerAccess(proto.id, email);
-    if (!allowed) {
-      await reviewerInvitations.revokeForLostAccess({ prototypeId: proto.id, email, reason: 'allowlist-removed' })
-        .catch(() => { /* best-effort; a concurrent revoke is fine */ });
+  // The allowlist is managed through the reviewer-invitation add/revoke flow, not
+  // this form. Only rewrite it when an `allowlist` field is actually submitted
+  // (legacy bulk editor); when the field is absent the Settings form is name-only
+  // and must NOT touch existing allowlist rows (otherwise saving the name would
+  // wipe every reviewer). See plan: "one list, invitations only".
+  if (typeof req.body.allowlist === 'string') {
+    // Snapshot the explicit allowlist BEFORE the rewrite so we can detect which
+    // emails the admin removed. An email that loses its explicit entry AND is not a
+    // current org member loses effective access, so its invitations must be revoked
+    // (plan §6/§8) — re-adding access later never resurrects the old secret.
+    const { rows: beforeRows } = await getDb().query(
+      'SELECT LOWER(email) AS email FROM allowlist WHERE prototype_id = $1', [proto.id]);
+    const before = new Set(beforeRows.map(r => r.email));
+    await getDb().query('DELETE FROM allowlist WHERE prototype_id = $1', [proto.id]);
+    const emails = req.body.allowlist.split(/\r?\n/).map(e => e.trim().toLowerCase()).filter(Boolean);
+    const after = new Set(emails);
+    for (const email of emails) {
+      await getDb().query(
+        'INSERT INTO allowlist (prototype_id, email) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+        [proto.id, email]
+      );
+    }
+    // For every removed explicit email, revoke its invitations if it no longer has
+    // effective access (idempotent; a still-effective org member keeps access).
+    for (const email of before) {
+      if (after.has(email)) continue;
+      const { allowed } = await orgs.effectiveReviewerAccess(proto.id, email);
+      if (!allowed) {
+        await reviewerInvitations.revokeForLostAccess({ prototypeId: proto.id, email, reason: 'allowlist-removed' })
+          .catch(() => { /* best-effort; a concurrent revoke is fine */ });
+      }
     }
   }
   res.redirect(`/admin/orgs/${req.orgId}/prototypes/${proto.id}?saved=1`);
@@ -1477,6 +1479,16 @@ async function membersPageHandler(req, res) {
   });
 }
 
+// Live org-members list (read-only JSON) for the prototype Sharing tab's
+// "Automatically allowed (org members)" section. Reuses orgs.listMembers so the
+// list always reflects current membership rather than a page-render snapshot.
+// requireOrgParam (not admin-only): any org member may see who else is in the org.
+async function orgMembersJsonHandler(req, res) {
+  const members = await orgs.listMembers(req.orgId);
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ members: members.map(m => ({ email: m.email, role: m.role })) });
+}
+
 async function inviteCreateHandler(req, res) {
   if (rejectOrgMismatch(req, res)) return;
   const email = (req.body.email || '').trim().toLowerCase();
@@ -1638,6 +1650,7 @@ orgRouter.delete('/tokens/:tokenId', orgs.requireAdminParam, revokeTokenHandler)
 orgRouter.get('/tokens/page', orgs.requireAdminParam, tokensPageHandler);
 // Members / invitations / org settings (Task 4 / 5)
 orgRouter.get('/members', orgs.requireAdminParam, membersPageHandler);
+orgRouter.get('/members.json', orgs.requireOrgParam, orgMembersJsonHandler);
 orgRouter.post('/members/invite', orgs.requireAdminParam, inviteCreateHandler);
 // Org-wide reviewer-invitation overview + bulk cleanup.
 orgRouter.get('/reviewer-invitations', orgs.requireOrgParam, orgReviewerInvitationsPageHandler);
