@@ -35,13 +35,37 @@ prototype — without leaving your editor. It is a thin client over the deployed
 
 | Tool | Purpose |
 |------|---------|
+| `draftkite_connect` | Validate remote/org/token and show scopes (no mutation) |
 | `draftkite_list` | List prototypes this token can access |
-| `draftkite_pull` | Fetch comments + replies + explanations |
-| `draftkite_source` | Download published/specific HTML (writes to the local file) |
-| `draftkite_push` | Upload the local file as a draft |
-| `draftkite_publish` | Promote a draft to live |
-| `draftkite_status` | Local vs remote version summary |
-| `draftkite_resolve` | Mark a comment resolved in a version so future pulls surface only open feedback |
+| `draftkite_pull` | Fetch feedback threads (default: open) with IDs, links, pagination |
+| `draftkite_thread` | Full detail for one thread: replies, anchor, original context |
+| `draftkite_source` | Inspect or download an exact source version (`mode:write` overwrites the mapped file and records the basis) |
+| `draftkite_set_base` | Declare a verified remote version/hash as the source basis after integrating changes |
+| `draftkite_push` | Upload the local file as a draft with explicit source-basis preconditions |
+| `draftkite_status` | Local basis vs. observed remote pointers |
+| `draftkite_preview` | Authenticated admin preview link for an exact version |
+| `draftkite_publish` | Explicitly publish/roll back a selected version |
+| `draftkite_reply` | Add an attributed reply to a thread as the token owner |
+| `draftkite_resolve` / `draftkite_reopen` | Address a thread in a published version, or reopen it |
+| `draftkite_reviewers` | List reviewer-invitation statuses (never reveals links) |
+| `draftkite_reviewer_link` | Retrieve one personal invitation link (**sensitive** — a credential) |
+| `draftkite_brief` | Read a version's published review brief, or its editor draft (`draft:true`) |
+| `draftkite_brief_save` | Save a version's private review-brief draft (never shows a reviewer welcome) |
+| `draftkite_brief_publish` | Publish/prepare the saved brief draft for a version |
+| `draftkite_brief_discard` / `draftkite_brief_unpublish` | Discard the draft / remove the published brief from one version |
+
+### Review brief
+
+A **review brief** is an admin-authored welcome panel bound to an exact source
+version. Reviewers see it on their first normal view of that version and can
+reopen it from the sidebar; a published update re-presents it once. Agents can
+propose wording (`draftkite_brief_save`) and, with `prototypes:publish` scope,
+publish it (`draftkite_brief_publish`) — but **reading a brief or pulling
+feedback never suppresses a human reviewer's welcome**, and there is no bearer
+route to dismiss it on a reviewer's behalf. Brief updates do not advance a
+source-file basis or trigger a source upload; they use independent revision
+counters. New source versions inherit the published brief of their declared
+source base.
 
 ## Environment
 
