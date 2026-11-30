@@ -523,7 +523,64 @@ async function initDb() {
   // display email is a server-derived snapshot written into comments.email.
   await _pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS author_invitation_id TEXT REFERENCES reviewer_invitations(id) ON DELETE SET NULL`);
 
-  // org_id is the tenant boundary on prototypes. Nullable at first (existing
+  // --- Account/password/login security (2026-11-30 plan §5/§9) ----------------
+  // Credential/security version: a monotonic counter bumped on password change
+  // and suspension. Every account session records the version it was minted at;
+  // a global bump invalidates all old sessions (plan §5 "Integration and
+  // revocation"). Defaulted to 1 for existing accounts (NOT reset on re-enable).
+  await _pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_version INTEGER NOT NULL DEFAULT 1`);
+  await _pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TEXT`);
+  // disabled_at: when set, the account is suspended — no login, no machine access.
+  await _pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS disabled_at TEXT`);
+
+  // Authoritative account-session registry. The management id (PK) is non-secret
+  // and shown to the owner in the sessions list; sid_hash binds the row to the
+  // actual Express session id (SHA-256, so a leaked registry never reveals the
+  // live cookie). purpose='full' is a normal session; 'pw_update' is the
+  // restricted legacy-password-upgrade session (10 min, update/sign-out only).
+  // Timers: last_activity drives the 24h idle deadline; authenticated_at drives
+  // the 14d absolute deadline. reauth_at refreshes the 5-min sensitive window.
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS account_sessions (
+      id               TEXT PRIMARY KEY,
+      user_id          TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      sid_hash         TEXT NOT NULL,
+      cred_version     INTEGER NOT NULL,
+      purpose          TEXT NOT NULL DEFAULT 'full',
+      authenticated_at TEXT NOT NULL,
+      last_activity    TEXT NOT NULL,
+      absolute_expiry  TEXT NOT NULL,
+      reauth_at        TEXT,
+      revoked_at       TEXT,
+      user_agent       TEXT,
+      created_ip       TEXT,
+      created_at       TEXT NOT NULL
+    )
+  `);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_account_sessions_user ON account_sessions(user_id, revoked_at)`);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_account_sessions_sid ON account_sessions(sid_hash)`);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_account_sessions_expiry ON account_sessions(absolute_expiry)`);
+
+  // Bounded, append-only application audit of owner-visible account events and
+  // operator actions (plan §3/§8). NEVER stores passwords, hashes, cookies, CSRF
+  // tokens, or recovery secrets — only an event type, result, and minimal
+  // metadata. Retained ~30 days (cleaned by the account-session runner).
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS account_security_events (
+      id         TEXT PRIMARY KEY,
+      user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      session_id TEXT,
+      event      TEXT NOT NULL,
+      result     TEXT,
+      ip         TEXT,
+      user_agent TEXT,
+      created_at TEXT NOT NULL
+    )
+  `);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_security_events_user ON account_security_events(user_id, created_at)`);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_security_events_created ON account_security_events(created_at)`);
+
+
   // rows), backfilled by the migration below, then enforced NOT NULL (see the
   // EMS consolidation migration + the ALTER ... SET NOT NULL after it).
   await _pool.query(`ALTER TABLE prototypes ADD COLUMN IF NOT EXISTS org_id TEXT REFERENCES organizations(id)`);
@@ -853,6 +910,7 @@ async function cleanDb() {
                    docs_repos, org_invitations, storage_cleanup_queue,
                    reviewer_grants, reviewer_sessions,
                    reviewer_invitation_events, reviewer_invitations,
+                   account_security_events, account_sessions,
                    org_memberships, organizations, users
     RESTART IDENTITY CASCADE
   `);

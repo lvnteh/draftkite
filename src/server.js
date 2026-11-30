@@ -11,11 +11,12 @@ const apiRouter = require('./routes/api');
 const adminRouter = require('./routes/admin');
 const apiV1Router = require('./routes/apiV1');
 const csrf = require('./middleware/csrf');
+const accountContext = require('./middleware/accountContext');
 const storageMaintenance = require('./middleware/storageMaintenance');
 const storageCleanup = require('./services/storageCleanup');
 const storage = require('./services/storage');
 const {
-  postOnly, loginLimiter, signupLimiter, commentsLimiter,
+  postOnly, loginLimiters, reauthLimiter, signupLimiter, commentsLimiter,
 } = require('./middleware/rateLimit');
 
 const app = express();
@@ -100,9 +101,13 @@ if (process.env.NODE_ENV !== 'production' && process.env.DEV_AUTH_BYPASS === '1'
 }
 
 // Targeted rate limiters. Mounted on shared paths but guarded to POST so GET
-// (form render, /p view flow) is never throttled.
-app.use('/admin/login', postOnly(loginLimiter));
+// (form render, /p view flow) is never throttled. Login uses the layered set
+// (broad IP ceiling + per-account failure counter); reauth/password-change get
+// their own budget; signup and comments keep theirs.
+app.use('/admin/login', loginLimiters.map(postOnly));
 app.use('/admin/signup', postOnly(signupLimiter));
+app.use('/admin/account/reauthenticate', postOnly(reauthLimiter));
+app.use('/admin/account/password', postOnly(reauthLimiter));
 app.use('/api/comments', postOnly(commentsLimiter));
 
 app.use('/sdk', express.static(path.join(__dirname, '../public/sdk'), {
@@ -124,7 +129,9 @@ app.use('/api/v1', apiV1Router);
 app.use('/api', apiRouter);
 // CSRF guard is applied to the admin router only. Enforcement is prod-gated
 // (see middleware/csrf.js) so existing token-less supertest suites still pass.
-app.use('/admin', csrf, adminRouter);
+// accountContext runs FIRST so a stale/expired/revoked account session is
+// stripped before any admin guard or CSRF token is trusted (plan §5).
+app.use('/admin', accountContext, csrf, adminRouter);
 
 // Docs workflow (login-gated inside the router; GitHub-API backed).
 app.use('/docs', require('./routes/docs').createDocsRouter());
@@ -184,6 +191,17 @@ if (require.main === module) {
     // passes, paused while STORAGE_MAINTENANCE=1). This makes the restart-safe
     // queue actually drain without an external worker.
     storageCleanup.startCleanupRunner();
+
+    // Bounded account-security cleanup: sweep absolute-expired account sessions
+    // and security events past retention (plan §3/§5). Hourly is plenty — expiry
+    // is enforced at validate time regardless, this just reclaims rows. unref so
+    // it never holds the process open during shutdown.
+    const accountSessions = require('./services/accountSessions');
+    accountSessions.cleanupExpired().catch(() => {});
+    const acctCleanupTimer = setInterval(() => {
+      accountSessions.cleanupExpired().catch(() => {});
+    }, 60 * 60 * 1000);
+    acctCleanupTimer.unref();
 
     // Graceful shutdown. Railway (and most orchestrators) send SIGTERM on
     // redeploy/scale-down; without this the process is hard-killed mid-request.

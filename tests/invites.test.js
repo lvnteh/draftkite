@@ -50,7 +50,7 @@ async function signUp(app, email) {
   const token = /name="csrf-token" content="([^"]+)"/.exec(page.text)?.[1]
     || /name="_csrf" value="([^"]+)"/.exec(page.text)?.[1];
   const res = await agent.post('/admin/signup')
-    .type('form').send({ email, password: 'password123', confirm: 'password123', _csrf: token });
+    .type('form').send({ email, password: 'test-account-passphrase-123', confirm: 'test-account-passphrase-123', _csrf: token });
   return { agent, email, res, token };
 }
 

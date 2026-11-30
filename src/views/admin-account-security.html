@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{csrfToken}}">
+<title>Account security — DraftKite</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:hsl(222,47%,11%);background:hsl(220,14%,96%);min-height:100vh}
+a{color:hsl(252,83%,57%);text-decoration:none}
+.topbar{background:hsl(252,83%,57%);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
+.topbar__title{font-weight:700;font-size:16px;color:#fff}
+.page{max-width:720px;margin:0 auto;padding:40px 24px}
+.card{background:#fff;border-radius:12px;border:1px solid hsl(220,13%,91%);padding:24px;margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+h1{font-size:22px;margin-bottom:6px}
+h2{font-size:15px;margin-bottom:12px}
+.sub{color:hsl(220,9%,46%);margin-bottom:20px}
+label{display:block;font-weight:600;margin-bottom:6px;margin-top:12px}
+.input{width:100%;padding:9px 12px;border:1px solid hsl(220,13%,87%);border-radius:8px;font-size:14px;outline:none}
+.hint{font-size:12px;color:hsl(220,9%,56%);margin-top:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;margin-top:14px}
+.btn-primary{background:hsl(252,83%,57%);color:#fff}
+.btn-secondary{background:#fff;color:hsl(222,47%,11%);border:1px solid hsl(220,13%,87%)}
+.btn-danger{background:#fff;color:#c0392b;border:1px solid #f0b4b4}
+.msg{padding:9px 13px;border-radius:8px;font-size:13px;margin-top:12px;display:none}
+.msg.ok{background:#eafaf0;color:#1e7a44;border:1px solid #b6e6c7;display:block}
+.msg.err{background:#fff0f0;color:#c0392b;border:1px solid #f8c8c8;display:block}
+.sess{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid hsl(220,14%,96%)}
+.sess:last-child{border-bottom:none}
+.sess__meta{font-size:12px;color:hsl(220,9%,46%)}
+.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:hsl(252,83%,95%);color:hsl(252,83%,40%);margin-left:8px}
+.evt{font-size:12px;padding:6px 0;border-bottom:1px solid hsl(220,14%,97%);color:hsl(220,9%,40%)}
+.evt b{color:hsl(222,47%,20%)}
+code{font-family:monospace;font-size:12px}
+</style>
+</head>
+<body>
+<div class="topbar"><span class="topbar__title">DraftKite</span>
+  <a href="/admin/home" style="color:#fff;font-size:13px">&larr; Home</a>
+  <form method="post" action="/admin/logout" style="margin-left:auto">
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    <button type="submit" class="btn btn-secondary" style="padding:5px 12px;margin:0">Log out</button>
+  </form>
+</div>
+<div class="page">
+  <h1>Account security</h1>
+  <p class="sub">Signed in as <strong>{{email}}</strong>.</p>
+
+  <div class="card">
+    <h2>Change password</h2>
+    <p class="hint">Changing your password signs out your other devices and revokes your API/MCP tokens in every organization.</p>
+    <div id="pw-msg" class="msg"></div>
+    <label for="cur">Current password</label>
+    <input class="input" id="cur" type="password" autocomplete="current-password">
+    <label for="np">New password</label>
+    <input class="input" id="np" type="password" autocomplete="new-password">
+    <p class="hint">At least 15 characters. A memorable passphrase works well.</p>
+    <label for="nc">Confirm new password</label>
+    <input class="input" id="nc" type="password" autocomplete="new-password">
+    <button class="btn btn-primary" id="pw-save">Change password</button>
+  </div>
+
+  <div class="card">
+    <h2>Confirm it's you</h2>
+    <p class="hint">Signing out other devices needs a recent password confirmation (valid 5 minutes).</p>
+    <div id="re-msg" class="msg"></div>
+    <label for="rp">Current password</label>
+    <input class="input" id="rp" type="password" autocomplete="current-password">
+    <button class="btn btn-secondary" id="re-go">Confirm password</button>
+  </div>
+
+  <div class="card">
+    <h2>Active sessions</h2>
+    <div id="sessions"></div>
+    <div id="s-msg" class="msg"></div>
+    <button class="btn btn-danger" id="revoke-others">Sign out all other sessions</button>
+  </div>
+
+  <div class="card">
+    <h2>Recent security activity</h2>
+    <div id="events"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var CSRF = document.querySelector('meta[name="csrf-token"]').content;
+  var sessions = JSON.parse('{{sessionsJson}}');
+  var events = JSON.parse('{{eventsJson}}');
+  var fresh = '{{freshReauth}}' === '1';
+
+  function post(url, body){
+    return fetch(url, {method:'POST', headers:{'Content-Type':'application/json','x-csrf-token':CSRF}, body: JSON.stringify(body||{})});
+  }
+  function show(el, ok, text){ el.className = 'msg ' + (ok?'ok':'err'); el.textContent = text; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  function renderSessions(){
+    var h = sessions.map(function(s){
+      var when = new Date(s.lastActivity).toLocaleString();
+      var ua = esc((s.userAgent||'unknown device').slice(0,80));
+      var cur = s.current ? '<span class="badge">This device</span>' : '';
+      var btn = s.current ? '' : '<button class="btn btn-danger" data-revoke="'+esc(s.id)+'" style="margin:0;padding:5px 10px">Sign out</button>';
+      return '<div class="sess"><div><div>'+ua+cur+'</div><div class="sess__meta">Last active '+esc(when)+' &middot; '+esc(s.ip||'')+'</div></div>'+btn+'</div>';
+    }).join('');
+    document.getElementById('sessions').innerHTML = h || '<p class="hint">No active sessions.</p>';
+    document.querySelectorAll('[data-revoke]').forEach(function(b){
+      b.addEventListener('click', function(){ revoke(b.getAttribute('data-revoke')); });
+    });
+  }
+  function renderEvents(){
+    document.getElementById('events').innerHTML = events.length ? events.map(function(e){
+      return '<div class="evt"><b>'+esc(e.event)+'</b> '+esc(e.result||'')+' &middot; '+esc(new Date(e.at).toLocaleString())+' &middot; <code>'+esc(e.ip||'')+'</code></div>';
+    }).join('') : '<p class="hint">No recent activity.</p>';
+  }
+
+  document.getElementById('pw-save').addEventListener('click', function(){
+    var m = document.getElementById('pw-msg');
+    post('/admin/account/password', {
+      currentPassword: document.getElementById('cur').value,
+      newPassword: document.getElementById('np').value,
+      confirm: document.getElementById('nc').value,
+    }).then(function(r){ return r.json().then(function(j){ return {r:r, j:j}; }); })
+      .then(function(x){
+        if (x.r.ok){ show(m, true, 'Password changed. Your other devices were signed out.'); document.getElementById('cur').value=document.getElementById('np').value=document.getElementById('nc').value=''; }
+        else { show(m, false, x.j.error || 'Could not change password.'); }
+      }).catch(function(){ show(m, false, 'Network error.'); });
+  });
+
+  document.getElementById('re-go').addEventListener('click', function(){
+    var m = document.getElementById('re-msg');
+    post('/admin/account/reauthenticate', { password: document.getElementById('rp').value })
+      .then(function(r){ return r.json().then(function(j){ return {r:r,j:j}; }); })
+      .then(function(x){
+        if (x.r.ok){ fresh = true; show(m, true, 'Confirmed. You can manage sessions for the next 5 minutes.'); document.getElementById('rp').value=''; }
+        else { show(m, false, x.j.error || 'Incorrect password.'); }
+      }).catch(function(){ show(m, false, 'Network error.'); });
+  });
+
+  function revoke(id){
+    var m = document.getElementById('s-msg');
+    post('/admin/account/sessions/'+encodeURIComponent(id)+'/revoke', {})
+      .then(function(r){ return r.json().then(function(j){ return {r:r,j:j}; }); })
+      .then(function(x){
+        if (x.r.ok){ sessions = sessions.filter(function(s){ return s.id!==id; }); renderSessions(); show(m, true, 'Signed out that device.'); }
+        else if (x.j.error==='reauth_required'){ show(m, false, 'Confirm your password above first.'); }
+        else { show(m, false, x.j.error || 'Could not sign out that device.'); }
+      }).catch(function(){ show(m, false, 'Network error.'); });
+  }
+
+  document.getElementById('revoke-others').addEventListener('click', function(){
+    var m = document.getElementById('s-msg');
+    post('/admin/account/sessions/revoke-others', {})
+      .then(function(r){ return r.json().then(function(j){ return {r:r,j:j}; }); })
+      .then(function(x){
+        if (x.r.ok){ sessions = sessions.filter(function(s){ return s.current; }); renderSessions(); show(m, true, 'Signed out '+(x.j.revoked||0)+' other session(s).'); }
+        else if (x.j.error==='reauth_required'){ show(m, false, 'Confirm your password above first.'); }
+        else { show(m, false, x.j.error || 'Could not sign out other sessions.'); }
+      }).catch(function(){ show(m, false, 'Network error.'); });
+  });
+
+  renderSessions(); renderEvents();
+})();
+</script>
+</body>
+</html>

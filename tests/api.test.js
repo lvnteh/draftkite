@@ -10,6 +10,7 @@ const request = require('supertest');
 const express = require('express');
 const session = require('express-session');
 const apiRouter = require('../src/routes/api');
+const accountSessions = require('../src/services/accountSessions');
 
 let app, protoId, orgId;
 
@@ -404,7 +405,19 @@ let app, protoId, orgId;
       adminApp = express();
       adminApp.use(express.json());
       adminApp.use(session({ secret: 'test', resave: false, saveUninitialized: false }));
-      adminApp.use((req, _res, next) => { req.session.userId = adminId; next(); });
+      // Seed the admin account AND an account_sessions registry row bound to this
+      // request's sid, as a real login does — resolveActor now revalidates the
+      // registry on every request (2026-11-30 security plan §5).
+      adminApp.use(async (req, _res, next) => {
+        req.session.userId = adminId;
+        try {
+          const { id } = await accountSessions.establish(null, {
+            userId: adminId, sid: req.sessionID, credVersion: 1, purpose: 'full',
+          });
+          req.session.accountSessionId = id;
+          next();
+        } catch (e) { next(e); }
+      });
       adminApp.use('/api', apiRouter);
     });
 

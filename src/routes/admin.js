@@ -2,12 +2,15 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
-const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const { nanoid } = require('nanoid');
 const { getDb } = require('../db');
 const orgs = require('../services/orgs');
 const config = require('../config');
+const passwords = require('../services/passwords');
+const accounts = require('../services/accounts');
+const accountSessions = require('../services/accountSessions');
+const authInput = require('../services/authInput');
 const { injectPreview } = require('../services/inject');
 const storage = require('../services/storage');
 const markdown = require('../services/markdown');
@@ -100,6 +103,41 @@ function validContinuation(cont) {
   return null;
 }
 
+// Regenerate the Express session and establish a fresh authoritative account
+// session (plan §4 "Authentication transition"). Preserves ONLY a validated
+// same-application continuation across the regenerate; drops any prior userId,
+// org preference, CSRF token, and legacy reviewer fields. Rotates the CSRF token.
+// `purpose` is 'full' normally or 'pw_update' for a restricted legacy-upgrade
+// session. Returns a promise that resolves once the new session is saved.
+function finalizeSession(req, { userId, credVersion, purpose = 'full' }) {
+  const cont = validContinuation(req.session && req.session.continuation);
+  return new Promise((resolve, reject) => {
+    req.session.regenerate(async (err) => {
+      if (err) return reject(err);
+      try {
+        if (cont) req.session.continuation = cont;
+        req.session.userId = userId;
+        // Fresh CSRF token for the new session (the csrf middleware will also
+        // lazily create one, but rotate explicitly so a pre-auth token can't ride).
+        req.session.csrfToken = require('crypto').randomBytes(32).toString('hex');
+        const { id: sessionId } = await accountSessions.establish(null, {
+          userId,
+          sid: req.sessionID,
+          credVersion,
+          purpose,
+          userAgent: req.headers['user-agent'],
+          ip: req.ip,
+        });
+        req.session.accountSessionId = sessionId;
+        req.account = { userId, sessionId, purpose };
+        req.session.save((saveErr) => (saveErr ? reject(saveErr) : resolve({ sessionId })));
+      } catch (e) {
+        reject(e);
+      }
+    });
+  });
+}
+
 router.get('/login', (req, res) => {
   captureContinuation(req);
   renderAdmin(res, 'admin-login.html', { error: '' });
@@ -107,18 +145,96 @@ router.get('/login', (req, res) => {
 
 router.post('/login', async (req, res) => {
   const errorHtml = '<div class="alert">Invalid credentials.</div>';
-  const email = (req.body.email || '').trim().toLowerCase();
-  const { rows } = await getDb().query(
-    'SELECT id, password_hash FROM users WHERE email = $1',
-    [email]
-  );
-  const user = rows[0];
-  if (!user) return res.status(401).send(renderView('admin-login.html', { error: errorHtml, csrfToken: res.locals.csrfToken || '' }));
-  const valid = await bcrypt.compare(req.body.password || '', user.password_hash);
-  if (!valid) return res.status(401).send(renderView('admin-login.html', { error: errorHtml, csrfToken: res.locals.csrfToken || '' }));
-  req.session.userId = user.id;
-  // Land on the stored/most-recent org, honoring any invite/deep-link
-  // continuation; a zero-org account goes to the create-or-join home (Task 2).
+  const fail = () => res.status(401).send(renderView('admin-login.html', { error: errorHtml, csrfToken: res.locals.csrfToken || '' }));
+
+  // Validate input shape BEFORE any DB/hash work. A malformed email or a
+  // non-string / oversized password fails controlled (400/413), never 500.
+  let email;
+  let password;
+  try {
+    ({ email } = authInput.normalizeEmail(req.body.email));
+    password = authInput.requireCredentialString(req.body.password, 'password');
+  } catch (e) {
+    if (e instanceof authInput.AuthInputError) {
+      // Keep the message generic for login (no enumeration); 413 for oversize.
+      return res.status(e.status === 413 ? 413 : 401)
+        .send(renderView('admin-login.html', { error: errorHtml, csrfToken: res.locals.csrfToken || '' }));
+    }
+    throw e;
+  }
+
+  let user;
+  try {
+    const { rows } = await getDb().query(
+      'SELECT id, password_hash, auth_version, disabled_at FROM users WHERE email = $1', [email]);
+    user = rows[0];
+  } catch (e) { throw e; }
+
+  // Unknown account → dummy verify (comparable work, no fast short-circuit), fail.
+  if (!user) { await passwords.dummyVerify(password); return fail(); }
+
+  let verify;
+  try {
+    verify = await passwords.verifyPassword(password, user.password_hash);
+  } catch (e) {
+    if (e instanceof passwords.PasswordBusyError) {
+      res.setHeader('Retry-After', '2');
+      return res.status(429).send(renderView('admin-login.html', {
+        error: '<div class="alert">The server is busy. Please try again in a moment.</div>',
+        csrfToken: res.locals.csrfToken || '',
+      }));
+    }
+    throw e;
+  }
+  if (!verify.ok) {
+    await accountSessions.logEvent(null, { userId: user.id, event: 'login', result: 'bad_password', ip: req.ip, userAgent: req.headers['user-agent'] });
+    return fail();
+  }
+
+  // Recheck account state with a FRESH read AFTER verifying (plan §4). scrypt
+  // verification can take tens of ms (and is serialized behind the work gate), so
+  // an operator may have suspended the account or bumped its version during the
+  // check — re-read both now rather than trusting the pre-verification snapshot.
+  const { rows: fresh } = await getDb().query(
+    'SELECT auth_version, disabled_at FROM users WHERE id = $1', [user.id]);
+  const current = fresh[0];
+  if (!current || current.disabled_at) {
+    await accountSessions.logEvent(null, { userId: user.id, event: 'login', result: 'suspended', ip: req.ip });
+    return res.status(403).send(renderView('admin-login.html', {
+      error: '<div class="alert">This account is not available. Contact the operator.</div>',
+      csrfToken: res.locals.csrfToken || '',
+    }));
+  }
+  // Use the freshly-read version so the new session is minted at the current
+  // credential version (a concurrent change/suspend that bumped it invalidates
+  // this session immediately at the next check).
+  const credVersion = current.auth_version;
+
+  // A legacy bcrypt password over 72 bytes, OR a legacy hash below the new policy,
+  // forces an explicit new-password step in a RESTRICTED session (plan §4). We
+  // grant only a pw_update session; it cannot pass ordinary guards.
+  const legacy = verify.algo === 'bcrypt';
+  let belowPolicy = false;
+  if (legacy) {
+    try { passwords.assertPolicy(password, { email }); } catch { belowPolicy = true; }
+  }
+  const forceReset = passwords.needsBcryptLongReset(password, user.password_hash) || belowPolicy;
+
+  if (forceReset) {
+    await finalizeSession(req, { userId: user.id, credVersion, purpose: 'pw_update' });
+    await accountSessions.logEvent(null, { userId: user.id, sessionId: req.session.accountSessionId, event: 'login', result: 'pw_update_required', ip: req.ip });
+    return res.redirect('/admin/account/password-upgrade');
+  }
+
+  await finalizeSession(req, { userId: user.id, credVersion, purpose: 'full' });
+  await accountSessions.logEvent(null, { userId: user.id, sessionId: req.session.accountSessionId, event: 'login', result: 'ok', ip: req.ip, userAgent: req.headers['user-agent'] });
+
+  // Transparent upgrade of a verified, policy-compliant legacy bcrypt hash to
+  // scrypt (conditional on the hash still matching; a concurrent change wins).
+  if (verify.needsUpgrade) {
+    accounts.upgradeHashInPlace({ userId: user.id, verifiedHash: user.password_hash, newPassword: password }).catch(() => {});
+  }
+
   res.redirect(await landingFor(req));
 });
 
@@ -131,12 +247,18 @@ router.post('/logout', (req, res) => {
     res.clearCookie('connect.sid');
     res.redirect('/admin/login');
   };
-  // Clear any reviewer (personal-invitation) session too, so logging out of an
-  // account on a SHARED browser doesn't carry a prior user's review grants
-  // forward (2026-11-30 plan §7). Independent of the account session store;
-  // best-effort so logout never fails on it.
-  reviewerSessions.clearAll(req, res)
-    .catch(() => {})
+  // Revoke the authoritative account-session row FIRST so the registry reflects
+  // the sign-out even if the Express store row lingers (plan §5). Best-effort —
+  // logout must never fail on it. Then clear the reviewer (personal-invitation)
+  // session so logging out on a SHARED browser doesn't carry a prior user's
+  // review grants forward, then destroy the Express session and clear the cookie.
+  const userId = req.session && req.session.userId;
+  const sessionId = req.session && req.session.accountSessionId;
+  const revokeAccount = (userId && sessionId)
+    ? accountSessions.revoke(null, { sessionId, userId }).catch(() => {})
+    : Promise.resolve();
+  revokeAccount
+    .then(() => reviewerSessions.clearAll(req, res).catch(() => {}))
     .finally(() => {
       if (req.session) return req.session.destroy(finish);
       return finish();
@@ -163,27 +285,49 @@ router.post('/signup', async (req, res) => {
       csrfToken: res.locals.csrfToken || '',
     }));
 
-  const email = (req.body.email || '').trim().toLowerCase();
-  const password = req.body.password || '';
-  const confirm = req.body.confirm || '';
+  // Validate input shape first (bounded strings; no coercion of arrays/objects).
+  let email;
+  let domain;
+  let password;
+  let confirm;
+  try {
+    ({ email, domain } = authInput.normalizeEmail(req.body.email));
+    password = authInput.requireCredentialString(req.body.password, 'password');
+    confirm = authInput.requireCredentialString(req.body.confirm, 'confirm');
+  } catch (e) {
+    if (e instanceof authInput.AuthInputError) return err(e.message, e.status);
+    throw e;
+  }
 
-  if (!email || !password || !confirm) return err('All fields are required.');
   if (password !== confirm) return err('Passwords do not match.');
-  if (password.length < 8) return err('Password must be at least 8 characters.');
-
-  const domain = email.split('@')[1] || '';
   if (!config.allowedEmailDomains.includes(domain)) {
     return err('That email domain is not permitted.');
+  }
+  // Enforce the password policy (length in code points, common-password block).
+  try {
+    passwords.assertPolicy(password, { email });
+  } catch (e) {
+    if (e instanceof passwords.PasswordPolicyError) return err(e.message);
+    throw e;
   }
 
   const { rows: existing } = await getDb().query('SELECT 1 FROM users WHERE email = $1', [email]);
   if (existing.length) return err('An account with that email already exists.', 409);
 
   const id = nanoid(12);
-  const passwordHash = bcrypt.hashSync(password, 10);
+  let passwordHash;
+  try {
+    passwordHash = await passwords.hashPassword(password);
+  } catch (e) {
+    if (e instanceof passwords.PasswordBusyError) {
+      res.setHeader('Retry-After', '2');
+      return err('The server is busy. Please try again in a moment.', 429);
+    }
+    throw e;
+  }
   try {
     await getDb().query(
-      'INSERT INTO users (id, email, password_hash, created_at) VALUES ($1,$2,$3,$4)',
+      'INSERT INTO users (id, email, password_hash, created_at, auth_version, password_changed_at) VALUES ($1,$2,$3,$4,1,$4)',
       [id, email, passwordHash, new Date().toISOString()]
     );
   } catch (e) {
@@ -197,9 +341,173 @@ router.post('/signup', async (req, res) => {
   // unless an invitation continuation was preserved through signup, in which case
   // landingFor returns to that invite's confirmation page. Account creation and
   // accepting an invite are SEPARATE actions with their own transactions — we
-  // never auto-accept here, so a bare account survives an expired invite.
-  req.session.userId = id;
+  // never auto-accept here, so a bare account survives an expired invite. Finalize
+  // establishes a fresh account session (new SID + CSRF) saved before redirect.
+  await finalizeSession(req, { userId: id, credVersion: 1, purpose: 'full' });
+  await accountSessions.logEvent(null, { userId: id, sessionId: req.session.accountSessionId, event: 'signup', result: 'ok', ip: req.ip, userAgent: req.headers['user-agent'] });
   res.redirect(await landingFor(req));
+});
+
+// ====================================================================
+// Account security (Task 3). Owner-only: password change, session management,
+// fresh reauthentication, and the restricted legacy-password upgrade flow.
+// Guarded by requireLogin (account identity validated by accountContext upstream),
+// so they work for a zero-org account. Org admins cannot reach another person's.
+// ====================================================================
+
+// A restricted pw_update session may ONLY reach the password-upgrade flow and
+// logout — requireLogin already rejects it everywhere else. These two routes use
+// a dedicated guard that REQUIRES the restricted purpose (or a full session, so a
+// normal user can also set a new password proactively is NOT allowed here; this
+// is the forced-upgrade path only).
+function requirePwUpdateSession(req, res, next) {
+  if (req.session && req.session.userId && req.account && req.account.purpose === 'pw_update') {
+    req.userId = req.session.userId;
+    return next();
+  }
+  // A full session hitting this path just goes to the normal security page.
+  if (req.session && req.session.userId) return res.redirect('/admin/account/security');
+  return res.redirect('/admin/login');
+}
+
+// GET the restricted new-password form (legacy >72-byte or below-policy upgrade).
+router.get('/account/password-upgrade', requirePwUpdateSession, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  renderAdmin(res, 'admin-password-upgrade.html', { error: '' });
+});
+
+// POST the new password for the restricted upgrade. No current-password needed
+// (it was already proven at login to grant this restricted session). Sets the
+// new scrypt hash, bumps the version, upgrades THIS session to full, and lands.
+router.post('/account/password-upgrade', requirePwUpdateSession, async (req, res) => {
+  const err = (msg, status = 400) => res.status(status).send(renderView('admin-password-upgrade.html', {
+    error: `<div class="alert">${escapeHtml(msg)}</div>`, csrfToken: res.locals.csrfToken || '',
+  }));
+  let newPassword;
+  let confirm;
+  try {
+    newPassword = authInput.requireCredentialString(req.body.password, 'password');
+    confirm = authInput.requireCredentialString(req.body.confirm, 'confirm');
+  } catch (e) {
+    if (e instanceof authInput.AuthInputError) return err(e.message, e.status);
+    throw e;
+  }
+  if (newPassword !== confirm) return err('Passwords do not match.');
+  try {
+    // currentPassword null: the restricted session IS the proof of the old one.
+    const { newVersion } = await accounts.changePassword({
+      userId: req.userId, currentPassword: null, newPassword,
+      keepSessionId: req.session.accountSessionId,
+      actor: { ip: req.ip, userAgent: req.headers['user-agent'] },
+    });
+    // Promote this restricted session to a full one at the new version, and
+    // extend its absolute expiry from the 10-min upgrade cap to the normal
+    // 14-day account lifetime (re-anchored to now, since the user just proved a
+    // fresh credential by setting it).
+    await getDb().query(
+      'UPDATE account_sessions SET purpose = $2, cred_version = $3, authenticated_at = $4, last_activity = $4, absolute_expiry = $5 WHERE id = $1',
+      [req.session.accountSessionId, 'full', newVersion, new Date().toISOString(),
+       new Date(Date.now() + config.accountAbsoluteMs).toISOString()]);
+    req.account.purpose = 'full';
+    res.setHeader('Cache-Control', 'no-store');
+    res.redirect(await landingFor(req));
+  } catch (e) {
+    if (e instanceof passwords.PasswordPolicyError) return err(e.message);
+    if (e instanceof passwords.PasswordBusyError) { res.setHeader('Retry-After', '2'); return err('The server is busy. Please try again in a moment.', 429); }
+    if (e instanceof accounts.AccountError) return err(e.message, e.status);
+    throw e;
+  }
+});
+
+// The account security page: password change, active sessions, recent events.
+router.get('/account/security', orgs.requireLogin, async (req, res) => {
+  const { rows: u } = await getDb().query('SELECT email FROM users WHERE id = $1', [req.userId]);
+  const sessions = await accountSessions.listForUser(req.userId, req.sessionID);
+  const events = await accountSessions.listEvents(req.userId, 20);
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  renderAdmin(res, 'admin-account-security.html', {
+    email: escapeHtml(u[0] ? u[0].email : ''),
+    freshReauth: (req.account && req.account.freshReauth) ? '1' : '',
+    sessionsJson: JSON.stringify(sessions).replace(/</g, '\\u003c'),
+    eventsJson: JSON.stringify(events.map(e => ({
+      event: e.event, result: e.result, at: e.created_at,
+      ip: e.ip || '', ua: (e.user_agent || '').slice(0, 120),
+    }))).replace(/</g, '\\u003c'),
+  });
+});
+
+// Confirm the current password to open the 5-minute sensitive-action window.
+router.post('/account/reauthenticate', orgs.requireLogin, async (req, res) => {
+  let password;
+  try { password = authInput.requireCredentialString(req.body.password, 'password'); }
+  catch (e) { if (e instanceof authInput.AuthInputError) return res.status(e.status).json({ error: 'Password required.' }); throw e; }
+  const { rows } = await getDb().query('SELECT password_hash FROM users WHERE id = $1', [req.userId]);
+  if (!rows[0]) return res.status(404).json({ error: 'Account not found.' });
+  let verify;
+  try { verify = await passwords.verifyPassword(password, rows[0].password_hash); }
+  catch (e) { if (e instanceof passwords.PasswordBusyError) { res.setHeader('Retry-After', '2'); return res.status(429).json({ error: 'Server busy. Retry shortly.' }); } throw e; }
+  if (!verify.ok) {
+    await accountSessions.logEvent(null, { userId: req.userId, sessionId: req.session.accountSessionId, event: 'reauth', result: 'bad_password', ip: req.ip });
+    return res.status(403).json({ error: 'Current password is incorrect.' });
+  }
+  await accountSessions.markReauth(req.session.accountSessionId);
+  await accountSessions.logEvent(null, { userId: req.userId, sessionId: req.session.accountSessionId, event: 'reauth', result: 'ok', ip: req.ip });
+  res.json({ ok: true });
+});
+
+// Change the current user's password. Always requires the current password.
+router.post('/account/password', orgs.requireLogin, async (req, res) => {
+  let currentPassword;
+  let newPassword;
+  let confirm;
+  try {
+    currentPassword = authInput.requireCredentialString(req.body.currentPassword, 'currentPassword');
+    newPassword = authInput.requireCredentialString(req.body.newPassword, 'newPassword');
+    confirm = authInput.requireCredentialString(req.body.confirm, 'confirm');
+  } catch (e) { if (e instanceof authInput.AuthInputError) return res.status(e.status).json({ error: e.message }); throw e; }
+  if (newPassword !== confirm) return res.status(400).json({ error: 'New passwords do not match.' });
+  try {
+    await accounts.changePassword({
+      userId: req.userId, currentPassword, newPassword,
+      keepSessionId: req.session.accountSessionId,
+      actor: { ip: req.ip, userAgent: req.headers['user-agent'] },
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true });
+  } catch (e) {
+    if (e instanceof passwords.PasswordPolicyError) return res.status(400).json({ error: e.message });
+    if (e instanceof passwords.PasswordBusyError) { res.setHeader('Retry-After', '2'); return res.status(429).json({ error: 'Server busy. Retry shortly.' }); }
+    if (e instanceof accounts.AccountError) return res.status(e.status).json({ error: e.message });
+    throw e;
+  }
+});
+
+// Revoke one of the current user's sessions (a specific device). No extra
+// password for the CURRENT browser; signing out OTHERS needs fresh reauth.
+router.post('/account/sessions/:id/revoke', orgs.requireLogin, async (req, res) => {
+  const target = req.params.id;
+  const isCurrent = target === req.session.accountSessionId;
+  // Signing out a DIFFERENT session requires a fresh password confirmation.
+  if (!isCurrent && !(req.account && req.account.freshReauth)) {
+    return res.status(403).json({ error: 'reauth_required' });
+  }
+  const n = await accountSessions.revoke(null, { sessionId: target, userId: req.userId });
+  await accountSessions.logEvent(null, { userId: req.userId, sessionId: req.session.accountSessionId, event: 'session_revoke', result: n ? 'ok' : 'noop', ip: req.ip });
+  if (isCurrent) {
+    // Revoking the current browser = log out here too.
+    return req.session.destroy(() => { res.clearCookie('connect.sid'); res.json({ ok: true, loggedOut: true }); });
+  }
+  res.json({ ok: true, revoked: n });
+});
+
+// Revoke all OTHER sessions (keep this browser). Requires fresh reauth.
+router.post('/account/sessions/revoke-others', orgs.requireLogin, async (req, res) => {
+  if (!(req.account && req.account.freshReauth)) return res.status(403).json({ error: 'reauth_required' });
+  const n = await accountSessions.revokeOthers(null, { userId: req.userId, exceptSessionId: req.session.accountSessionId });
+  await accountSessions.logEvent(null, { userId: req.userId, sessionId: req.session.accountSessionId, event: 'session_revoke_others', result: 'ok', ip: req.ip });
+  res.json({ ok: true, revoked: n });
 });
 
 // ====================================================================
@@ -1139,6 +1447,12 @@ async function memberOpenHandler(req, res) {
   const { rows: u } = await getDb().query('SELECT email FROM users WHERE id = $1', [req.userId]);
   req.session.customerEmail = ((u[0] && u[0].email) || '').toLowerCase();
   req.session.prototypeId = proto.id;
+  // Mark this as an ACCOUNT-derived member view (not a legacy email-only reviewer
+  // session). delivery re-validates the account session for a memberView before
+  // serving, so these seeded fields can never outlive an expired/revoked/suspended
+  // account and become an independent email-only review credential (plan §5).
+  req.session.memberView = true;
+  req.session.memberViewUserId = req.userId;
   res.redirect(`/p/${proto.share_token}/view`);
 }
 orgRouter.get('/prototypes/:id/open', orgs.requireOrgParam, memberOpenHandler);

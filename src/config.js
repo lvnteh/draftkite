@@ -101,4 +101,38 @@ module.exports = {
   railwayVolumeMountPath: process.env.RAILWAY_VOLUME_MOUNT_PATH || '',
   isProduction: process.env.NODE_ENV === 'production',
   pgConnectionConfig,
+  // --- Account/password security (2026-11-30 plan) ----------------------------
+  // scrypt work parameters for NEW password hashes. N must be a power of two.
+  // N=131072,r=8,p=1 uses ~128 MiB working memory (128*N*r bytes); maxmem is set
+  // above that so Node doesn't refuse the operation. Benchmark before locking in
+  // production; verification of existing hashes always reads the stored params,
+  // so raising these never breaks an older hash. (plan §4 "Password storage".)
+  scryptParams: {
+    N: resolvePositiveInt('SCRYPT_N', 131072),
+    r: resolvePositiveInt('SCRYPT_R', 8),
+    p: resolvePositiveInt('SCRYPT_P', 1),
+    keylen: resolvePositiveInt('SCRYPT_KEYLEN', 64),
+    maxmem: resolvePositiveInt('SCRYPT_MAXMEM', 192 * 1024 * 1024),
+    // Max concurrent expensive hash/verify ops per process. Default 1 (one at a
+    // time) with a bounded queue; raise on a multi-core host to absorb a login
+    // burst without serialising into PASSWORD_BUSY 429s.
+    maxConcurrent: resolvePositiveInt('SCRYPT_MAX_CONCURRENT', 1),
+  },
+  // Password policy, in Unicode code points (NOT bytes) — long passphrases and
+  // password managers must work; never truncate at bcrypt's 72-byte limit.
+  passwordMinLength: resolvePositiveInt('PASSWORD_MIN_LENGTH', 15),
+  passwordMaxLength: resolvePositiveInt('PASSWORD_MAX_LENGTH', 128),
+  // Hard byte cap on a credential field in a request body (defence against a
+  // multi-megabyte "password" forcing huge hashing work). Separate from length.
+  credentialMaxBytes: resolvePositiveInt('CREDENTIAL_MAX_BYTES', 1024),
+  // Account session timers (plan §1/§5). Idle: extend on qualifying activity.
+  // Absolute: hard cap from authentication, never extended.
+  accountIdleMs: resolvePositiveInt('ACCOUNT_IDLE_MS', 24 * 60 * 60 * 1000),
+  accountAbsoluteMs: resolvePositiveInt('ACCOUNT_ABSOLUTE_MS', 14 * 24 * 60 * 60 * 1000),
+  // Fresh-authentication window for sensitive actions (plan §3): 5 minutes.
+  reauthWindowMs: resolvePositiveInt('REAUTH_WINDOW_MS', 5 * 60 * 1000),
+  // Restricted password-update session lifetime (legacy weak-password upgrade): 10 min.
+  pwUpdateSessionMs: resolvePositiveInt('PW_UPDATE_SESSION_MS', 10 * 60 * 1000),
+  // Security-event retention (plan §3): 30 days.
+  securityEventRetentionMs: resolvePositiveInt('SECURITY_EVENT_RETENTION_MS', 30 * 24 * 60 * 60 * 1000),
 };

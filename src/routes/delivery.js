@@ -11,11 +11,32 @@ const versions = require('../services/versions');
 const markdown = require('../services/markdown');
 const orgs = require('../services/orgs');
 const reviewerCsrf = require('../middleware/reviewerCsrf');
+const accountContext = require('../middleware/accountContext');
 
 const router = express.Router();
 
 function readView(name) {
   return fs.readFileSync(path.join(__dirname, '../views', name), 'utf8');
+}
+
+// A member-opened view (admin "open as member") seeds req.session.customerEmail/
+// prototypeId AND marks memberView=true + memberViewUserId. Those seeded fields
+// must NOT outlive the account that created them (plan §5): before trusting a
+// memberView session we re-validate the account registry. If the account is
+// expired/revoked/suspended, or the session no longer belongs to that user, we
+// CLEAR the member-view fields (so it falls through to "invitation required")
+// and return false. A non-memberView session (legacy reviewer) is unaffected and
+// returns true. Returns true when the member-view session is still valid.
+async function memberViewStillValid(req) {
+  if (!req.session || !req.session.memberView) return true; // not a member view
+  const account = await accountContext.resolveAccount(req);
+  if (account && account.userId === req.session.memberViewUserId) return true;
+  // Account gone/expired/revoked → strip the derived review credential.
+  delete req.session.customerEmail;
+  delete req.session.prototypeId;
+  delete req.session.memberView;
+  delete req.session.memberViewUserId;
+  return false;
 }
 
 // The DraftKite app's own origin — the TRUSTED shell origin that the sandboxed
@@ -54,8 +75,10 @@ router.get('/:shareToken', async (req, res) => {
   // Already-authorized session (member open-as-self, or a still-valid legacy
   // reviewer session) → straight to the shell; the /view guard re-checks access.
   if (req.session && req.session.prototypeId === protoId && req.session.customerEmail) {
-    const { allowed } = await orgs.effectiveReviewerAccess(protoId, req.session.customerEmail);
-    if (allowed) return res.redirect(`/p/${req.params.shareToken}/view`);
+    if (await memberViewStillValid(req)) {
+      const { allowed } = await orgs.effectiveReviewerAccess(protoId, req.session.customerEmail);
+      if (allowed) return res.redirect(`/p/${req.params.shareToken}/view`);
+    }
   }
 
   res.setHeader('Cache-Control', 'no-store');
@@ -84,6 +107,9 @@ async function resolveServed(req, res) {
   const proto = rows[0];
   if (!proto) { res.status(404).send('Prototype not found.'); return null; }
   if (req.session.prototypeId !== proto.id) { res.status(403).send('Access denied.'); return null; }
+  // A member-opened view must still have a valid account behind it (plan §5); a
+  // revoked/expired/suspended account loses the derived review credential here.
+  if (!await memberViewStillValid(req)) { res.status(403).send('Access denied.'); return null; }
   // Re-check effective access on EVERY protected read (Task 6): a reviewer whose
   // membership-derived grant was revoked (removed from the org, or the allowlist
   // entry deleted with no remaining membership) loses access on their next

@@ -7,6 +7,7 @@ const storage = require('../services/storage');
 const orgs = require('../services/orgs');
 const reviewerSessions = require('../services/reviewerSessions');
 const reviewerCsrf = require('../middleware/reviewerCsrf');
+const accountContext = require('../middleware/accountContext');
 
 const router = express.Router();
 
@@ -121,16 +122,23 @@ async function handleScreenshot(screenshot) {
 async function resolveActor(req, prototypeId) {
   if (!prototypeId || !req.session) return null;
 
-  // Account actor: a current member of the prototype's owning org.
+  // Account actor: a current member of the prototype's owning org. The account
+  // SESSION must still be valid in the registry (not idle/absolute-expired, not
+  // revoked, credential version current, account not suspended) — an expired or
+  // revoked account must NOT resolve as a member here (plan §5). resolveAccount
+  // returns null for a restricted pw-update session too.
   if (req.session.userId) {
-    const { rows } = await getDb().query(
-      `SELECT m.role, u.email FROM prototypes p
-         JOIN org_memberships m ON m.org_id = p.org_id
-         JOIN users u ON u.id = m.user_id
-        WHERE p.id = $1 AND u.id = $2`,
-      [prototypeId, req.session.userId]);
-    if (rows[0]) {
-      return { kind: 'account', userId: req.session.userId, email: (rows[0].email || '').toLowerCase(), role: rows[0].role };
+    const account = await accountContext.resolveAccount(req);
+    if (account) {
+      const { rows } = await getDb().query(
+        `SELECT m.role, u.email FROM prototypes p
+           JOIN org_memberships m ON m.org_id = p.org_id
+           JOIN users u ON u.id = m.user_id
+          WHERE p.id = $1 AND u.id = $2`,
+        [prototypeId, account.userId]);
+      if (rows[0]) {
+        return { kind: 'account', userId: account.userId, email: (rows[0].email || '').toLowerCase(), role: rows[0].role };
+      }
     }
   }
 
