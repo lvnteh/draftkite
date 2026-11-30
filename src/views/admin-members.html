@@ -39,20 +39,27 @@ h1{font-size:22px}
 .row-actions{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
 .form-pad{padding:16px 18px}
 .input{padding:8px 12px;border:1px solid hsl(220,13%,87%);border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
-/* Native select: match the text input's 38px box exactly. Vertically center
-   the label with padding (not line-height, which over-tall some engines), and
-   leave room on the right for the native chevron. appearance:none would let us
-   draw our own, but keeping the native chevron is fine once the box lines up. */
-select.input{height:38px;padding:0 34px 0 12px;background:#fff;cursor:pointer;line-height:normal}
+/* Select: match the text input's 38px box exactly. We draw our own chevron so
+   the gap between label and arrow is consistent across browsers (the native
+   chevron sits with inconsistent, often too-tight, padding). */
+select.input{height:38px;padding:0 36px 0 12px;cursor:pointer;line-height:normal;
+  -webkit-appearance:none;-moz-appearance:none;appearance:none;
+  background-color:#fff;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center}
 .msg{font-size:12px;margin-left:8px}
 .msg.err{color:#c0392b}.msg.ok{color:#1a7f4b}
 .danger-zone{border:1px solid #fccfcf;background:#fffafa}
 .danger-zone .card__head{color:#c0392b}
-/* Link cell: the URL truncates on its own line, Copy sits neatly beneath it,
-   and the whole thing is width-capped so a long invite URL can never push the
-   actions column off the card. */
-.invite-link{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:320px}
-.invite-link .link{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:11px}
+/* Link cell: the URL truncates early on the same line as a compact icon Copy
+   button, so the actions column can never be pushed off the card by a long
+   invite URL. */
+.invite-link{display:flex;flex-direction:row;align-items:center;gap:8px;max-width:220px}
+.invite-link .link{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:11px}
+/* Icon-only copy button: square, sits inline with the link. */
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;padding:0;border:1px solid hsl(220,13%,87%);border-radius:6px;background:#fff;color:hsl(220,9%,46%);cursor:pointer}
+.icon-btn:hover{background:hsl(220,14%,96%);color:hsl(222,47%,11%)}
+.icon-btn svg{width:15px;height:15px}
 .tbl td{vertical-align:middle}
 .mono{font-family:'SF Mono',Monaco,Consolas,monospace;font-size:12px}
 .ts{color:hsl(220,9%,46%);font-size:12px}
@@ -190,19 +197,26 @@ function renderInvites(list){
          <button class="btn btn-danger btn-sm" onclick="revoke('${esc(i.id)}')">Revoke</button>`
       : '';
     const link = i.link
-      ? `<div class="invite-link"><a class="link" href="${esc(i.link)}" title="${esc(i.link)}">${esc(i.link)}</a><button class="btn btn-secondary btn-sm" onclick="copyLink('${esc(i.link)}')">Copy</button></div>`
+      ? `<div class="invite-link"><a class="link" href="${esc(i.link)}" title="${esc(i.link)}">${esc(i.link)}</a><button class="icon-btn" title="Copy link" aria-label="Copy link" onclick="copyLink('${esc(i.link)}',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>`
       : '—';
     return `<tr id="i-${esc(i.id)}">
       <td>${esc(i.email)}</td><td><span class="role">${esc(i.role)}</span></td>
       <td><span class="badge badge-${esc(i.status)}">${esc(i.status)}</span></td>
       <td>${link}</td>
-      <td><div class="row-actions">${actions}</div></td>
+      <td style="text-align:right"><div class="row-actions" style="justify-content:flex-end">${actions}</div></td>
     </tr>`;
   }).join('');
 }
 renderMembers(MEMBERS); renderInvites(INVITES);
 
-function copyLink(l){ navigator.clipboard.writeText(l); }
+function copyLink(l, btn){
+  navigator.clipboard.writeText(l);
+  if(!btn) return;
+  const prev = btn.innerHTML;
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  btn.style.color = '#1a7f4b';
+  setTimeout(()=>{ btn.innerHTML = prev; btn.style.color=''; }, 1400);
+}
 async function post(url, body){
   const r = await fetch(url, {method:'POST',headers:{'Content-Type':'application/json','x-csrf-token':CSRF},
     body: JSON.stringify({ ...body, expectedOrgId: ORG_ID })});
