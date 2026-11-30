@@ -54,7 +54,7 @@ be described as deleted unless there is evidence beyond its current absence.
 
 ### 2. Preserve visual context
 
-Capture the current viewport when the reviewer places a pin, excluding Protolab's
+Capture the current viewport when the reviewer places a pin, excluding DraftKite's
 controls from the image. Save the pin's position relative to the captured image
 so it can be displayed accurately in the preview.
 
@@ -90,7 +90,7 @@ image attachment. Apply the prototype's access controls to saved images.
 
 For prototypes whose source or generation templates we control, introduce an
 optional integration with `captureState()` and `restoreState(state)` hooks. These
-are proposed APIs, not existing Protolab functionality.
+are proposed APIs, not existing DraftKite functionality.
 
 Example captured state:
 

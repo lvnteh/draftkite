@@ -1,4 +1,4 @@
-# Protolab: making the complete review cycle fluent
+# DraftKite: making the complete review cycle fluent
 
 Research conducted: 23–24 November 2026  
 Status: Research and proposed roadmap; application implementation is outside this report
@@ -7,7 +7,7 @@ Status: Research and proposed roadmap; application implementation is outside thi
 
 Build the next iteration around a complete review cycle: **prepare → review → decide → update → verify**.
 
-Protolab already has useful foundations: self-contained HTML and Markdown uploads, a stable sharing URL, versioned annotations, threaded prototype comments, GitHub-backed document review, and an integration with coding agents. The recent work also makes hidden-target threads accessible and adds optional screenshot capture.
+DraftKite already has useful foundations: self-contained HTML and Markdown uploads, a stable sharing URL, versioned annotations, threaded prototype comments, GitHub-backed document review, and an integration with coding agents. The recent work also makes hidden-target threads accessible and adds optional screenshot capture.
 
 The largest opportunity is connecting those capabilities. Authors need to know what needs attention and whether changes satisfied the feedback. Reviewers need to understand the request, reach the right context, keep their work, and learn what happened afterward. These handoffs should become the organising structure of the product.
 
@@ -47,7 +47,7 @@ These are concrete findings rather than speculative new features. **Reproduced**
 | Priority | Finding and evidence | Consequence | Recommended correction |
 | --- | --- | --- | --- |
 | P0 | **Comment links lose context during entry — reproduced.** A link containing focus and version reaches a form posting to the bare entry route; its redirect is the bare view URL. Admin View links also omit the comment's version. | A reviewer or author cannot reliably arrive at the requested comment and version. | Provide one canonical comment link. Preserve a validated internal destination through access entry, including version and comment identity. Open the thread even when its target is unavailable. |
-| P0 | **Platform URL parameters alter page identity — reproduced.** Comments recorded on the plain view URL disappear from the sidebar when the same version is opened with version and focus query parameters. | Fixing the entry redirect alone would still leave comment links unreliable. | Separate prototype route identity from Protolab's navigation parameters. Exclude reserved parameters from matching while preserving query/hash state that belongs to the prototype. |
+| P0 | **Platform URL parameters alter page identity — reproduced.** Comments recorded on the plain view URL disappear from the sidebar when the same version is opened with version and focus query parameters. | Fixing the entry redirect alone would still leave comment links unreliable. | Separate prototype route identity from DraftKite's navigation parameters. Exclude reserved parameters from matching while preserving query/hash state that belongs to the prototype. |
 | P0 | **Two prototype tabs interfere — reproduced.** Entering prototype B replaces the session's prototype ID; A's view and comment requests then return 403. | Reviewing a specification and prototype, or two alternatives, becomes fragile. | Store access grants for multiple prototypes or use a shared authenticated reviewer identity with per-prototype authorisation. Recheck each requested resource. |
 | P0 | **The feedback tool omits comment IDs — reproduced.** Its output lists text, selector, and author but omits the ID required by its resolve tool. | The agent cannot reliably complete the advertised pull → fix → resolve sequence using the provided tools. | Return stable IDs in structured feedback and in the readable summary. Add explicit filters for open feedback and version. |
 | P1 | **Mode switching loses unfinished feedback — reproduced.** Comment → View → Comment, then placing the pin again, produces an empty composer. | Users must rewrite feedback after checking another interaction. | Preserve drafts by prototype/version/target, restore them on return, and keep them through recoverable failures. Make discarding explicit. |
@@ -99,7 +99,7 @@ Your existing version-scoped anchors should remain intact. An unresolved item ca
 
 The data model already has resolved_at and resolved_in_version, exposed through the machine-facing API. The reviewer annotation query does not return them, and the current review UI does not provide a matching lifecycle. Extend this foundation before adding a complex board.
 
-BugHerd demonstrates triage, assignment, and completion visibility [S7–S8]; Vercel demonstrates resolution and participant notifications [S3]. Protolab can start with a list and a few statuses.
+BugHerd demonstrates triage, assignment, and completion visibility [S7–S8]; Vercel demonstrates resolution and participant notifications [S3]. DraftKite can start with a list and a few statuses.
 
 ### C. Add a real preview-and-publish flow
 
@@ -117,7 +117,7 @@ Use the same sequence for the first upload, with an explicit quick path to publi
 
 Add comparison progressively. Markdown can use text differences; HTML can begin with side-by-side views at the same viewport and an author-written change note. Dynamic states require named scenarios or later state adapters before visual comparisons can be considered repeatable. A pixel difference between two uncontrolled interactive sessions is weak evidence.
 
-Filestage documents old-version notices, comparisons alongside previous comments, and reviewer reminders [S11]. Vercel notifies viewers when their deployment is outdated [S1]. Protolab should show “A newer version is available” without forcing a reload that destroys the reviewer's current interaction or draft.
+Filestage documents old-version notices, comparisons alongside previous comments, and reviewer reminders [S11]. Vercel notifies viewers when their deployment is outdated [S1]. DraftKite should show “A newer version is available” without forcing a reload that destroys the reviewer's current interaction or draft.
 
 ### D. Make sharing a review request
 
@@ -137,7 +137,7 @@ Returning authorised people should go directly to their destination. Authors alr
 
 For guest access, choose a clear trust model: verified invitations/magic links or an explicitly enabled capability link. Typing an allowlisted email currently checks a string; it does not establish ownership of that email. That distinction becomes material if comments represent attributable decisions or invitations generate notifications. For an internal audience, reuse the organisation's authenticated identity where practical.
 
-Pastel, Marker.io, and BugHerd all emphasise low-friction guest feedback [S4, S7, S9]. Their advertised convenience is a useful benchmark; their exact authentication arrangements should not be assumed to match Protolab's requirements.
+Pastel, Marker.io, and BugHerd all emphasise low-friction guest feedback [S4, S7, S9]. Their advertised convenience is a useful benchmark; their exact authentication arrangements should not be assumed to match DraftKite's requirements.
 
 ### E. Make progress visible without making notifications noisy
 
@@ -164,7 +164,7 @@ First repair the tool contract:
 
 Then reduce setup: a “Connect your coding agent” flow could generate the manifest/configuration, check connectivity, and explain the local-file mapping. Add a create-from-file capability so the first prototype does not require manual creation followed by ID copying; the current machine API primarily operates on existing prototypes.
 
-Competitor research changes the positioning here: Marker.io, BugHerd, and Pastel already advertise agent integrations [S5, S7, S9]. Protolab's stronger opportunity is a reliable link between feedback, source versions, changed prototypes, and human verification. Having an integration alone is not a distinctive product claim.
+Competitor research changes the positioning here: Marker.io, BugHerd, and Pastel already advertise agent integrations [S5, S7, S9]. DraftKite's stronger opportunity is a reliable link between feedback, source versions, changed prototypes, and human verification. Having an integration alone is not a distinctive product claim.
 
 ### G. Make HTML, uploaded Markdown, and GitHub docs feel related
 
@@ -172,7 +172,7 @@ Preserve their different content and storage needs while sharing interaction con
 
 The current GitHub Docs client already refreshes comments on focus and on an interval while protecting active composition. That is a useful pattern to apply to prototype review. Conversely, its visible comment cards provide deletion and a GitHub link but lack the prototype client's threaded reply experience, despite reply metadata in the underlying format.
 
-Keep GitHub provenance and external links visible. A shared UI does not require migrating GitHub comments into the prototype database. A small adapter contract can expose capabilities and keep unsupported actions honest. Account for GitHub's author identity and permissions when presenting a Protolab participant; the present service uses a configured GitHub token.
+Keep GitHub provenance and external links visible. A shared UI does not require migrating GitHub comments into the prototype database. A small adapter contract can expose capabilities and keep unsupported actions honest. Account for GitHub's author identity and permissions when presenting a DraftKite participant; the present service uses a configured GitHub token.
 
 Add a lightweight project container when teams need to review a spec and its prototype together. A project can group related artifacts and show which review is active. Avoid forcing every uploaded file into a complicated hierarchy.
 
@@ -253,7 +253,7 @@ Start with explicit events and a baseline, then set targets. Do not infer task c
 
 ### Validate with users before expanding scope
 
-Run a small qualitative study with approximately 4–6 authors and 4–6 reviewers, including people unfamiliar with Protolab. This is for discovering friction, not estimating population-level success rates.
+Run a small qualitative study with approximately 4–6 authors and 4–6 reviewers, including people unfamiliar with DraftKite. This is for discovering friction, not estimating population-level success rates.
 
 Give participants concrete tasks:
 
@@ -264,7 +264,7 @@ Give participants concrete tasks:
 5. Triage feedback, preview an update, and publish it.
 6. Return as the reviewer and determine whether the requested change was made.
 
-Observe assistance needed, navigation errors, draft loss, time spent reconstructing context, and uncertainty about next steps. Ask what people did outside Protolab: copied text into chat, held a meeting, created a ticket, or manually checked who had responded. Those workarounds will help choose between notifications, reviewer groups, comparison, and integration work.
+Observe assistance needed, navigation errors, draft loss, time spent reconstructing context, and uncertainty about next steps. Ask what people did outside DraftKite: copied text into chat, held a meeting, created a ticket, or manually checked who had responded. Those workarounds will help choose between notifications, reviewer groups, comparison, and integration work.
 
 ## 8. Evidence and screenshots
 
@@ -282,7 +282,7 @@ Related existing plans: [interactive HTML comment context](html-prototype-commen
 
 ## 9. External sources
 
-Accessed 23 November 2026. Product pages support the stated feature comparisons, not predictions of Protolab's business results.
+Accessed 23 November 2026. Product pages support the stated feature comparisons, not predictions of DraftKite's business results.
 
 | ID | Source | Evidence used |
 | --- | --- | --- |

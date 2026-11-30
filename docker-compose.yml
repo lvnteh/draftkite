@@ -3,7 +3,7 @@ version: '3.8'
 services:
   db:
     image: postgres:16-alpine
-    container_name: protoshare-pg
+    container_name: draftkite-pg
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -11,16 +11,16 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - proto-share-db:/var/lib/postgresql/data
+      - draftkite-db:/var/lib/postgresql/data
     networks:
-      - proto-share-net
+      - draftkite-net
     restart: unless-stopped
 
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: protoshare-dev
+    container_name: draftkite-dev
     ports:
       - "${PORT:-1337}:${PORT:-1337}"
     env_file:
@@ -44,11 +44,11 @@ services:
       timeout: 5s
       retries: 3
     networks:
-      - proto-share-net
+      - draftkite-net
 
 volumes:
-  proto-share-db:
+  draftkite-db:
 
 networks:
-  proto-share-net:
+  draftkite-net:
     driver: bridge

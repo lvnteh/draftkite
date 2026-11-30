@@ -242,7 +242,7 @@ ALTER TABLE comments ADD COLUMN IF NOT EXISTS resolved_in_version INTEGER;
 | `mcp/protoshare-server.js` | **New** — stdio MCP server wrapping Layer 1 |
 | `.protoshare.json` | **New** — local manifest (tracked); token stays in `.env` |
 | `.env.example` | Document `PROTOSHARE_TOKEN` |
-| `docs/spec/protolab-specification.md` | Add API-v1, versioning, and token sections |
+| `docs/spec/draftkite-specification.md` | Add API-v1, versioning, and token sections |
 
 ---
 

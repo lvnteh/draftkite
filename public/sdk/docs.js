@@ -1,9 +1,9 @@
 // public/sdk/docs.js
 // Docs-mode review client. Renders the folder tree, a GitHub-backed comment
-// sidebar, and a ProtoLab-styled inline commenting flow (select text -> floating
+// sidebar, and a DraftKite-styled inline commenting flow (select text -> floating
 // button -> composer card -> highlight + sidebar card). Comments live on GitHub
 // as commit comments (via the /docs endpoints); this is a docs-specific UX that
-// is visually similar to ProtoLab's prototype review, not feature-identical.
+// is visually similar to DraftKite's prototype review, not feature-identical.
 //
 // Reuses FBAnchor (anchor.js) for durable text anchoring:
 //   - FBAnchor.serializeSelection(range, root): first arg is a DOM Range.

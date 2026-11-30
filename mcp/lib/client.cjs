@@ -3,9 +3,9 @@
 // no business logic. Auth is a static bearer token. fetch/FormData/Blob are
 // Node globals (>=18); fetchImpl is injectable for tests. Non-2xx responses
 // throw an Error carrying .status and the parsed .body so callers format them.
-class ProtoshareClient {
+class DraftkiteClient {
   constructor({ baseUrl, token, fetchImpl } = {}) {
-    if (!token) throw new Error('A PROTOSHARE_TOKEN is required to talk to the remote.');
+    if (!token) throw new Error('A DRAFTKITE_TOKEN is required to talk to the remote.');
     this.baseUrl = String(baseUrl || '').replace(/\/+$/, ''); // trim trailing slash
     this.token = token;
     this.fetch = fetchImpl || globalThis.fetch;
@@ -77,4 +77,6 @@ class ProtoshareClient {
   }
 }
 
-module.exports = { ProtoshareClient };
+// DraftkiteClient is the canonical export; ProtoshareClient is a legacy alias
+// kept during the rename transition so older imports keep resolving.
+module.exports = { DraftkiteClient, ProtoshareClient: DraftkiteClient };

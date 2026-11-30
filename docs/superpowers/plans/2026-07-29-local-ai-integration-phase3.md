@@ -526,7 +526,7 @@ router.get('/tokens/page', adminAuth, (_req, res) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>API Tokens — Engagement Cloud ProtoLab (Beta!)</title>
+<title>API Tokens — Engagement Cloud DraftKite (Beta!)</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:hsl(222,47%,11%);background:hsl(220,14%,96%);min-height:100vh}

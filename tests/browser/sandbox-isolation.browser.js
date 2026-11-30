@@ -32,7 +32,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 
-const WORKTREE = process.env.PROTOLAB_ROOT || path.resolve(__dirname, '..', '..');
+const WORKTREE = process.env.DRAFTKITE_ROOT || path.resolve(__dirname, '..', '..');
 
 // --- env: point at the test DB, local-disk storage, an ephemeral port ---
 const UPLOADS = fs.mkdtempSync(path.join(os.tmpdir(), 's4-uploads-'));

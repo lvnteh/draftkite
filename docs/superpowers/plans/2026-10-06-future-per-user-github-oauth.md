@@ -14,7 +14,7 @@
 **Goal:** Move from a single configured token (one GitHub account authors all
 comments, accesses all repos) to per-user OAuth tokens so that:
 
-- Comments are attributed to the acting ProtoLab user's GitHub identity.
+- Comments are attributed to the acting DraftKite user's GitHub identity.
 - Private-repo access is granted only to users who have connected their account.
 - Rate limits scale with users (5 000 req/hr per authenticated user) rather
   than being shared from one service account.
@@ -49,7 +49,7 @@ can follow if installation-level tokens are later needed for CI/automation.
 ## 2. Connect/callback flow
 
 ```
-ProtoLab /admin/github/connect
+DraftKite /admin/github/connect
   │
   └──► GitHub OAuth authorization URL
        https://github.com/login/oauth/authorize
@@ -63,7 +63,7 @@ ProtoLab /admin/github/connect
   ├── Verify state (CSRF protection)
   ├── POST https://github.com/login/oauth/access_token  (code exchange)
   ├── GET  https://api.github.com/user  (fetch GitHub identity)
-  ├── Encrypt + store token against ProtoLab user (see §3)
+  ├── Encrypt + store token against DraftKite user (see §3)
   └── Redirect to /docs (or the previous page)
 ```
 
@@ -104,14 +104,14 @@ same; only the storage layer differs.
 
 ---
 
-## 4. Mapping GitHub identity ↔ ProtoLab user
+## 4. Mapping GitHub identity ↔ DraftKite user
 
 - `user_github_tokens.github_id` is the authoritative link (numeric id, stable
   across username changes).
 - `login` is stored for display only (show "Connected as @octocat" on the
   settings page).
 - On callback: look up `user_id` from `req.session.userId`; upsert the token
-  row. No separate "github_users" table needed — the ProtoLab user is already
+  row. No separate "github_users" table needed — the DraftKite user is already
   authenticated before they initiate the OAuth flow.
 - Comment authorship: the GitHub API returns `gc.user.login` which is now the
   acting user's login rather than the service account — `toComment` in

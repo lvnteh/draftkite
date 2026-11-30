@@ -24,7 +24,19 @@ test('a plain GitHub comment with no block degrades gracefully', () => {
   expect(p.anchor).toBeNull();
 });
 
-test('malformed json in the block does not throw', () => {
+test('new comments are written with the draftkite:v1 marker', () => {
+  const body = encodeBody({ text: 'hi', kind: 'note' });
+  expect(body).toContain('<!-- draftkite:v1 ');
+  expect(body).not.toContain('protoshare:v1');
+});
+
+test('malformed json in the block does not throw (new marker)', () => {
+  const p = parseBody('hi\n\n<!-- draftkite:v1 {not json} -->');
+  expect(p.hasMeta).toBe(false);
+  expect(p.text).toContain('hi');
+});
+
+test('legacy protoshare:v1 marker is still decoded (back-compat)', () => {
   const p = parseBody('hi\n\n<!-- protoshare:v1 {not json} -->');
   expect(p.hasMeta).toBe(false);
   expect(p.text).toContain('hi');

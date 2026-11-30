@@ -10,7 +10,7 @@ end-state for *both* audiences; the phased plan lives in
 
 ## Summary
 
-proto-share (ProtoLab) has two completely different classes of user that the
+proto-share (DraftKite) has two completely different classes of user that the
 current code fuses onto the single word "email":
 
 1. **Admins** — real accounts (`users` table, bcrypt password, org membership)

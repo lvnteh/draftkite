@@ -190,11 +190,11 @@ Expected: FAIL — module missing.
 
 ```js
 // src/services/ghCommentCodec.js
-// Encodes/decodes a ProtoLab annotation into a GitHub commit-comment body.
+// Encodes/decodes a DraftKite annotation into a GitHub commit-comment body.
 // The body is the reviewer's text plus a trailing machine block carrying the
-// kind, file path, raw line, and the durable text anchor so ProtoLab can
+// kind, file path, raw line, and the durable text anchor so DraftKite can
 // re-highlight the exact span. Parsing is tolerant: any body that is not a
-// well-formed ProtoLab block (including comments authored on GitHub directly)
+// well-formed DraftKite block (including comments authored on GitHub directly)
 // decodes to a plain note and never throws.
 const MARKER_RE = /\n\n<!-- protoshare:v1 ([\s\S]*?) -->\s*$/;
 
@@ -559,7 +559,7 @@ Expected: FAIL — module missing.
 // GitHub commit-comments client. GitHub is the single store for docs
 // annotations; this module reads/writes them. Line/path/anchor live inside the
 // comment body (see ghCommentCodec) because commit-comment positions are
-// diff-relative and cannot address arbitrary file lines — ProtoLab re-anchors
+// diff-relative and cannot address arbitrary file lines — DraftKite re-anchors
 // from the body. Uses global fetch (no new dependency).
 const { execFileSync } = require('child_process');
 const codec = require('./ghCommentCodec');
@@ -821,7 +821,7 @@ Create `src/views/docs-shell.html` (3-pane; the SDK renders tree + sidebar from 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Docs — ProtoLab (Beta!)</title>
+<title>Docs — DraftKite (Beta!)</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:hsl(222,47%,11%)}

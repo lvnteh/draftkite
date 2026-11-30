@@ -17,7 +17,7 @@ function parseGithubUrl(url) {
 
 async function verifyAccess(owner, repo, token, fetchImpl) {
   const res = await fetchImpl(`https://api.github.com/repos/${owner}/${repo}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'protoshare-docs' },
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'draftkite-docs' },
   });
   if (!res.ok) throw new Error(`no access to ${owner}/${repo} (GitHub ${res.status})`);
   return res.json();

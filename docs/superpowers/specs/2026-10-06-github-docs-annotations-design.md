@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Add a **separate workflow** to ProtoLab for reviewing internal `.md` documents
+Add a **separate workflow** to DraftKite for reviewing internal `.md` documents
 that live in a GitHub repository, independent of the existing prototype
 upload/delivery path. A reviewer browses the repo's `.md` files in a folder
 tree, reads a rendered document, selects text, and leaves annotations
@@ -17,7 +17,7 @@ state carries its own, independent set of annotations.
 
 The reference UX is the local `md-preview` tool (`cli/md-preview`, served at
 `localhost:3456`): folder tree on the left, rendered document in the middle.
-ProtoLab improves on it by injecting its **own** range-anchor review SDK (no
+DraftKite improves on it by injecting its **own** range-anchor review SDK (no
 browser extension to install) and by persisting feedback to GitHub rather than
 to an external listener.
 
@@ -27,7 +27,7 @@ to an external listener.
   repo, who want reviewer feedback to live in GitHub where they already work.
 - Success = a reviewer can open a repo's doc tree locally, annotate a rendered
   `.md` at its current committed version, and have those annotations appear as
-  GitHub commit comments anchored to `(commit, path, line)` — with ProtoLab able
+  GitHub commit comments anchored to `(commit, path, line)` — with DraftKite able
   to re-render the exact highlighted span when the doc is reopened at that
   commit. A later commit that changes the file presents a clean, separate
   annotation set.
@@ -38,7 +38,7 @@ to an external listener.
 |---|----------|
 | 1 | **Separate workflow.** New `/docs` route group + new services. The existing prototype/upload/delivery path is untouched. |
 | 2 | **Version identity = git commit SHA.** A document's version is its content at a commit; a comment pins to `(repo, path, commit SHA, anchor)`. A file's "current version" = the commit that last modified it (`git log -1 -- <path>`). |
-| 3 | **GitHub is the single store** for annotations, as **commit comments** (native `(commit, path, line)` anchoring, no PR required). ProtoLab persists **no** comment state for this workflow. |
+| 3 | **GitHub is the single store** for annotations, as **commit comments** (native `(commit, path, line)` anchoring, no PR required). DraftKite persists **no** comment state for this workflow. |
 | 4 | **Operator's GitHub token** authors the comments (from `gh auth token` or `GITHUB_TOKEN`/`DOCS_GITHUB_TOKEN`). Comments are authored as that real GitHub user. Token stays server-side. |
 | 5 | **Local-first now, hosted later.** Runs on the operator's machine against a local clone; repo-source and auth are behind interfaces so a hosted server-clone / per-user-OAuth mode can be added without reshaping the data model. |
 | 6 | **Rendered view** (not raw). Reviewers comment on rendered HTML; a rendered→raw line-mapping layer (`data-source-line` from markdown-it `token.map`) yields the exact raw-file line GitHub needs. |
@@ -55,7 +55,7 @@ to an external listener.
 - Select text → annotate (question / change-request / delete / note) → persisted
   as a GitHub commit comment anchored to `(sha, path, line)`.
 - Read existing commit comments for `(sha, path)` back and render them
-  (highlight + sidebar), re-anchoring exactly from ProtoLab's embedded metadata.
+  (highlight + sidebar), re-anchoring exactly from DraftKite's embedded metadata.
 - Delete an annotation (own comment) via GitHub.
 - Flat replies (commit comments do not thread natively) via a `replyTo` field in
   the body codec.
@@ -92,7 +92,7 @@ replaces; routes depend only on this surface.
 
 ### `src/services/ghComments.js` — commit-comments client + codec (interface)
 GitHub REST via global `fetch`, operator token in the `Authorization` header.
-- `list(sha, path)` → ProtoLab comment objects. Fetches
+- `list(sha, path)` → DraftKite comment objects. Fetches
   `GET /repos/{owner}/{repo}/commits/{sha}/comments`, filters to `path`, parses
   the embedded codec block (see below). Comments without a block degrade to a
   line-anchored, non-highlighted entry.
@@ -146,7 +146,7 @@ A commit comment body is the reviewer's text followed by one machine block:
   "tag":"…?","replyTo":"<commentId>?"} -->
 ```
 
-- `kind` drives sidebar styling/labels; `anchor` is ProtoLab's existing durable
+- `kind` drives sidebar styling/labels; `anchor` is DraftKite's existing durable
   text anchor (used to re-highlight the exact span on re-render); `replyTo`
   threads flat commit comments; `tag` optional.
 - `line` is sent to GitHub as the native anchor; it is derived, not stored in the

@@ -1,4 +1,4 @@
-# ProtoLab — Product Specification
+# DraftKite — Product Specification
 
 > Reverse-engineered from live codebase. Last updated: 2026-06-11. v2 — gaps filled.
 
@@ -23,10 +23,10 @@
 
 ## 1. Product Overview
 
-**ProtoLab** is a self-hosted web app that lets a team share interactive HTML prototypes with stakeholders — customers, org members, or internal reviewers — and collect structured feedback directly on the prototype.
+**DraftKite** is a self-hosted web app that lets a team share interactive HTML prototypes with stakeholders — customers, org members, or internal reviewers — and collect structured feedback directly on the prototype.
 
 **Core value proposition:**
-- Emailing HTML files is broken. ProtoLab hosts them, gates access by email, and wraps them in a feedback toolbar so reviewers can leave pinned comments on specific elements without leaving the prototype.
+- Emailing HTML files is broken. DraftKite hosts them, gates access by email, and wraps them in a feedback toolbar so reviewers can leave pinned comments on specific elements without leaving the prototype.
 
 **Primary users:**
 - **Admin** — product designer or PM who uploads prototypes and manages access
@@ -161,7 +161,7 @@ The first user is seeded from `ADMIN_EMAIL` + `ADMIN_PASSWORD_HASH` on boot (onl
 
 ### F0 — Landing Page
 
-**Description:** The public-facing landing page at `/` explains what ProtoLab is and links to the admin login. The page is protected by a client-side password overlay to prevent casual public discovery.
+**Description:** The public-facing landing page at `/` explains what DraftKite is and links to the admin login. The page is protected by a client-side password overlay to prevent casual public discovery.
 
 **User Story:**
 > As an admin, I want the landing page to be gated so that random visitors can't browse the product before it's ready to be public.
@@ -221,7 +221,7 @@ The first user is seeded from `ADMIN_EMAIL` + `ADMIN_PASSWORD_HASH` on boot (onl
 
 **Acceptance Criteria:**
 - Prototype HTML renders faithfully with toolbar above it
-- Toolbar shows: ProtoLab rocket logo, prototype title, View / Comment / Review / Explain mode buttons
+- Toolbar shows: DraftKite rocket logo, prototype title, View / Comment / Review / Explain mode buttons
 - Toolbar uses purple brand colour (`hsl(252,83%,57%)`) matching the admin interface
 - Body is offset by 44px so toolbar does not overlap content
 - Default mode on load is View
@@ -605,7 +605,7 @@ Feature: Funnel Analytics
 Injected into every shared prototype view. Initialised via `<script>` tag with `data-proto-id` and `data-email` attributes.
 
 **Toolbar appearance:**
-The toolbar (`#__fb-toolbar`, 44px fixed at top) uses the same purple brand colour as the admin interface: `background: hsl(252,83%,57%)`, white text, `box-shadow: 0 1px 3px rgba(0,0,0,.12)`. The left side (`#__fb-toolbar-left`) shows the ProtoLab rocket logo (white, 18×18px SVG) followed by the hardcoded text "ProtoLab". The mode switcher on the right uses a semi-transparent pill container (`border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.15)`) with inactive buttons at `rgba(255,255,255,.75)` and active-view / active-review states as white pills with purple text.
+The toolbar (`#__fb-toolbar`, 44px fixed at top) uses the same purple brand colour as the admin interface: `background: hsl(252,83%,57%)`, white text, `box-shadow: 0 1px 3px rgba(0,0,0,.12)`. The left side (`#__fb-toolbar-left`) shows the DraftKite rocket logo (white, 18×18px SVG) followed by the hardcoded text "DraftKite". The mode switcher on the right uses a semi-transparent pill container (`border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.15)`) with inactive buttons at `rgba(255,255,255,.75)` and active-view / active-review states as white pills with purple text.
 
 **Toolbar Modes:**
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-A fourth viewer mode — **Explain** — added to the existing View / Comment / Review toolbar in ProtoLab. Admins attach free-form explanations (user stories, Gherkin, notes) to individual elements in a prototype. Any viewer can switch to Explain mode and hover elements to read those explanations.
+A fourth viewer mode — **Explain** — added to the existing View / Comment / Review toolbar in DraftKite. Admins attach free-form explanations (user stories, Gherkin, notes) to individual elements in a prototype. Any viewer can switch to Explain mode and hover elements to read those explanations.
 
 ---
 

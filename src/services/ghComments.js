@@ -1,7 +1,7 @@
 // GitHub commit-comments client. GitHub is the single store for docs
 // annotations; this module reads/writes them. Line/path/anchor live inside the
 // comment body (see ghCommentCodec) because commit-comment positions are
-// diff-relative and cannot address arbitrary file lines — ProtoLab re-anchors
+// diff-relative and cannot address arbitrary file lines — DraftKite re-anchors
 // from the body. Uses global fetch (no new dependency).
 const { execFileSync } = require('child_process');
 const codec = require('./ghCommentCodec');
@@ -25,7 +25,7 @@ function createGhComments({ owner, repo, token, fetchImpl = fetch }) {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github+json',
-        'User-Agent': 'protoshare-docs',
+        'User-Agent': 'draftkite-docs',
         'Content-Type': 'application/json',
       },
       body: bodyObj ? JSON.stringify(bodyObj) : undefined,

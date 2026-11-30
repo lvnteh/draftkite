@@ -1,4 +1,4 @@
-const { ProtoshareClient } = require('../mcp/lib/client.cjs');
+const { DraftkiteClient } = require('../mcp/lib/client.cjs');
 
 // A fake fetch that records the last call and returns a canned response.
 function fakeFetch(response) {
@@ -18,7 +18,7 @@ function fakeFetch(response) {
 }
 
 function makeClient(fetchImpl) {
-  return new ProtoshareClient({ baseUrl: 'https://host.example.com', token: 'ID.secret', fetchImpl });
+  return new DraftkiteClient({ baseUrl: 'https://host.example.com', token: 'ID.secret', fetchImpl });
 }
 
 test('list() GETs /api/v1/prototypes with a bearer header', async () => {
@@ -109,5 +109,5 @@ test('resolveComment omits version when not given', async () => {
 });
 
 test('constructor throws when token is missing', () => {
-  expect(() => new ProtoshareClient({ baseUrl: 'x', token: '' })).toThrow(/token/i);
+  expect(() => new DraftkiteClient({ baseUrl: 'x', token: '' })).toThrow(/token/i);
 });

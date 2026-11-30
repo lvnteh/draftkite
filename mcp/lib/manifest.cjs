@@ -1,5 +1,5 @@
 // mcp/lib/manifest.cjs
-// Reads and writes the local .protoshare.json manifest that maps a local HTML
+// Reads and writes the local .draftkite.json manifest that maps a local HTML
 // file to its deployed prototype id and records the last-pulled / last-pushed
 // version numbers (the baseVersion source for conflict detection). The token is
 // NEVER stored here — it lives in the environment. This module is pure I/O over
@@ -17,7 +17,7 @@ function load(filePath) {
     raw = fs.readFileSync(filePath, 'utf8');
   } catch (e) {
     if (e.code === 'ENOENT') {
-      throw new Error(`Manifest not found at ${filePath}. Copy .protoshare.example.json to .protoshare.json in your prototype repo and set PROTOSHARE_MANIFEST if it lives elsewhere.`);
+      throw new Error(`Manifest not found at ${filePath}. Copy .draftkite.example.json to .draftkite.json in your prototype repo and set DRAFTKITE_MANIFEST if it lives elsewhere.`);
     }
     throw e;
   }

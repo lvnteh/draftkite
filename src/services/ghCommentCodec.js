@@ -1,14 +1,18 @@
-// Encodes/decodes a ProtoLab annotation into a GitHub commit-comment body.
+// Encodes/decodes a DraftKite annotation into a GitHub commit-comment body.
 // The body is the reviewer's text plus a trailing machine block carrying the
-// kind, file path, raw line, and the durable text anchor so ProtoLab can
+// kind, file path, raw line, and the durable text anchor so DraftKite can
 // re-highlight the exact span. Parsing is tolerant: any body that is not a
-// well-formed ProtoLab block (including comments authored on GitHub directly)
+// well-formed DraftKite block (including comments authored on GitHub directly)
 // decodes to a plain note and never throws.
-const MARKER_RE = /\n\n<!-- protoshare:v1 ([\s\S]*?) -->\s*$/;
+//
+// New comments are written with the `draftkite:v1` marker. The decoder ALSO
+// accepts the legacy `protoshare:v1` marker so any annotation written before
+// the rename still decodes (no history migration performed).
+const MARKER_RE = /\n\n<!-- (?:draftkite|protoshare):v1 ([\s\S]*?) -->\s*$/;
 
 function encodeBody({ text, kind, path = null, line = null, anchor = null, tag = null, replyTo = null }) {
   const meta = { kind, path, line, anchor, tag, replyTo };
-  return `${String(text == null ? '' : text).trim()}\n\n<!-- protoshare:v1 ${JSON.stringify(meta)} -->`;
+  return `${String(text == null ? '' : text).trim()}\n\n<!-- draftkite:v1 ${JSON.stringify(meta)} -->`;
 }
 
 function plain(body) {

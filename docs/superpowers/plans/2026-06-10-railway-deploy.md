@@ -286,7 +286,7 @@ app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'views/landing.htm
 if (require.main === module) {
   initDb().then(() => {
     app.listen(config.port, () => {
-      console.log(`Proto Share running on http://localhost:${config.port}`);
+      console.log(`DraftKite running on http://localhost:${config.port}`);
     });
   }).catch((err) => {
     console.error('Failed to initialize database:', err);

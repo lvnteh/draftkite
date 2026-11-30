@@ -26,7 +26,7 @@ function createDocSource({ owner, repo, token, defaultBranch = 'main', fetchImpl
     const hit = cache.get(pathAndQuery);
     if (hit && now - hit.at < ttlMs) return hit.val;
     const res = await fetchImpl(`${API}${pathAndQuery}`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'protoshare-docs' },
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'draftkite-docs' },
     });
     if (!res.ok) throw new Error(`GitHub GET ${pathAndQuery} -> ${res.status}`);
     const val = await res.json();

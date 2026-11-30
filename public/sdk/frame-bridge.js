@@ -1,6 +1,6 @@
 // public/sdk/frame-bridge.js
-// Injected into an HTML prototype that is rendered inside the ProtoLab shell
-// iframe. The ProtoLab chrome (toolbar, sidebar, comment UI, screenshot capture)
+// Injected into an HTML prototype that is rendered inside the DraftKite shell
+// iframe. The DraftKite chrome (toolbar, sidebar, comment UI, screenshot capture)
 // all live in the PARENT shell document — clicks inside an iframe do not bubble
 // to the parent, so this bridge forwards the signals the SDK needs:
 //   - comment-mode clicks (as viewport-local coordinates)
@@ -20,7 +20,7 @@
   if (window.top === window.self) return; // not framed — do nothing
 
   // The prototype's own window.location.origin is the useless string "null" under
-  // the opaque sandbox. The real, trusted ProtoLab shell origin is stamped onto
+  // the opaque sandbox. The real, trusted DraftKite shell origin is stamped onto
   // our <script> tag by the server (data-shell-origin). We post to the parent with
   // THIS exact origin — never "*" — so a message can only ever be delivered to the
   // genuine shell, and we accept parent messages ONLY when they come from

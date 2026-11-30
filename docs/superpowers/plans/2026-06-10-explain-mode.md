@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add an "Explain" mode to the ProtoLab viewer that lets any user hover prototype elements to read free-form explanations (user stories, Gherkin, notes) attached by admins.
+**Goal:** Add an "Explain" mode to the DraftKite viewer that lets any user hover prototype elements to read free-form explanations (user stories, Gherkin, notes) attached by admins.
 
 **Architecture:** Four independent tasks in dependency order: DB schema → API routes → SDK viewer → Admin UI. The SDK loads explanations on boot via a new `/api/explanations/:protoId` endpoint and renders amber `ℹ` markers; clicking any element in Explain mode opens an edit card. The admin detail page gets a new Explanations tab for bulk management.
 
@@ -61,7 +61,7 @@ In `src/db.js`, inside the template literal passed to `_db.exec(...)`, after the
 cd /Users/i525473/ClaudeCode/proto-share
 node src/server.js &
 sleep 1
-curl -s http://localhost:3000/admin/login | grep -c 'ProtoLab'
+curl -s http://localhost:3000/admin/login | grep -c 'DraftKite'
 kill %1
 ```
 

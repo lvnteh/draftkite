@@ -117,14 +117,14 @@ async function push(ctx, { file, note }) {
     const res = await ctx.client.pushVersion(id, { buffer, filename: file, note, baseVersion: base });
     manifestLib.recordPush(ctx.manifest, file, res.version);
     if (ctx.saveManifest) ctx.saveManifest(ctx.manifest);
-    return `Pushed ${file} as draft v${res.version}. Publish it with protoshare_publish to make it live.`;
+    return `Pushed ${file} as draft v${res.version}. Publish it with draftkite_publish to make it live.`;
   } catch (e) {
     if (e.status === 409) {
       const cur = e.body && e.body.currentVersion;
-      return `Conflict: the remote moved on (current version ${cur}); your push was based on v${base ?? '—'} (the highest version this manifest has seen). To recover: pull the latest with protoshare_source, integrate your local changes into it, then push again.`;
+      return `Conflict: the remote moved on (current version ${cur}); your push was based on v${base ?? '—'} (the highest version this manifest has seen). To recover: pull the latest with draftkite_source, integrate your local changes into it, then push again.`;
     }
     if (e.status === 404) return `Prototype for "${file}" not found (or not owned by this token).`;
-    if (e.status === 401) return `Unauthorized — check PROTOSHARE_TOKEN.`;
+    if (e.status === 401) return `Unauthorized — check DRAFTKITE_TOKEN.`;
     throw e;
   }
 }

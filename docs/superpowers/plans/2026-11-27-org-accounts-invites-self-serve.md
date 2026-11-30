@@ -1,4 +1,4 @@
-# ProtoLab improvement plan — multi-org accounts, access, and HTML isolation
+# DraftKite improvement plan — multi-org accounts, access, and HTML isolation
 
 > **Status** Draft for review, consolidated 2026-11-27. This document contains
 > the proposed work and acceptance criteria. Application implementation has
@@ -12,7 +12,7 @@
 
 ## Application scope
 
-This is the single review plan for ProtoLab organizations, prototype assets,
+This is the single review plan for DraftKite organizations, prototype assets,
 memberships, invitations, browser sessions, feedback permissions, API/MCP
 credentials, and HTML execution isolation. The GitHub-based Docs application
 is separate and excluded from this work.
@@ -36,7 +36,7 @@ one-time EMS bootstrap appropriate for the existing test data.
 
 ## Goal
 
-Turn ProtoLab into a multi-tenant SaaS where the **org is the account**. A person
+Turn DraftKite into a multi-tenant SaaS where the **org is the account**. A person
 has one login that can span many orgs. Growth is self-serve (create an org) and
 invite-driven (per-email, single-use invites into a specific org).
 
@@ -61,7 +61,7 @@ invite-driven (per-email, single-use invites into a specific org).
 6. **Invitees default to `viewer`.** Admin can promote `viewer`→`admin` and
    demote `admin`→`viewer`, remove members, revoke pending invites, and
    rename/delete the org.
-7. **Consolidate existing ProtoLab assets into EMS.** A one-time migration
+7. **Consolidate existing DraftKite assets into EMS.** A one-time migration
    creates an organization named `EMS`, moves every existing prototype and API
    token into it, and makes every existing user an EMS admin. Subsequent signups
    start with zero memberships.
@@ -276,7 +276,7 @@ Files include `src/routes/admin.js`, `src/services/orgs.js`,
   active org, recover through `/admin/home` with remaining memberships and an
   explanatory message. Apply recovery to every affected session, including
   members removed by another admin. Mutation and JSON endpoints return typed
-  403/409 responses before making changes. Scope navigation recovery to ProtoLab
+  403/409 responses before making changes. Scope navigation recovery to DraftKite
   entry points when authorization helpers also serve another application.
 - [ ] **Step 6** Signup creates a valid bare account even if an invitation
   subsequently expires or becomes invalid. Auth redirects to invite confirmation
@@ -303,7 +303,7 @@ Files include `src/routes/admin.js`, `src/services/orgs.js`,
 
 ## Task 3 — Org switcher and binding browser actions to an org
 
-Files include `src/routes/admin.js`, `src/services/orgs.js`, the ProtoLab admin
+Files include `src/routes/admin.js`, `src/services/orgs.js`, the DraftKite admin
 shell views, and `tests/tenancy.test.js`.
 
 - [ ] **Step 1** Protect `POST /admin/orgs/switch` with `requireLogin`. Validate
@@ -391,7 +391,7 @@ Files include `src/views/admin-members.html`, `src/routes/admin.js`,
   locked org row server-side. Show the org ID and affected resource counts.
 - [ ] **Step 5** Implement deletion as a service transaction. Lock the org and
   recheck actor role/name. Inventory incoming foreign keys and restrict deletion
-  to ProtoLab-owned resources. A shared org row with external application
+  to DraftKite-owned resources. A shared org row with external application
   dependencies returns a conflict before deleting any data.
 - [ ] **Step 6** Gather every prototype/version filename and screenshot key
   and enqueue deduplicated cleanup records. Explicitly delete the org's API
@@ -417,7 +417,7 @@ Files include `src/views/admin-members.html`, `src/routes/admin.js`,
 
 ## Task 6 — Member viewing, same-org share access, and feedback permissions
 
-Files include `src/db.js`, ProtoLab admin/delivery/feedback routes, `customerAuth`,
+Files include `src/db.js`, DraftKite admin/delivery/feedback routes, `customerAuth`,
 `annotations.js`, a shared access-resolution service, admin views, and the
 feedback SDK.
 
@@ -531,7 +531,7 @@ feedback SDK.
 
 ## Task 8 — Consistency, documentation, and validation
 
-- [ ] Audit ProtoLab browser and API/MCP entry points for current membership,
+- [ ] Audit DraftKite browser and API/MCP entry points for current membership,
   role, resource scoping, CSRF where applicable, and explicit org context.
 - [ ] Update `orgs.js` header comment (roles, invariants, where last-admin is
   enforced) and `docs/superpowers/specs/2026-07-29-org-multitenancy-design.md`
@@ -545,7 +545,7 @@ feedback SDK.
 
 ## HTML prototype sandboxing
 
-This workstream applies to ProtoLab installations with any number of orgs.
+This workstream applies to DraftKite installations with any number of orgs.
 Tasks S1–S4 can be implemented and released independently of EMS migration,
 invitations, and role management. Coordinate their shared authorization and
 CSRF helpers with Task 6.
@@ -600,7 +600,7 @@ Files include `src/views/proto-shell.html`, `src/routes/delivery.js`,
 - [ ] Exercise inline prototype scripts, external script/style assets, clicks,
   scrolling, and hash/history navigation. Document compatibility differences
   caused by opaque-origin storage, CORS, forms, and navigation restrictions.
-  Adapt ProtoLab's bridge for supported flows and surface unsupported operations
+  Adapt DraftKite's bridge for supported flows and surface unsupported operations
   with useful feedback.
 
 ### Task S2 — Message protocol across the sandbox boundary
@@ -628,10 +628,10 @@ integration.
 
 ### Task S3 — Protect authenticated requests
 
-Files include ProtoLab's CSRF middleware, delivery/feedback routes, shell
+Files include DraftKite's CSRF middleware, delivery/feedback routes, shell
 injection, and SDK request code.
 
-- [ ] Apply CSRF verification and same-origin request validation to ProtoLab
+- [ ] Apply CSRF verification and same-origin request validation to DraftKite
   cookie-authenticated mutations, including feedback and share-entry POSTs.
   Reject opaque-origin mutation requests before side effects. Trusted shell
   requests carry a session-bound token supplied by the server.
@@ -656,7 +656,7 @@ injection, and SDK request code.
 - [ ] Verify comments, consented screenshots, version selection, previews, and
   Markdown behavior in real browsers. Header assertions and script parsing
   supplement browser isolation tests.
-- [ ] Release through ProtoLab's normal pipeline and verify representative
+- [ ] Release through DraftKite's normal pipeline and verify representative
   existing prototypes. Track compatibility gaps with specific examples.
 
 ---
@@ -668,7 +668,7 @@ injection, and SDK request code.
 - **Org names are display labels.** Duplicate names are supported, with the org
   ID identifying each organization.
 - **Deleting an org requires typing its exact name.** Validate this server-side
-  and remove ProtoLab database assets with durable storage cleanup.
+  and remove DraftKite database assets with durable storage cleanup.
 - **Share-link reviewers have prototype-specific access.** The existing
   share-token entry flow will accept explicit reviewer emails and current same-org
   admin/viewer emails. Member viewing also has an authenticated entry point.
@@ -702,7 +702,7 @@ injection, and SDK request code.
 
 ## Audit evidence and remaining validation
 
-The functional audit on 2026-11-27 inspected the ProtoLab admin, delivery,
+The functional audit on 2026-11-27 inspected the DraftKite admin, delivery,
 feedback, API token, API/MCP, and session paths and their views/tests. Eighteen
 existing suites passed, comprising 166 tests.
 
@@ -739,6 +739,6 @@ implementation. The journey matrix is the completion standard for this phase.
   behavior cannot continue handling requests.
 - Verify EMS assets/admins and repeat startup once, then concentrate release
   validation on the role matrix and user journeys above.
-- Release reviewed implementations through ProtoLab's existing pipeline and
+- Release reviewed implementations through DraftKite's existing pipeline and
   verify `/health` and representative member/reviewer journeys. HTML isolation
   can ship independently once its browser acceptance checks pass.

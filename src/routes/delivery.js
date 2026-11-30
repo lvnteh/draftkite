@@ -18,7 +18,7 @@ function readView(name) {
   return fs.readFileSync(path.join(__dirname, '../views', name), 'utf8');
 }
 
-// The ProtoLab app's own origin — the TRUSTED shell origin that the sandboxed
+// The DraftKite app's own origin — the TRUSTED shell origin that the sandboxed
 // prototype bridge must address when posting messages back to the parent, and
 // the only origin the bridge accepts parent messages from. Derived from the
 // request when available (so it is correct behind proxies / in tests) and falls
@@ -146,7 +146,7 @@ function setMarkdownCsp(res) {
 // the iframe loads, and the same URL if opened directly in a tab). The CSP
 // `sandbox` directive forces the document — and every descendant it spawns —
 // into an OPAQUE origin while still allowing its own scripts to run. Without
-// `allow-same-origin` the prototype is cut off from the ProtoLab app origin:
+// `allow-same-origin` the prototype is cut off from the DraftKite app origin:
 //   - document.cookie is empty (no session cookie theft)
 //   - same-origin fetch/XHR to /api/* is cross-origin + unauthenticated, and
 //     such requests arrive with `Origin: null`, which the mutation guard rejects
@@ -187,7 +187,7 @@ router.get('/:shareToken/view', customerAuth, async (req, res) => {
     setMarkdownCsp(res);
     output = injectSdk(documentHtml, proto.id, req.session.customerEmail, contentType, versionCtx);
   } else {
-    // HTML prototypes are served inside a shell iframe so the ProtoLab sidebar is
+    // HTML prototypes are served inside a shell iframe so the DraftKite sidebar is
     // a hard viewport boundary the prototype can never overlap. The shell hosts
     // the full SDK; the prototype itself (served at /raw) carries only the bridge.
     const qs = req.query.version != null ? `?version=${encodeURIComponent(req.query.version)}` : '';

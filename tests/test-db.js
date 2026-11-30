@@ -13,10 +13,10 @@
 //   1. TEST_DATABASE_URL — used verbatim (CI / explicit control).
 //   2. DATABASE_URL      — reuse its host+credentials, swap the db name only.
 //   3. default local compose Postgres (localhost:5433).
-// In cases 2 and 3 the database name is forced to `protoshare_test`, so the test
+// In cases 2 and 3 the database name is forced to `draftkite_test`, so the test
 // run can never land on the dev database (default name `postgres`).
 const DEFAULT_BASE = 'postgresql://postgres:postgres@localhost:5433/postgres';
-const TEST_DB_NAME = 'protoshare_test';
+const TEST_DB_NAME = 'draftkite_test';
 
 function withDbName(rawUrl, dbName) {
   const u = new URL(rawUrl);

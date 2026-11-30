@@ -409,7 +409,7 @@ async function getOrg(orgId) {
   return rows[0] || null;
 }
 
-// Count the ProtoLab-owned resources an org deletion would remove, for the
+// Count the DraftKite-owned resources an org deletion would remove, for the
 // confirmation screen (so an admin sees what is at stake before typing the name).
 async function countOrgResources(orgId) {
   const { rows } = await getDb().query(
@@ -432,7 +432,7 @@ async function renameOrg(actorUserId, orgId, name) {
   });
 }
 
-// Delete an org and every ProtoLab asset it owns, in ONE transaction. Admin-only.
+// Delete an org and every DraftKite asset it owns, in ONE transaction. Admin-only.
 // Guards: lock the org row, recheck the actor is still an admin, and validate the
 // caller typed the org's EXACT current name (checked against the LOCKED row, so a
 // concurrent rename can't let a stale confirmation through). Then:

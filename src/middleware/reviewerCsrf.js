@@ -4,7 +4,7 @@
 //
 // Threat model this closes:
 //   - The sandboxed prototype runs at an OPAQUE origin. If it (or any other
-//     cross-origin page) tried to drive a state-changing request at ProtoLab
+//     cross-origin page) tried to drive a state-changing request at DraftKite
 //     using the reviewer's ambient session cookie, the browser attaches
 //     `Origin: null` (opaque) or a foreign origin. We reject BOTH before any
 //     side effect. The sandbox already strips the cookie from the prototype's

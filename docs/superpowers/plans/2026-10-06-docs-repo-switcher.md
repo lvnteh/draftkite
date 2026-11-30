@@ -753,7 +753,7 @@ git commit -m "feat(landing): reveal Go to Wiki via public /docs/enabled check"
 **Files:**
 - Create: `docs/superpowers/plans/2026-10-06-future-per-user-github-oauth.md`
 
-- [ ] **Step 1: Write the future plan** — a design/plan doc (not implemented now) covering: GitHub OAuth App vs GitHub App choice; the connect/callback flow; encrypted per-user token storage (table or Supabase); using the acting user's token for reads and comment authorship; mapping GitHub identity ↔ ProtoLab user; migration from the single configured token (the `token()` seam in `buildRealDeps`); rate-limit implications; and the security review checklist. Note it is **free from GitHub within rate limits**; the cost is build effort.
+- [ ] **Step 1: Write the future plan** — a design/plan doc (not implemented now) covering: GitHub OAuth App vs GitHub App choice; the connect/callback flow; encrypted per-user token storage (table or Supabase); using the acting user's token for reads and comment authorship; mapping GitHub identity ↔ DraftKite user; migration from the single configured token (the `token()` seam in `buildRealDeps`); rate-limit implications; and the security review checklist. Note it is **free from GitHub within rate limits**; the cost is build effort.
 
 - [ ] **Step 2: Commit**
 

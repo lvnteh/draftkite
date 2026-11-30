@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="csrf-token" content="{{csrfToken}}">
-<title>Settings — {{orgName}} — ProtoLab (Beta!)</title>
+<title>Settings — {{orgName}} — DraftKite (Beta!)</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:hsl(222,47%,11%);background:hsl(220,14%,96%);min-height:100vh}
@@ -107,7 +107,7 @@ select.input{height:38px;padding:0 34px 0 12px;background:#fff;cursor:pointer;li
   <div class="card">
     <div class="card__head">API tokens</div>
     <div class="form-pad">
-      <p style="color:hsl(220,9%,46%);font-size:12px;margin-bottom:14px;line-height:1.6">Tokens let the local-AI MCP client (and other machine callers) pull feedback and push versioned updates through the <code class="mono">/api/v1</code> API. A token is scoped to <strong>this organization</strong> and acts with your current admin role — if you are demoted or removed, it stops working. The secret is shown once at creation; store it in your <code class="mono">.env</code> as <code class="mono">PROTOSHARE_TOKEN</code>.</p>
+      <p style="color:hsl(220,9%,46%);font-size:12px;margin-bottom:14px;line-height:1.6">Tokens let the local-AI MCP client (and other machine callers) pull feedback and push versioned updates through the <code class="mono">/api/v1</code> API. A token is scoped to <strong>this organization</strong> and acts with your current admin role — if you are demoted or removed, it stops working. The secret is shown once at creation; store it in your <code class="mono">.env</code> as <code class="mono">DRAFTKITE_TOKEN</code>.</p>
       <div class="token-reveal" id="reveal">
         <div class="token-reveal__label">New token — copy it now</div>
         <div class="token-reveal__value">

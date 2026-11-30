@@ -146,7 +146,7 @@ if (require.main === module) {
     sessionMiddleware = buildSessionMiddleware(pool);
 
     const server = app.listen(config.port, '0.0.0.0', () => {
-      console.log(`Proto Share running on http://0.0.0.0:${config.port}`);
+      console.log(`DraftKite running on http://0.0.0.0:${config.port}`);
     });
 
     // Graceful shutdown. Railway (and most orchestrators) send SIGTERM on

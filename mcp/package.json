@@ -1,10 +1,10 @@
 {
-  "name": "protoshare-mcp",
+  "name": "draftkite-mcp",
   "version": "1.0.0",
-  "description": "Local stdio MCP server for the proto-share local-AI integration. Thin client over the deployed /api/v1 REST surface.",
+  "description": "Local stdio MCP server for the DraftKite local-AI integration. Thin client over the deployed /api/v1 REST surface.",
   "type": "module",
   "private": true,
-  "bin": { "protoshare-mcp": "server.mjs" },
+  "bin": { "draftkite-mcp": "server.mjs" },
   "scripts": {
     "start": "node server.mjs"
   },

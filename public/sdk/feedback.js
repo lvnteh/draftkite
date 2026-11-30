@@ -555,7 +555,7 @@
   toolbar.innerHTML = `
     <div id="__fb-toolbar-left">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff" width="18" height="18" style="flex-shrink:0"><path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.46 5.64 14.12L2 17.76V19.17Z"/></svg>
-      <span id="__fb-toolbar-title">ProtoLab</span>
+      <span id="__fb-toolbar-title">DraftKite</span>
       <span id="__fb-toolbar-hint">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span id="__fb-toolbar-hint-text"></span>
@@ -698,7 +698,7 @@
   shotNotice.id = '__fb-shot-notice';
   shotNotice.innerHTML = `
     <h4>Enable screenshots?</h4>
-    <p>When you place a comment, ProtoLab will capture a screenshot of the view you're sharing, so the prototype owner sees exactly what you saw.</p>
+    <p>When you place a comment, DraftKite will capture a screenshot of the view you're sharing, so the prototype owner sees exactly what you saw.</p>
     <ul>
       <li>Your browser will ask what to share — pick <strong>this tab</strong>, not your whole screen.</li>
       <li>A recording indicator stays visible while sharing is on.</li>
@@ -2108,7 +2108,7 @@
     showToast('Screenshots on.');
   }
 
-  // Hide ALL of ProtoLab's own chrome (ids start with "__fb-") for a single frame
+  // Hide ALL of DraftKite's own chrome (ids start with "__fb-") for a single frame
   // grab so the capture shows the prototype, not our overlay. Mirrors the intent
   // of the commentsHidden toggle but is exhaustive and synchronous. Returns a
   // restore() that puts every element's inline visibility back. The framed-mode
@@ -2281,13 +2281,19 @@
 
   /* ── helpers ── */
   // Build the most stable selector we can for `el`. Preference order, most to
-  // least stable: an author-provided data-protolab-id, a native id, then a
-  // structural path anchored at the nearest id'd / data-protolab-id'd ancestor,
-  // falling back to tag + first class + :nth-of-type. The positional fallback
-  // can match a different element after dynamic insertion/reordering, which is
-  // why the stable anchors are tried first.
+  // least stable: an author-provided data-draftkite-id (legacy alias
+  // data-protolab-id still accepted), a native id, then a structural path
+  // anchored at the nearest id'd / data-draftkite-id'd ancestor, falling back to
+  // tag + first class + :nth-of-type. The positional fallback can match a
+  // different element after dynamic insertion/reordering, which is why the
+  // stable anchors are tried first.
   function stableAnchor(node) {
-    const pid = node.getAttribute && node.getAttribute('data-protolab-id');
+    if (!node.getAttribute) return node.id ? '#' + CSS.escape(node.id) : null;
+    // Prefer the new attribute; fall back to the legacy one so prototypes that
+    // already use data-protolab-id keep their stable anchors.
+    const dk = node.getAttribute('data-draftkite-id');
+    if (dk) return '[data-draftkite-id="' + CSS.escape(dk) + '"]';
+    const pid = node.getAttribute('data-protolab-id');
     if (pid) return '[data-protolab-id="' + CSS.escape(pid) + '"]';
     if (node.id) return '#' + CSS.escape(node.id);
     return null;
