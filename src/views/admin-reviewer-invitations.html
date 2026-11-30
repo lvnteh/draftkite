@@ -31,6 +31,9 @@ h1{font-size:22px}
 .tabs{display:inline-flex;gap:4px;flex-wrap:wrap}
 .tab{font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);cursor:pointer}
 .tab.active{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+/* the status filters are PILLS, not an underline tab-bar — a row with no bottom
+   rule (overrides the global .tabs underline that these buttons don't want). */
+.filter-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tbl{width:100%;border-collapse:collapse}
 .tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);padding:10px 18px;border-bottom:1px solid var(--border)}
 .tbl td{padding:12px 18px;border-bottom:1px solid var(--bg);font-size:13px;vertical-align:top}
@@ -46,6 +49,7 @@ h1{font-size:22px}
 .btn-primary:disabled{opacity:.5;cursor:not-allowed}
 .btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border-strong)}
 .input{padding:8px 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
+#search-box{min-width:280px}
 .rel{color:var(--ink-soft);font-size:11px;display:block}
 .muted{color:var(--ink-faint)}
 .skipped{font-size:12px;color:var(--warning);margin-left:8px}
@@ -70,7 +74,7 @@ h1{font-size:22px}
 
   <div class="card">
     <div class="toolbar">
-      <div class="tabs" id="filter-tabs">
+      <div class="filter-tabs" id="filter-tabs">
         <span class="tab" data-filter="active">Active</span>
         <span class="tab" data-filter="expired">Expired <span class="count-badge" id="expired-count">{{expiredCount}}</span></span>
         <span class="tab" data-filter="revoked">Revoked</span>

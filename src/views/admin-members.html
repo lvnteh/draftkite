@@ -43,7 +43,7 @@ h1{font-size:22px}
 .btn-sm{height:30px;padding:0 11px;font-size:12px}
 /* Row-action cluster: keeps buttons on one line and vertically centered within
    the table row, without turning the <td> itself into a flex container. */
-.row-actions{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.row-actions{display:inline-flex;gap:10px;align-items:center;white-space:nowrap}
 .form-pad{padding:16px 18px}
 .input{padding:8px 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
 /* Select: match the text input's 38px box exactly. We draw our own chevron so
@@ -56,7 +56,7 @@ h1{font-size:22px}
 /* Link cell: the URL truncates early on the same line as a compact icon Copy
    button, so the actions column can never be pushed off the card by a long
    invite URL. */
-.invite-link{display:flex;flex-direction:row;align-items:center;gap:8px;max-width:220px}
+.invite-link{display:flex;flex-direction:row;align-items:center;gap:10px;max-width:360px}
 .invite-link .link{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:11px}
 /* Icon-only copy button: square, sits inline with the link. */
 .icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;padding:0;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--ink-soft);cursor:pointer}
@@ -100,9 +100,9 @@ h1{font-size:22px}
   <div class="card">
     <div class="card__head">Invite a person</div>
     <div class="form-pad">
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <input class="input" id="invite-email" type="email" placeholder="person@sap.com" style="flex:1;min-width:220px">
-        <select class="input" id="invite-role"><option value="viewer">Viewer</option><option value="admin">Admin</option></select>
+      <div class="invite-row">
+        <input class="input invite-email" id="invite-email" type="email" placeholder="person@sap.com">
+        <select class="input invite-role" id="invite-role"><option value="viewer">Viewer</option><option value="admin">Admin</option></select>
         <button class="btn btn-primary" id="invite-btn">Send invite</button>
         <span class="msg" id="invite-msg"></span>
       </div>

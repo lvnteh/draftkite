@@ -130,6 +130,13 @@ select.input::-ms-expand{display:none}
 .input-sm{padding:5px 10px;font-size:13px}
 select.input-sm{padding-right:30px;background-position:right 9px center}
 .form-actions{display:flex;gap:10px;margin-top:24px;align-items:center}
+/* Inline invite/add row: email + role (+ action) side-by-side, capped so the
+   fields don't stretch to full container width. The email flexes to fill the
+   row; the role is a fixed comfortable width; the button hugs its label. Wraps
+   only on genuinely narrow viewports. */
+.invite-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:620px}
+.invite-row .invite-email{flex:1 1 220px;min-width:180px;width:auto}
+.invite-row .invite-role{flex:0 0 150px;width:auto}
 .danger-zone{margin-top:32px;padding:16px;border:1px solid var(--danger-zone-border);border-radius:12px;background:var(--danger-zone-bg)}
 .danger-zone__title{font-size:13px;font-weight:600;color:var(--danger);margin-bottom:10px}
 
