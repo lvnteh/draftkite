@@ -22,7 +22,7 @@
   --surface:#ffffff;           /* cards, inputs, menus */
   --surface-2:#fbfaf8;         /* subtle raised fill (faint warm, below --surface) */
   --border:#e6e3dd;            /* hairlines */
-  --border-strong:#d6d2ca;     /* stronger borders (inputs, buttons) */
+  --border-strong:#b9b3a6;     /* stronger borders (inputs, buttons) */
 
   /* ink / text (warm-neutral dark greys) */
   --ink:#282520;               /* primary text */
