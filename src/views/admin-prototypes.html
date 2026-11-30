@@ -5,77 +5,78 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="csrf-token" content="{{csrfToken}}">
 <title>Prototypes — DraftKite (Beta!)</title>
+<link rel="stylesheet" href="/_base.css">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:#2b2622;background:#f6efe2;min-height:100vh}
-a{color:hsl(221,83%,57%);text-decoration:none}
-.topbar{background:hsl(221,83%,57%);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.topbar__title{font-weight:700;font-size:16px;letter-spacing:-.3px;color:#fff}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh}
+a{color:var(--primary);text-decoration:none}
+.topbar{background:var(--primary);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.topbar__title{font-weight:700;font-size:16px;letter-spacing:-.3px;color:var(--primary-ink)}
 .page{max-width:1100px;margin:0 auto;padding:32px 24px}
 .page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
 .page-title{font-size:22px;font-weight:700;letter-spacing:-.3px}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none}
-.btn-primary{background:hsl(221,83%,57%);color:#fff}.btn-primary:hover{background:hsl(221,83%,48%)}
-.btn-secondary{background:#fff;color:#2b2622;border:1px solid #d8c9ab}.btn-secondary:hover{background:hsl(221,83%,96%)}
-.btn-danger{background:none;color:#c0392b;border:1px solid #e0c0bd;padding:5px 10px;font-size:12px;border-radius:8px}.btn-danger:hover{background:#fdf2f2}
-.card{background:#fff;border-radius:12px;border:1px solid #e4d8c0;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.btn-primary{background:var(--primary);color:var(--primary-ink)}.btn-primary:hover{background:var(--primary-hover)}
+.btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border-strong)}.btn-secondary:hover{background:var(--primary-tint)}
+.btn-danger{background:none;color:var(--danger);border:1px solid var(--danger-border-soft);padding:5px 10px;font-size:12px;border-radius:8px}.btn-danger:hover{background:var(--danger-bg)}
+.card{background:var(--surface);border-radius:12px;border:1px solid var(--border);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04)}
 .tbl{width:100%;border-collapse:collapse}
-.tbl th{text-align:left;font-size:12px;font-weight:600;color:#6b6459;text-transform:uppercase;letter-spacing:.5px;padding:10px 16px;border-bottom:2px solid #e4d8c0;white-space:nowrap}
-.tbl td{padding:14px 16px;border-bottom:1px solid #f6efe2;vertical-align:middle;font-size:13px}
+.tbl th{text-align:left;font-size:12px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px;padding:10px 16px;border-bottom:2px solid var(--border);white-space:nowrap}
+.tbl td{padding:14px 16px;border-bottom:1px solid var(--bg);vertical-align:middle;font-size:13px}
 .tbl tr:last-child td{border-bottom:none}
-.tbl tr:hover td{background:hsl(221,83%,98%)}
+.tbl tr:hover td{background:var(--primary-tint-2)}
 .tbl--clickable tbody tr{cursor:pointer}
 .tbl-wrap{overflow-x:auto}
-.tbl-empty{text-align:center;padding:56px;color:#6b6459}
-.num{font-weight:600;color:#2b2622}
+.tbl-empty{text-align:center;padding:56px;color:var(--ink-soft)}
+.num{font-weight:600;color:var(--ink)}
 .actions-cell{display:flex;gap:6px;align-items:center;justify-content:flex-end}
-.ts{color:#6b6459;font-size:12px}
-.empty-state{text-align:center;padding:80px 24px;color:#6b6459}
-.empty-state svg{width:48px;height:48px;margin:0 auto 16px;display:block;color:#c3b088}
-.empty-state h3{font-size:16px;color:#403a32;margin-bottom:8px}
+.ts{color:var(--ink-soft);font-size:12px}
+.empty-state{text-align:center;padding:80px 24px;color:var(--ink-soft)}
+.empty-state svg{width:48px;height:48px;margin:0 auto 16px;display:block;color:var(--border-strong)}
+.empty-state h3{font-size:16px;color:var(--ink);margin-bottom:8px}
 .empty-state p{font-size:13px}
-.copy-btn{background:none;border:1px solid #d8c9ab;cursor:pointer;color:hsl(221,83%,57%);font-size:12px;padding:5px 10px;border-radius:6px;font-weight:600}.copy-btn:hover{background:hsl(221,83%,95%)}
-.proto-name{font-weight:600;color:#2b2622}
-.proto-name:hover{color:hsl(221,83%,57%)}
+.copy-btn{background:none;border:1px solid var(--border-strong);cursor:pointer;color:var(--primary);font-size:12px;padding:5px 10px;border-radius:6px;font-weight:600}.copy-btn:hover{background:var(--primary-tint)}
+.proto-name{font-weight:600;color:var(--ink)}
+.proto-name:hover{color:var(--primary)}
 
 /* Upload panel */
 .panel-backdrop{position:fixed;inset:0;background:rgba(15,20,40,.45);z-index:200;opacity:0;transition:opacity .2s;display:none}
 .panel-backdrop.open{opacity:1}
-.panel{position:fixed;top:0;right:0;height:100%;width:460px;max-width:100vw;background:#fff;box-shadow:-8px 0 40px rgba(0,0,0,.14);transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);z-index:201;display:flex;flex-direction:column}
+.panel{position:fixed;top:0;right:0;height:100%;width:460px;max-width:100vw;background:var(--surface);box-shadow:-8px 0 40px rgba(0,0,0,.14);transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);z-index:201;display:flex;flex-direction:column}
 .panel-backdrop.open .panel{transform:none}
-.panel__head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid #e4d8c0}
+.panel__head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border)}
 .panel__title{font-size:16px;font-weight:700;letter-spacing:-.2px}
-.panel__close{background:none;border:none;cursor:pointer;color:#6b6459;padding:6px;border-radius:6px;display:flex}
-.panel__close:hover{background:#f6efe2;color:#2b2622}
+.panel__close{background:none;border:none;cursor:pointer;color:var(--ink-soft);padding:6px;border-radius:6px;display:flex}
+.panel__close:hover{background:var(--bg);color:var(--ink)}
 .panel__body{flex:1;overflow-y:auto;padding:24px}
 .field{margin-bottom:20px}
-.field label{display:block;font-size:13px;font-weight:600;color:#403a32;margin-bottom:7px}
-.field label .hint{font-weight:400;color:#6b6459}
-.input{width:100%;padding:9px 12px;border:1px solid #d8c9ab;border-radius:8px;font-size:14px;font-family:inherit;outline:none;background:#fff;color:#2b2622}
-.input:focus{border-color:hsl(221,83%,57%);box-shadow:0 0 0 3px hsl(221,83%,90%)}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:7px}
+.field label .hint{font-weight:400;color:var(--ink-soft)}
+.input{width:100%;padding:9px 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;font-family:inherit;outline:none;background:var(--surface);color:var(--ink)}
+.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring)}
 textarea.input{resize:vertical;line-height:1.5}
-.file-zone{border:2px dashed #d0bf9f;border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;position:relative}
-.file-zone:hover,.file-zone.drag{border-color:hsl(221,83%,57%);background:hsl(221,83%,97%)}
+.file-zone{border:2px dashed var(--border-strong);border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;position:relative}
+.file-zone:hover,.file-zone.drag{border-color:var(--primary);background:var(--primary-tint)}
 .file-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.file-zone svg{width:32px;height:32px;color:#958c7f;margin:0 auto 10px;display:block}
-.file-zone__label{font-size:13px;color:#6b6459;line-height:1.6}
-.file-zone__label strong{color:hsl(221,83%,57%)}
-.file-zone__name{margin-top:10px;font-size:13px;font-weight:600;color:hsl(221,83%,57%);display:none}
-.panel__foot{padding:16px 24px;border-top:1px solid #e4d8c0;display:flex;gap:10px;align-items:center}
+.file-zone svg{width:32px;height:32px;color:var(--ink-faint);margin:0 auto 10px;display:block}
+.file-zone__label{font-size:13px;color:var(--ink-soft);line-height:1.6}
+.file-zone__label strong{color:var(--primary)}
+.file-zone__name{margin-top:10px;font-size:13px;font-weight:600;color:var(--primary);display:none}
+.panel__foot{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center}
 .btn-full{flex:1;justify-content:center;padding:10px}
-.upload-success{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;background:#e6f9f0;color:#1a7f4b;border:1px solid #b3e8cf;display:none}
-.upload-success a{color:#1a7f4b;font-weight:600}
-.upload-error{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;background:#fff0f0;color:#c0392b;border:1px solid #f8c8c8;display:none}
+.upload-success{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;background:var(--success-bg);color:var(--success);border:1px solid var(--success-border);display:none}
+.upload-success a{color:var(--success);font-weight:600}
+.upload-error{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);display:none}
 
 /* Confirm modal */
 .modal-backdrop{position:fixed;inset:0;background:rgba(15,20,40,.45);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;display:none}
 .modal-backdrop.open{opacity:1}
-.modal{background:#fff;border-radius:16px;padding:28px 28px 24px;width:400px;max-width:calc(100vw - 32px);box-shadow:0 8px 40px rgba(0,0,0,.18);transform:translateY(8px) scale(.98);transition:transform .15s,opacity .15s;opacity:0}
+.modal{background:var(--surface);border-radius:16px;padding:28px 28px 24px;width:400px;max-width:calc(100vw - 32px);box-shadow:0 8px 40px rgba(0,0,0,.18);transform:translateY(8px) scale(.98);transition:transform .15s,opacity .15s;opacity:0}
 .modal-backdrop.open .modal{transform:none;opacity:1}
-.modal__icon{width:40px;height:40px;border-radius:50%;background:hsl(0,84%,95%);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
-.modal__icon svg{width:20px;height:20px;color:hsl(0,84%,50%)}
-.modal h3{font-size:16px;font-weight:700;color:#2b2622;margin-bottom:8px}
-.modal p{font-size:13px;color:#6b6459;line-height:1.6;margin-bottom:22px}
+.modal__icon{width:40px;height:40px;border-radius:50%;background:var(--danger-bg);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.modal__icon svg{width:20px;height:20px;color:var(--danger)}
+.modal h3{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px}
+.modal p{font-size:13px;color:var(--ink-soft);line-height:1.6;margin-bottom:22px}
 .modal__actions{display:flex;gap:10px;justify-content:flex-end}
 </style>
 </head>
@@ -89,11 +90,11 @@ textarea.input{resize:vertical;line-height:1.5}
        a "+ New organization" entry to /admin/home. Switching updates the DEFAULT
        landing org; this tab keeps its explicit URL org context. -->
   <div style="position:relative">
-    <button id="org-switch-btn" type="button" style="background:rgba(255,255,255,.15);border:none;color:#fff;font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px">
+    <button id="org-switch-btn" type="button" style="background:rgba(255,255,255,.15);border:none;color:var(--primary-ink);font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px">
       <span id="org-switch-label">{{orgName}}</span>
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"/></svg>
     </button>
-    <div id="org-menu" style="display:none;position:absolute;top:40px;left:0;background:#fff;border:1px solid #d8c9ab;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);min-width:240px;z-index:300;overflow:hidden"></div>
+    <div id="org-menu" style="display:none;position:absolute;top:40px;left:0;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);min-width:240px;z-index:300;overflow:hidden"></div>
   </div>
   <a href="/admin/orgs/{{orgId}}/members" id="members-link" style="margin-left:auto;color:rgba(255,255,255,.9);font-size:13px;font-weight:600;display:none;align-items:center;gap:6px">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.53 1.53 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.53 1.53 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.53 1.53 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.53 1.53 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
@@ -129,7 +130,7 @@ textarea.input{resize:vertical;line-height:1.5}
         <div class="file-zone" id="file-zone">
           <input type="file" name="file" id="proto-file" accept=".html,.md,.markdown">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-          <div class="file-zone__label" id="file-zone-label"><strong>Click to browse</strong> or drag &amp; drop<br><span style="color:#958c7f;font-size:12px">.html or .md files</span></div>
+          <div class="file-zone__label" id="file-zone-label"><strong>Click to browse</strong> or drag &amp; drop<br><span style="color:var(--ink-faint);font-size:12px">.html or .md files</span></div>
           <div class="file-zone__name" id="file-name"></div>
         </div>
       </div>
@@ -158,7 +159,7 @@ textarea.input{resize:vertical;line-height:1.5}
     <p id="modal-body"></p>
     <div class="modal__actions">
       <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn" id="modal-confirm" style="background:hsl(0,84%,50%);color:#fff">Delete</button>
+      <button class="btn" id="modal-confirm" style="background:var(--danger);color:var(--primary-ink)">Delete</button>
     </div>
   </div>
 </div>
@@ -216,11 +217,11 @@ const BASE = `/admin/orgs/${ORG_ID}`;
   if (!btn || !menu) return;
   function esc2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
   menu.innerHTML = ORGS.map(o => `
-    <a href="/admin/orgs/${encodeURIComponent(o.id)}/prototypes" style="display:flex;justify-content:space-between;gap:10px;padding:10px 14px;color:#2b2622;border-bottom:1px solid #f6efe2;${o.id===ORG_ID?'background:hsl(221,83%,97%);font-weight:600':''}">
-      <span>${esc2(o.name)}${o.id===ORG_ID?' ✓':''}<br><span style="font-size:10px;color:#8a8176;font-family:monospace">${esc2(o.id)}</span></span>
-      <span style="font-size:10px;color:hsl(221,83%,40%);align-self:center">${esc2(o.role)}</span>
+    <a href="/admin/orgs/${encodeURIComponent(o.id)}/prototypes" style="display:flex;justify-content:space-between;gap:10px;padding:10px 14px;color:var(--ink);border-bottom:1px solid var(--bg);${o.id===ORG_ID?'background:var(--primary-tint-2);font-weight:600':''}">
+      <span>${esc2(o.name)}${o.id===ORG_ID?' ✓':''}<br><span style="font-size:10px;color:var(--ink-faint);font-family:monospace">${esc2(o.id)}</span></span>
+      <span style="font-size:10px;color:var(--primary-active);align-self:center">${esc2(o.role)}</span>
     </a>`).join('') +
-    `<a href="/admin/home" style="display:block;padding:10px 14px;color:hsl(221,83%,57%);font-weight:600">+ New organization</a>`;
+    `<a href="/admin/home" style="display:block;padding:10px 14px;color:var(--primary);font-weight:600">+ New organization</a>`;
   btn.addEventListener('click', () => { menu.style.display = menu.style.display === 'none' ? 'block' : 'none'; });
   document.addEventListener('click', (e) => { if (!btn.contains(e.target) && !menu.contains(e.target)) menu.style.display = 'none'; });
 })();

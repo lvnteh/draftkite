@@ -1,8 +1,9 @@
 /* Shared admin styles — inlined into each view */
 
 /* ============================================================
-   DraftKite palette — cobalt primary + warm neutrals.
-   Matches the kite-field landing. Change colours here only.
+   DraftKite palette — cobalt primary + warm-neutral SaaS.
+   Clean white surfaces with a retained faint-warm cast.
+   Change colours here only.
    ============================================================ */
 :root{
   /* brand (cobalt) */
@@ -15,19 +16,20 @@
   --primary-faint:#fafcff;     /* faintest (table row hover) */
   --primary-ring:#c6dbff;      /* focus ring */
 
-  /* warm neutrals (paper) */
-  --bg:#f6efe2;                /* page background */
-  --surface:#fffaf0;           /* cards, inputs, menus */
-  --surface-2:#fffdf8;         /* subtle raised fill (lighter than --surface) */
-  --border:#e4d8c0;            /* hairlines */
-  --border-strong:#d8c9ab;     /* stronger borders (inputs, buttons) */
+  /* warm-neutral SaaS palette: clean white surfaces with a retained faint-warm
+     cast in bg, borders and ink — modern but not clinical. */
+  --bg:#f4f3f0;                /* page background (faint warm off-white) */
+  --surface:#ffffff;           /* cards, inputs, menus */
+  --surface-2:#fbfaf8;         /* subtle raised fill (faint warm, below --surface) */
+  --border:#e6e3dd;            /* hairlines */
+  --border-strong:#d6d2ca;     /* stronger borders (inputs, buttons) */
 
-  /* ink / text */
-  --ink:#2b2622;               /* primary text */
-  --ink-strong:#201c18;        /* headings */
-  --ink-soft:#6b6459;          /* secondary text */
-  --ink-faint:#8a8176;         /* muted / captions */
-  --ink-faintest:#b8ad99;      /* empty-state glyphs */
+  /* ink / text (warm-neutral dark greys) */
+  --ink:#282520;               /* primary text */
+  --ink-strong:#1b1813;        /* headings */
+  --ink-soft:#625d54;          /* secondary text */
+  --ink-faint:#8a8479;         /* muted / captions */
+  --ink-faintest:#b2a99c;      /* empty-state glyphs */
 
   /* semantic */
   --success:#1a7f4b; --success-bg:#e6f9f0; --success-border:#b3e8cf;
@@ -35,9 +37,23 @@
   --warning:#9a6511; --warning-bg:#fcefd6;
   --info:#1d5fd6;    --info-bg:#e6effd;
 
+  /* content palette — comment-tag / annotation category colors. These encode
+     MEANING (a comment's category), not chrome. The canonical 6-tag set; SDK
+     widgets (feedback.js/preview.js) mirror these hues. Keep as one source. */
+  --tag-bug:#c0392b;        --tag-bug-bg:#fdf2f2;        /* red    */
+  --tag-copy:#9a6511;       --tag-copy-bg:#fcefd6;       /* amber  */
+  --tag-question:#1d5fd6;   --tag-question-bg:#e6effd;   /* blue   */
+  --tag-idea:#1a7f4b;       --tag-idea-bg:#e6f9f0;       /* green  */
+  --tag-explanation:#7c3aed;--tag-explanation-bg:#f3ecff;/* purple */
+  --tag-other:#2563eb;      --tag-other-bg:#eaf1ff;      /* cobalt */
+
+  /* code blocks + notice banner (markdown/docs shells) */
+  --code-bg:#282520; --code-ink:#f8f8f2;
+  --notice-bg:#fcf3df; --notice-border:#f0dcae; --notice-ink:#7a5618;
+
   --radius:8px;
-  --shadow-sm:0 1px 4px rgba(43,38,34,.06);
-  --shadow-card:0 1px 4px rgba(43,38,34,.05);
+  --shadow-sm:0 1px 4px rgba(40,37,32,.06);
+  --shadow-card:0 1px 4px rgba(40,37,32,.05);
 }
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -45,11 +61,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;f
 a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
 
 /* Layout */
-.topbar{background:var(--primary);color:#fff;height:52px;display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(43,38,34,.14)}
-.topbar__title{font-weight:700;font-size:16px;letter-spacing:-.3px;color:#fff}
+.topbar{background:var(--primary);color:var(--primary-ink);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(40,37,32,.14)}
+.topbar__title{font-weight:700;font-size:16px;letter-spacing:-.3px;color:var(--primary-ink)}
 .topbar__spacer{flex:1}
 .topbar__back{display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.8);font-size:13px;cursor:pointer;background:none;border:none;padding:4px 8px;border-radius:8px}
-.topbar__back:hover{background:rgba(255,255,255,.15);color:#fff}
+.topbar__back:hover{background:rgba(255,255,255,.15);color:var(--primary-ink)}
 .topbar__back svg{width:16px;height:16px}
 .page{max-width:1100px;margin:0 auto;padding:32px 24px}
 .page--narrow{max-width:680px}
@@ -85,7 +101,7 @@ a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
 .pagination__btn{padding:4px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);font-size:13px;cursor:pointer;color:var(--ink)}
 .pagination__btn:hover:not(:disabled){background:var(--primary-tint);border-color:var(--primary);color:var(--primary)}
 .pagination__btn:disabled{opacity:.4;cursor:default}
-.pagination__btn.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.pagination__btn.active{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 
 /* Buttons */
 .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:background .15s,box-shadow .15s}
@@ -101,6 +117,18 @@ a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
 .input{width:100%;padding:8px 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;font-family:inherit;outline:none;background:var(--surface);color:var(--ink)}
 .input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring)}
 textarea.input{resize:vertical;line-height:1.5}
+/* Selects: hide the native arrow and draw our own chevron, with right padding
+   reserved so text never collides with it. Applies to every .input select. */
+select.input{
+  -webkit-appearance:none;-moz-appearance:none;appearance:none;
+  padding-right:38px;cursor:pointer;
+  background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23625d54' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:16px;
+}
+select.input::-ms-expand{display:none}
+/* Compact input/select variant (filter bars, inline controls). */
+.input-sm{padding:5px 10px;font-size:13px}
+select.input-sm{padding-right:30px;background-position:right 9px center}
 .form-actions{display:flex;gap:10px;margin-top:24px;align-items:center}
 .danger-zone{margin-top:32px;padding:16px;border:1px solid var(--danger-zone-border);border-radius:12px;background:var(--danger-zone-bg)}
 .danger-zone__title{font-size:13px;font-weight:600;color:var(--danger);margin-bottom:10px}
@@ -113,12 +141,13 @@ textarea.input{resize:vertical;line-height:1.5}
 .badge-element{background:var(--primary-tint);color:var(--primary-active)}
 .badge-general{background:var(--success-bg);color:var(--success)}
 
-/* Comment tag badges */
-.badge-bug{background:var(--danger-bg);color:var(--danger)}
-.badge-copy{background:var(--warning-bg);color:var(--warning)}
-.badge-question{background:var(--info-bg);color:var(--info)}
-.badge-idea{background:var(--success-bg);color:var(--success)}
-.badge-other{background:var(--primary-tint);color:var(--primary-active)}
+/* Comment tag badges — driven by the --tag-* content palette */
+.badge-bug{background:var(--tag-bug-bg);color:var(--tag-bug)}
+.badge-copy{background:var(--tag-copy-bg);color:var(--tag-copy)}
+.badge-question{background:var(--tag-question-bg);color:var(--tag-question)}
+.badge-idea{background:var(--tag-idea-bg);color:var(--tag-idea)}
+.badge-explanation{background:var(--tag-explanation-bg);color:var(--tag-explanation)}
+.badge-other{background:var(--tag-other-bg);color:var(--tag-other)}
 
 /* Stats row */
 .stats{display:flex;gap:16px;margin-bottom:24px}

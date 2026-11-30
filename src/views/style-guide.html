@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DraftKite — Design System</title>
+<link rel="stylesheet" href="/_base.css">
+<style>
+/* The design system (tokens + components) comes from /_base.css above — the
+   single source of truth. This page adds only the palette-trial overrides and
+   style-guide-only helpers below. */
+
+/* ============================================================
+   PALETTE TRIAL — alternate neutral sets, selectable via the
+   switcher at the top of the page. Only neutral tokens change;
+   the cobalt primary is identical in every variant. These are
+   NOT yet in _base.css — this page is the review canvas.
+   ============================================================ */
+/* A — Soft warm-grey: keeps a hint of paper warmth, warm ink retained. */
+html[data-theme="A"]{
+  --bg:#f3f1ec; --surface:#fbfaf7; --surface-2:#ffffff;
+  --border:#e5e2da; --border-strong:#d4d0c6;
+}
+/* C — Cool slate: neutrals tuned to the cobalt; ink + faint tones cooled. */
+html[data-theme="C"]{
+  --bg:#f1f4f9; --surface:#ffffff; --surface-2:#f8fafc;
+  --border:#dfe4ec; --border-strong:#cdd4df;
+  --ink:#1f2733; --ink-strong:#141b26; --ink-soft:#5a6675; --ink-faint:#8591a1; --ink-faintest:#aeb8c4;
+  --shadow-sm:0 1px 4px rgba(20,27,38,.07); --shadow-card:0 1px 4px rgba(20,27,38,.06);
+}
+/* B+ — Warm-neutral SaaS: C's clean white surfaces + modern structure, but a
+   retained faint-warm cast in bg, borders and ink so it isn't clinical.
+   The intended landing spot between A and C. */
+html[data-theme="Bplus"]{
+  --bg:#f4f3f0; --surface:#ffffff; --surface-2:#fbfaf8;
+  --border:#e6e3dd; --border-strong:#d6d2ca;
+  --ink:#282520; --ink-strong:#1b1813; --ink-soft:#625d54; --ink-faint:#8a8479; --ink-faintest:#b2a99c;
+  --shadow-sm:0 1px 4px rgba(40,37,32,.06); --shadow-card:0 1px 4px rgba(40,37,32,.05);
+}
+
+/* ============================================================
+   Style-guide-only helpers (not part of the design system)
+   ============================================================ */
+.sg-section{margin-bottom:40px}
+.sg-section > h2{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-faint);margin-bottom:14px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.sg-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+.sg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sg-note{font-size:12px;color:var(--ink-faint);margin-top:6px}
+.swatch{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow-sm)}
+.swatch__chip{height:56px}
+.swatch__meta{padding:8px 10px;font-size:11px;line-height:1.5}
+.swatch__name{font-weight:600;color:var(--ink-strong)}
+.swatch__hex{font-family:'SF Mono',Monaco,Consolas,monospace;color:var(--ink-soft)}
+.type-sample{margin-bottom:10px}
+.anchor-nav{position:sticky;top:52px;background:var(--bg);padding:12px 0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--border);margin-bottom:28px}
+.anchor-nav a{font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--surface);border:1px solid var(--border);color:var(--ink-soft)}
+.anchor-nav a:hover{text-decoration:none;color:var(--primary);border-color:var(--primary)}
+
+/* Palette switcher (style-guide only) */
+.sg-switch{position:fixed;right:20px;bottom:20px;z-index:200;background:#fff;border:1px solid #d9d9e0;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:12px 14px;font-size:12px}
+.sg-switch__title{font-weight:700;color:#201c18;margin-bottom:8px;letter-spacing:.3px}
+.sg-switch label{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;color:#2b2622}
+.sg-switch label:hover{background:#f3f4f7}
+.sg-switch input{accent-color:#2563eb}
+.sg-switch .k{font-family:'SF Mono',Monaco,monospace;color:#888;font-size:11px}
+</style>
+</head>
+<body>
+
+<div class="sg-switch">
+  <div class="sg-switch__title">Palette trial</div>
+  <label><input type="radio" name="theme" value="current" checked> Current <span class="k">warm paper</span></label>
+  <label><input type="radio" name="theme" value="A"> A <span class="k">soft warm-grey</span></label>
+  <label><input type="radio" name="theme" value="Bplus"> B+ <span class="k">warm-neutral SaaS</span></label>
+  <label><input type="radio" name="theme" value="C"> C <span class="k">cool slate</span></label>
+</div>
+
+<div class="topbar">
+  <span class="topbar__title">DraftKite</span>
+  <button class="topbar__back" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+    Back
+  </button>
+  <span class="topbar__spacer"></span>
+  <a href="#" style="color:#fff">Account</a>
+</div>
+
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Design System</div>
+      <div class="text-muted" style="margin-top:4px">Every component and token in <code class="text-mono">_base.css</code>, rendered on the live palette. Use this page to review the system as a whole.</div>
+    </div>
+    <button class="btn btn-primary">Primary action</button>
+  </div>
+
+  <nav class="anchor-nav">
+    <a href="#palette">Palette</a>
+    <a href="#type">Typography</a>
+    <a href="#buttons">Buttons</a>
+    <a href="#badges">Badges</a>
+    <a href="#forms">Forms</a>
+    <a href="#cards">Cards</a>
+    <a href="#tabs">Tabs</a>
+    <a href="#tables">Tables</a>
+    <a href="#stats">Stats</a>
+    <a href="#alerts">Alerts</a>
+  </nav>
+
+  <!-- PALETTE -->
+  <section class="sg-section" id="palette">
+    <h2>Palette — Brand (cobalt)</h2>
+    <div class="sg-grid">
+      <div class="swatch"><div class="swatch__chip" style="background:#2563eb"></div><div class="swatch__meta"><div class="swatch__name">--primary</div><div class="swatch__hex">#2563eb</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#1d4ed8"></div><div class="swatch__meta"><div class="swatch__name">--primary-hover</div><div class="swatch__hex">#1d4ed8</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#1e40af"></div><div class="swatch__meta"><div class="swatch__name">--primary-active</div><div class="swatch__hex">#1e40af</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#eaf1ff"></div><div class="swatch__meta"><div class="swatch__name">--primary-tint</div><div class="swatch__hex">#eaf1ff</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#f4f8ff"></div><div class="swatch__meta"><div class="swatch__name">--primary-tint-2</div><div class="swatch__hex">#f4f8ff</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#fafcff"></div><div class="swatch__meta"><div class="swatch__name">--primary-faint</div><div class="swatch__hex">#fafcff</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#c6dbff"></div><div class="swatch__meta"><div class="swatch__name">--primary-ring</div><div class="swatch__hex">#c6dbff</div></div></div>
+    </div>
+
+    <h2 style="margin-top:24px">Palette — Warm neutrals (paper)</h2>
+    <div class="sg-grid">
+      <div class="swatch"><div class="swatch__chip" style="background:#f6efe2"></div><div class="swatch__meta"><div class="swatch__name">--bg</div><div class="swatch__hex">#f6efe2</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#fffaf0"></div><div class="swatch__meta"><div class="swatch__name">--surface</div><div class="swatch__hex">#fffaf0</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#fffdf8"></div><div class="swatch__meta"><div class="swatch__name">--surface-2</div><div class="swatch__hex">#fffdf8</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#e4d8c0"></div><div class="swatch__meta"><div class="swatch__name">--border</div><div class="swatch__hex">#e4d8c0</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#d8c9ab"></div><div class="swatch__meta"><div class="swatch__name">--border-strong</div><div class="swatch__hex">#d8c9ab</div></div></div>
+    </div>
+
+    <h2 style="margin-top:24px">Palette — Ink (text)</h2>
+    <div class="sg-grid">
+      <div class="swatch"><div class="swatch__chip" style="background:#201c18"></div><div class="swatch__meta"><div class="swatch__name">--ink-strong</div><div class="swatch__hex">#201c18</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#2b2622"></div><div class="swatch__meta"><div class="swatch__name">--ink</div><div class="swatch__hex">#2b2622</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#6b6459"></div><div class="swatch__meta"><div class="swatch__name">--ink-soft</div><div class="swatch__hex">#6b6459</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#8a8176"></div><div class="swatch__meta"><div class="swatch__name">--ink-faint</div><div class="swatch__hex">#8a8176</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#b8ad99"></div><div class="swatch__meta"><div class="swatch__name">--ink-faintest</div><div class="swatch__hex">#b8ad99</div></div></div>
+    </div>
+
+    <h2 style="margin-top:24px">Palette — Semantic</h2>
+    <div class="sg-grid">
+      <div class="swatch"><div class="swatch__chip" style="background:#1a7f4b"></div><div class="swatch__meta"><div class="swatch__name">--success</div><div class="swatch__hex">#1a7f4b</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#e6f9f0"></div><div class="swatch__meta"><div class="swatch__name">--success-bg</div><div class="swatch__hex">#e6f9f0</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#c0392b"></div><div class="swatch__meta"><div class="swatch__name">--danger</div><div class="swatch__hex">#c0392b</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#fdf2f2"></div><div class="swatch__meta"><div class="swatch__name">--danger-bg</div><div class="swatch__hex">#fdf2f2</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#9a6511"></div><div class="swatch__meta"><div class="swatch__name">--warning</div><div class="swatch__hex">#9a6511</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#fcefd6"></div><div class="swatch__meta"><div class="swatch__name">--warning-bg</div><div class="swatch__hex">#fcefd6</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#1d5fd6"></div><div class="swatch__meta"><div class="swatch__name">--info</div><div class="swatch__hex">#1d5fd6</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:#e6effd"></div><div class="swatch__meta"><div class="swatch__name">--info-bg</div><div class="swatch__hex">#e6effd</div></div></div>
+    </div>
+  </section>
+
+  <!-- TYPOGRAPHY -->
+  <section class="sg-section" id="type">
+    <h2>Typography</h2>
+    <div class="card"><div class="card__body">
+      <div class="type-sample"><div class="page-title">Page title — 22px / 700 (.page-title)</div></div>
+      <div class="type-sample"><div class="card__title">Card title — 15px / 600 (.card__title)</div></div>
+      <div class="type-sample" style="font-size:14px;color:var(--ink)">Body text — 14px / 400 (--ink). The quick brown fox jumps over the lazy dog.</div>
+      <div class="type-sample text-muted">Secondary text — 13–14px (--ink-soft / .text-muted). The quick brown fox.</div>
+      <div class="type-sample" style="color:var(--ink-faint);font-size:12px">Caption / muted — 12px (--ink-faint).</div>
+      <div class="type-sample"><a href="#">Link text (--primary) with hover underline</a></div>
+      <div class="type-sample"><span class="text-mono">Monospace — code, tokens, IDs (.text-mono)</span></div>
+    </div></div>
+  </section>
+
+  <!-- BUTTONS -->
+  <section class="sg-section" id="buttons">
+    <h2>Buttons</h2>
+    <div class="card"><div class="card__body">
+      <div class="sg-row">
+        <button class="btn btn-primary">Primary</button>
+        <button class="btn btn-secondary">Secondary</button>
+        <button class="btn btn-danger">Danger</button>
+        <button class="btn btn-primary btn-sm">Primary small</button>
+        <button class="btn btn-secondary btn-sm">Secondary small</button>
+      </div>
+      <div class="sg-row">
+        <button class="btn btn-primary" disabled style="opacity:.5;cursor:default">Disabled</button>
+        <button class="copy-btn">Copy link</button>
+        <a href="#">Inline link action</a>
+      </div>
+      <p class="sg-note">Hover each to see the tint/hover states.</p>
+    </div></div>
+  </section>
+
+  <!-- BADGES -->
+  <section class="sg-section" id="badges">
+    <h2>Badges</h2>
+    <div class="card"><div class="card__body">
+      <div class="sg-row">
+        <span class="badge badge-blue">blue</span>
+        <span class="badge badge-green">green</span>
+        <span class="badge badge-gray">gray</span>
+      </div>
+      <p class="sg-note" style="margin-bottom:14px">Comment tag badges:</p>
+      <div class="sg-row">
+        <span class="badge badge-bug">bug</span>
+        <span class="badge badge-copy">copy</span>
+        <span class="badge badge-question">question</span>
+        <span class="badge badge-idea">idea</span>
+        <span class="badge badge-other">other</span>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- FORMS -->
+  <section class="sg-section" id="forms">
+    <h2>Forms</h2>
+    <div class="card"><div class="card__body" style="max-width:520px">
+      <div class="field">
+        <label>Text input</label>
+        <input class="input" value="batest@sap.com">
+      </div>
+      <div class="field">
+        <label>Focused input (click to see ring)</label>
+        <input class="input" placeholder="Click me">
+      </div>
+      <div class="field">
+        <label>Select (default)</label>
+        <select class="input"><option>All</option><option>Element</option><option>General</option></select>
+      </div>
+      <div class="field">
+        <label>Select &mdash; compact (.input-sm, for filter bars)</label>
+        <select class="input input-sm" style="width:auto;min-width:160px"><option>All</option><option>Element</option><option>General</option></select>
+      </div>
+      <div class="field">
+        <label>Read-only raised fill (--surface-2)</label>
+        <textarea class="input" rows="3" readonly style="background:var(--surface-2)">levente.hernadi@sap.com</textarea>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary">Save</button>
+        <button class="btn btn-secondary">Cancel</button>
+      </div>
+
+      <div class="danger-zone">
+        <div class="danger-zone__title">Danger zone</div>
+        <p class="text-muted" style="margin-bottom:12px">Irreversible actions live here.</p>
+        <button class="btn btn-danger">Delete prototype</button>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- CARDS -->
+  <section class="sg-section" id="cards">
+    <h2>Cards</h2>
+    <div class="card">
+      <div class="card__head">
+        <span class="card__title">Card with header</span>
+        <button class="btn btn-secondary btn-sm">Action</button>
+      </div>
+      <div class="card__body">
+        <p>Card body content sits on <code class="text-mono">--surface</code> (#fffaf0) over the <code class="text-mono">--bg</code> (#f6efe2) page.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABS -->
+  <section class="sg-section" id="tabs">
+    <h2>Tabs</h2>
+    <div class="card"><div class="card__body">
+      <div class="tabs">
+        <button class="tab active">Comments</button>
+        <button class="tab">Access</button>
+        <button class="tab">Views</button>
+      </div>
+      <div class="tab-panel active"><p class="text-muted">Active panel content.</p></div>
+    </div></div>
+  </section>
+
+  <!-- TABLES -->
+  <section class="sg-section" id="tables">
+    <h2>Tables &amp; pagination</h2>
+    <div class="card">
+      <div class="tbl-wrap">
+        <table class="tbl tbl--clickable">
+          <thead><tr><th>Email</th><th>Type</th><th>Status</th><th>Added</th></tr></thead>
+          <tbody>
+            <tr><td>batest@sap.com</td><td><span class="badge badge-blue">element</span></td><td><span class="badge badge-green">active</span></td><td class="text-muted">2d ago</td></tr>
+            <tr><td>levente.hernadi@sap.com</td><td><span class="badge badge-gray">general</span></td><td><span class="badge badge-green">active</span></td><td class="text-muted">5d ago</td></tr>
+            <tr><td>reviewer@example.com</td><td><span class="badge badge-blue">element</span></td><td><span class="badge badge-gray">pending</span></td><td class="text-muted">1w ago</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span class="pagination__info">Showing 1–3 of 3</span>
+        <span class="pagination__controls">
+          <button class="pagination__btn" disabled>Prev</button>
+          <button class="pagination__btn active">1</button>
+          <button class="pagination__btn">2</button>
+          <button class="pagination__btn">Next</button>
+        </span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="tbl-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        No results yet
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="sg-section" id="stats">
+    <h2>Stat tiles</h2>
+    <div class="stats">
+      <div class="stat"><div class="stat__num">128</div><div class="stat__label">Total views</div></div>
+      <div class="stat"><div class="stat__num">24</div><div class="stat__label">Comments</div></div>
+      <div class="stat"><div class="stat__num">7</div><div class="stat__label">Reviewers</div></div>
+      <div class="stat"><div class="stat__num">3</div><div class="stat__label">Open questions</div></div>
+    </div>
+  </section>
+
+  <!-- ALERTS -->
+  <section class="sg-section" id="alerts">
+    <h2>Alerts</h2>
+    <div class="alert alert-success">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+      Changes saved successfully.
+    </div>
+    <div class="alert alert-error">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+      Something went wrong. Please try again.
+    </div>
+  </section>
+
+</div>
+
+<script>
+// Palette switcher — swaps neutral tokens on <html data-theme>
+document.querySelectorAll('.sg-switch input[name="theme"]').forEach(r=>{
+  r.addEventListener('change', e=>{
+    const v = e.target.value;
+    if (v === 'current') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', v);
+  });
+});
+
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  t.parentElement.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+}));
+</script>
+</body>
+</html>

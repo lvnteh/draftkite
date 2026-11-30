@@ -5,30 +5,31 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="csrf-token" content="{{csrfToken}}">
 <title>Invitation — DraftKite (Beta!)</title>
+<link rel="stylesheet" href="/_base.css">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:#2b2622;background:#f6efe2;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 /* overflow:hidden lets the purple top bar fill the card's rounded top corners */
-.card{background:#fff;border-radius:16px;border:1px solid #e4d8c0;width:100%;max-width:400px;box-shadow:0 4px 24px rgba(0,0,0,.08);overflow:hidden}
+.card{background:var(--surface);border-radius:16px;border:1px solid var(--border);width:100%;max-width:400px;box-shadow:0 4px 24px rgba(0,0,0,.08);overflow:hidden}
 /* DraftKite app header bar — matches the admin pages' purple topbar */
-.topbar{background:hsl(221,83%,57%);height:52px;display:flex;align-items:center;gap:9px;padding:0 24px;color:#fff;font-size:16px;font-weight:800;letter-spacing:-.3px}
+.topbar{background:var(--primary);height:52px;display:flex;align-items:center;gap:9px;padding:0 24px;color:var(--primary-ink);font-size:16px;font-weight:800;letter-spacing:-.3px}
 .topbar svg{flex:none}
 .body{padding:28px 32px 32px}
 h1{font-size:19px;margin-bottom:10px;letter-spacing:-.3px}
-.sub{color:#6b6459;line-height:1.65;font-size:14px}
-.sub strong{color:#403a32}
-.role{display:inline-block;font-size:11px;font-weight:700;padding:1px 9px;border-radius:20px;background:hsl(221,83%,95%);color:hsl(221,83%,45%);text-transform:uppercase;letter-spacing:.4px;vertical-align:baseline}
-.meta{margin-top:18px;padding-top:16px;border-top:1px solid #ece2cf;color:#6b6459;font-size:13px;line-height:1.6}
-.meta strong{color:#403a32}
-.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:18px;background:#fdf2f2;color:#c0392b;border:1px solid #f5c0c0}
+.sub{color:var(--ink-soft);line-height:1.65;font-size:14px}
+.sub strong{color:var(--ink)}
+.role{display:inline-block;font-size:11px;font-weight:700;padding:1px 9px;border-radius:20px;background:var(--primary-tint);color:var(--primary-hover);text-transform:uppercase;letter-spacing:.4px;vertical-align:baseline}
+.meta{margin-top:18px;padding-top:16px;border-top:1px solid var(--surface-2);color:var(--ink-soft);font-size:13px;line-height:1.6}
+.meta strong{color:var(--ink)}
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:18px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border)}
 .actions{margin-top:22px;display:flex;flex-direction:column;gap:10px}
-.btn{display:block;width:100%;padding:11px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:none;text-align:center;text-decoration:none;background:hsl(221,83%,57%);color:#fff}
-.btn:hover{background:hsl(221,83%,48%)}
-.btn-secondary{background:#fff;color:#2b2622;border:1px solid #d8c9ab}
-.btn-secondary:hover{background:#fdf7ec}
+.btn{display:block;width:100%;padding:11px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:none;text-align:center;text-decoration:none;background:var(--primary);color:var(--primary-ink)}
+.btn:hover{background:var(--primary-hover)}
+.btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border-strong)}
+.btn-secondary:hover{background:var(--surface-2)}
 /* A reset-styled button that reads as a plain text link, for the low-emphasis
    "different account" escape hatch — no third button box competing for weight. */
-.linkbtn{background:none;border:none;padding:0;margin:16px auto 0;display:block;font:inherit;font-size:13px;font-weight:600;color:hsl(221,83%,57%);cursor:pointer}
+.linkbtn{background:none;border:none;padding:0;margin:16px auto 0;display:block;font:inherit;font-size:13px;font-weight:600;color:var(--primary);cursor:pointer}
 .linkbtn:hover{text-decoration:underline}
 </style>
 </head>

@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prototype</title>
+<link rel="stylesheet" href="/_base.css">
 <style>
   *,*::before,*::after{box-sizing:border-box}
-  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#f6efe2}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg)}
   /* The prototype renders inside this iframe. It is pinned below the DraftKite
      toolbar and to the left of the sidebar, so the sidebar is a hard viewport
      boundary the prototype content can never overlap — including the prototype's
      own position:fixed elements, which are clipped to the iframe's own viewport. */
   #__fb-proto-frame{
     position:fixed; top:0; left:0; border:0;
-    width:100vw; height:100vh; display:block; background:#fff;
+    width:100vw; height:100vh; display:block; background:var(--surface);
     transition:width .2s ease, top .2s ease, height .2s ease;
   }
 </style>

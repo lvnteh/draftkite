@@ -5,49 +5,50 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="csrf-token" content="{{csrfToken}}">
 <title>Reviewer invitations — {{orgName}} — DraftKite (Beta!)</title>
+<link rel="stylesheet" href="/_base.css">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:#2b2622;background:#f6efe2;min-height:100vh}
-a{color:hsl(221,83%,57%);text-decoration:none}
-.topbar{background:hsl(221,83%,57%);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
-.topbar__title{font-weight:700;font-size:15px;color:#fff}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh}
+a{color:var(--primary);text-decoration:none}
+.topbar{background:var(--primary);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
+.topbar__title{font-weight:700;font-size:15px;color:var(--primary-ink)}
 .topbar a{color:rgba(255,255,255,.9);font-size:13px;font-weight:600}
 .page{max-width:1040px;margin:0 auto;padding:28px 24px}
 .org-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
 h1{font-size:22px}
-.org-id{font-size:11px;color:#8a8176;font-family:monospace}
+.org-id{font-size:11px;color:var(--ink-faint);font-family:monospace}
 /* Settings tab strip: underline-style tabs linking between the Organization
    page and this org-wide Sharing overview. The Organization tab is injected
    only for admins (that page is admin-only). */
-.settings-tabs{display:flex;gap:4px;border-bottom:1px solid #e4d8c0;margin:16px 0 24px}
-.settings-tabs a{display:inline-flex;align-items:center;gap:7px;padding:10px 4px;margin-right:20px;font-size:14px;font-weight:600;color:#6b6459;border-bottom:2px solid transparent;margin-bottom:-1px}
-.settings-tabs a:hover{color:#2b2622}
-.settings-tabs a.active{color:hsl(221,83%,57%);border-bottom-color:hsl(221,83%,57%)}
-.sub{color:#6b6459;margin-bottom:20px}
-.card{background:#fff;border-radius:12px;border:1px solid #e4d8c0;margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden}
-.card__head{padding:14px 18px;border-bottom:1px solid #e4d8c0;font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid #e4d8c0}
+.settings-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:16px 0 24px}
+.settings-tabs a{display:inline-flex;align-items:center;gap:7px;padding:10px 4px;margin-right:20px;font-size:14px;font-weight:600;color:var(--ink-soft);border-bottom:2px solid transparent;margin-bottom:-1px}
+.settings-tabs a:hover{color:var(--ink)}
+.settings-tabs a.active{color:var(--primary);border-bottom-color:var(--primary)}
+.sub{color:var(--ink-soft);margin-bottom:20px}
+.card{background:var(--surface);border-radius:12px;border:1px solid var(--border);margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden}
+.card__head{padding:14px 18px;border-bottom:1px solid var(--border);font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--border)}
 .tabs{display:inline-flex;gap:4px;flex-wrap:wrap}
-.tab{font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid #d8c9ab;background:#fff;color:#554d42;cursor:pointer}
-.tab.active{background:hsl(221,83%,57%);color:#fff;border-color:hsl(221,83%,57%)}
+.tab{font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);cursor:pointer}
+.tab.active{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
 .tbl{width:100%;border-collapse:collapse}
-.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#6b6459;padding:10px 18px;border-bottom:1px solid #e4d8c0}
-.tbl td{padding:12px 18px;border-bottom:1px solid #f6efe2;font-size:13px;vertical-align:top}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);padding:10px 18px;border-bottom:1px solid var(--border)}
+.tbl td{padding:12px 18px;border-bottom:1px solid var(--bg);font-size:13px;vertical-align:top}
 .tbl tr:last-child td{border-bottom:none}
 .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
-.badge-active{background:#e6f9f0;color:#1a7f4b}
-.badge-expired{background:hsl(38,92%,92%);color:hsl(38,92%,30%)}
-.badge-revoked{background:hsl(0,84%,93%);color:hsl(0,84%,40%)}
-.badge-archived{background:#efe6d4;color:#5f5950}
-.count-badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;background:hsl(38,92%,92%);color:hsl(38,92%,30%)}
+.badge-active{background:var(--success-bg);color:var(--success)}
+.badge-expired{background:var(--warning-bg);color:var(--warning)}
+.badge-revoked{background:var(--danger-bg);color:var(--danger)}
+.badge-archived{background:var(--surface-2);color:var(--ink)}
+.count-badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;background:var(--warning-bg);color:var(--warning)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;white-space:nowrap;line-height:1}
-.btn-primary{background:hsl(221,83%,57%);color:#fff}
+.btn-primary{background:var(--primary);color:var(--primary-ink)}
 .btn-primary:disabled{opacity:.5;cursor:not-allowed}
-.btn-secondary{background:#fff;color:#2b2622;border:1px solid #d8c9ab}
-.input{padding:8px 12px;border:1px solid #d8c9ab;border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
-.rel{color:#6b6459;font-size:11px;display:block}
-.muted{color:#8a8176}
-.skipped{font-size:12px;color:hsl(38,92%,30%);margin-left:8px}
+.btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border-strong)}
+.input{padding:8px 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
+.rel{color:var(--ink-soft);font-size:11px;display:block}
+.muted{color:var(--ink-faint)}
+.skipped{font-size:12px;color:var(--warning);margin-left:8px}
 </style>
 </head>
 <body>
@@ -81,7 +82,7 @@ h1{font-size:22px}
         <button type="submit" class="btn btn-secondary">Search</button>
       </form>
     </div>
-    <div id="bulk-bar" style="display:none;padding:12px 18px;border-bottom:1px solid #e4d8c0;background:hsl(38,92%,97%)">
+    <div id="bulk-bar" style="display:none;padding:12px 18px;border-bottom:1px solid var(--border);background:var(--warning-bg)">
       <button class="btn btn-primary" id="archive-btn" onclick="archiveSelected()" disabled>Archive selected expired</button>
       <span id="bulk-note" class="muted" style="margin-left:8px;font-size:12px"></span>
     </div>

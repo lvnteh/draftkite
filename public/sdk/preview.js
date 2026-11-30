@@ -6,13 +6,14 @@
   try { comments = JSON.parse(script.getAttribute('data-comments') || '[]'); } catch (e) {}
 
   const TAG_COLOR = {
-    bug:      'hsl(0,84%,60%)',
-    copy:     'hsl(38,92%,50%)',
-    question: 'hsl(217,91%,60%)',
-    idea:     'hsl(142,71%,45%)',
-    other:    'hsl(221,83%,57%)',
+    bug:         'hsl(0,84%,60%)',
+    copy:        'hsl(38,92%,50%)',
+    question:    'hsl(217,91%,60%)',
+    idea:        'hsl(142,71%,45%)',
+    explanation: 'hsl(271,76%,53%)',
+    other:       'hsl(221,83%,57%)',
   };
-  const TAG_LABEL = { bug: 'Bug', copy: 'Copy', question: 'Question', idea: 'Idea', other: 'Other' };
+  const TAG_LABEL = { bug: 'Bug', copy: 'Copy', question: 'Question', idea: 'Idea', explanation: 'Explanation', other: 'Other' };
 
   function pinColor(tag) { return TAG_COLOR[tag] || TAG_COLOR.other; }
 

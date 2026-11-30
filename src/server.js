@@ -143,6 +143,20 @@ app.use('/docs', require('./routes/docs').createDocsRouter());
 
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'views/landing.html')));
 
+// Internal design-system reference — every _base.css component on one page.
+app.get('/style-guide', (_req, res) => res.sendFile(path.join(__dirname, 'views/style-guide.html')));
+
+// Shared design-system stylesheet (single source of truth for chrome colors +
+// components). Linked by the chrome views so palette changes are one-file edits.
+app.get('/_base.css', (_req, res) => {
+  res.setHeader('Content-Type', 'text/css; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'views/_base.css'));
+});
+
+// Internal palette-comparison scratch page (warm vs cooler neutral sets).
+app.get('/palette-compare', (_req, res) => res.sendFile(path.join(__dirname, 'views/palette-compare.html')));
+
 // Readiness/health check. Verifies the app can reach Postgres AND, for volume
 // storage, that the mount is present/writable with a valid initialization marker
 // — the dependencies whose outage would otherwise surface only on the first
