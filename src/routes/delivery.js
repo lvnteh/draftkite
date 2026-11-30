@@ -21,6 +21,16 @@ function readView(name) {
   return fs.readFileSync(path.join(__dirname, '../views', name), 'utf8');
 }
 
+// Render the "invitation required" page with its "Sign in" button carrying a
+// ?next= back to THIS share link, so a member who signs in returns to the
+// prototype (in its own org) instead of their default-org landing. The share
+// token is URL-encoded before interpolation so a malformed token can neither
+// break out of the href attribute nor inject markup.
+function invitationRequiredView(shareToken) {
+  const safe = encodeURIComponent(String(shareToken || ''));
+  return readView('review-invitation-required.html').split('{{shareToken}}').join(safe);
+}
+
 // A member-opened view (admin "open as member") seeds req.session.customerEmail/
 // prototypeId AND marks memberView=true + memberViewUserId. Those seeded fields
 // must NOT outlive the account that created them (plan §5): before trusting a
@@ -74,8 +84,17 @@ router.get('/:shareToken', async (req, res) => {
   if (!rows[0]) return res.status(404).send('Prototype not found.');
   const protoId = rows[0].id;
 
-  // Already-authorized session (member open-as-self, or a still-valid legacy
-  // reviewer session) → straight to the shell; the /view guard re-checks access.
+  // Already-authorized visitor → straight to the shell; the /view guard re-checks
+  // access. This covers:
+  //   - a signed-in account member of the prototype's owning org (resolved from
+  //     the account session, NOT a session-stored prototypeId, so following a
+  //     share link for ANY org you belong to works without re-authenticating), and
+  //   - a still-valid personal-invitation reviewer grant for this prototype.
+  const actor = await reviewAccess.resolveActor(req, protoId);
+  if (actor) return res.redirect(`/p/${req.params.shareToken}/view`);
+
+  // Legacy member-view session (admin "Open as member" seeds customerEmail/
+  // prototypeId) → same shell hand-off once the account is confirmed still alive.
   if (req.session && req.session.prototypeId === protoId && req.session.customerEmail) {
     if (await memberViewStillValid(req)) {
       const { allowed } = await orgs.effectiveReviewerAccess(protoId, req.session.customerEmail);
@@ -85,7 +104,7 @@ router.get('/:shareToken', async (req, res) => {
 
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  res.status(200).send(readView('review-invitation-required.html'));
+  res.status(200).send(invitationRequiredView(req.params.shareToken));
 });
 
 // POST enter is retired: a logged-out email submission can no longer open a
@@ -94,7 +113,7 @@ router.get('/:shareToken', async (req, res) => {
 router.post('/:shareToken/enter', reviewerCsrf.reviewerCsrfFormNav, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  return res.status(410).send(readView('review-invitation-required.html'));
+  return res.status(410).send(invitationRequiredView(req.params.shareToken));
 });
 
 // Resolve which prototype + version to serve for an authenticated view request.

@@ -73,6 +73,19 @@ let app, protoId, shareToken;
     expect(res.text).toContain('personal invitation');
     // The retired email form must be gone.
     expect(res.text).not.toContain('name="email"');
+    // The "Sign in" button carries a ?next back to THIS share link, so a member
+    // who signs in returns to the prototype (its own org), not their default org.
+    expect(res.text).toContain(`/admin/login?next=%2Fp%2F${shareToken}`);
+  });
+
+  test('GET /p/:token hands an already-bound (member-view) session straight to /view', async () => {
+    // A legacy/member-view session bound to this prototype with an allowlisted
+    // email is authorized: the landing route must redirect to the shell instead
+    // of showing "invitation required".
+    const agent = await reviewerAgent();
+    const res = await agent.get(`/p/${shareToken}`).redirects(0);
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe(`/p/${shareToken}/view`);
   });
 
   test('POST /p/:token/enter is retired (410, no email processing)', async () => {
