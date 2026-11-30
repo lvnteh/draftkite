@@ -81,9 +81,9 @@ module.exports = [
     ],
   },
 
-  // src/ and tests/ are CommonJS running on Node.
+  // src/, tests/, and scripts/ are CommonJS running on Node.
   {
-    files: ['src/**/*.js', 'tests/**/*.js', 'eslint.config.js', 'jest.config.js'],
+    files: ['src/**/*.js', 'tests/**/*.js', 'scripts/**/*.js', 'eslint.config.js', 'jest.config.js'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'commonjs',

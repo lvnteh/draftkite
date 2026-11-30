@@ -16,6 +16,13 @@ const storage = require('./storage');
 
 const now = () => new Date().toISOString();
 
+// Is the storage write-freeze active? Read live from the env so a redeploy that
+// sets STORAGE_MAINTENANCE=1 pauses automatic draining immediately. During
+// maintenance ONLY the explicit migration reconcile command may touch the queue.
+function maintenanceActive() {
+  return process.env.STORAGE_MAINTENANCE === '1';
+}
+
 // Backoff: 1min, 2, 4, 8 ... capped at 1h, as a function of attempt count.
 function nextAttemptAt(attempts) {
   const minutes = Math.min(60, 2 ** Math.max(0, attempts - 1));
@@ -76,4 +83,62 @@ async function drainOnce(limit = 50) {
   return { processed, failed };
 }
 
-module.exports = { drainOnce, nextAttemptAt };
+// --- Lifecycle: bounded periodic runner + no-overlap guard -------------------
+// A single app replica runs one drain pass at a time. `_inFlight` is the shared
+// no-overlap latch: BOTH the periodic timer and the immediate post-org-deletion
+// drain go through drainGuarded(), so a long pass can never run concurrently
+// with another (which would double-claim within one process and waste work).
+// Draining is SKIPPED entirely while the storage write-freeze is active — the
+// migration reconcile command owns the queue then.
+const DRAIN_INTERVAL_MS = 60 * 1000;
+const DRAIN_BATCH_LIMIT = 50;
+
+let _inFlight = false;
+let _timer = null;
+
+// Run one drain pass unless maintenance is active or a pass is already running.
+// Never throws: failures are logged as a summary so the timer keeps ticking.
+// Returns the drainOnce result, or null when the pass was skipped.
+async function drainGuarded(limit = DRAIN_BATCH_LIMIT) {
+  if (maintenanceActive()) return null;
+  if (_inFlight) return null;
+  _inFlight = true;
+  try {
+    const result = await drainOnce(limit);
+    if (result.failed > 0) {
+      console.warn(`[storageCleanup] drain pass: ${result.processed} deleted, ${result.failed} failed (will retry with backoff).`);
+    }
+    return result;
+  } catch (err) {
+    console.error('[storageCleanup] drain pass error (queue preserved for retry):', err && err.message);
+    return null;
+  } finally {
+    _inFlight = false;
+  }
+}
+
+// Start the periodic runner. Idempotent — a second call is a no-op while one is
+// already running. Kicks an immediate guarded pass, then every DRAIN_INTERVAL_MS.
+// The interval is unref()'d so it never keeps the process alive on its own.
+function startCleanupRunner({ intervalMs = DRAIN_INTERVAL_MS } = {}) {
+  if (_timer) return;
+  drainGuarded().catch(() => {});
+  _timer = setInterval(() => { drainGuarded().catch(() => {}); }, intervalMs);
+  if (_timer.unref) _timer.unref();
+}
+
+// Stop the periodic runner and wait for any in-flight pass to finish, so a
+// graceful shutdown never kills a drain mid-transaction. Incomplete jobs stay in
+// the queue (each row commits in its own short tx) and drain on the next boot.
+async function stopCleanupRunner() {
+  if (_timer) { clearInterval(_timer); _timer = null; }
+  // Wait out an in-flight pass (bounded: a pass is a handful of short txns).
+  for (let i = 0; i < 100 && _inFlight; i++) {
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
+module.exports = {
+  drainOnce, nextAttemptAt,
+  drainGuarded, startCleanupRunner, stopCleanupRunner, maintenanceActive,
+};

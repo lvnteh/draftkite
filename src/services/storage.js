@@ -1,166 +1,85 @@
 // src/services/storage.js
-// Backend-agnostic storage for uploaded prototype .html files. Hides the
-// Supabase Storage SDK behind three verbs so the routes never touch the
-// filesystem for uploads — keeping the app stateless (no local disk needed).
+// Backend-agnostic storage facade for prototype files (HTML/Markdown) and
+// full-resolution comment screenshots. Preserves the SAME six verbs the routes
+// already use (text for prototypes, Buffer for images, null when absent) and the
+// SCREENSHOT_PREFIX export — the routes are unchanged by the backend move.
 //
-// Local-dev fallback: when Supabase credentials are absent, files are read
-// from and written to a local directory (config.uploadsPath) instead. This
-// mirrors the SSL-off-for-localhost conditional in db.js — production behaviour
-// is unchanged (creds present → Supabase), but the app runs fully offline for
-// development without a Supabase project.
-const fs = require('fs');
-const path = require('path');
-const { createClient } = require('@supabase/supabase-js');
+// Backend selection is EXPLICIT via config.storageBackend ('volume'|'supabase'
+// |'local'), no longer inferred from whether Supabase credentials exist
+// (2026-11-27 volume-migration plan §3). The underlying byte-level backends live
+// in storageBackends.js; this facade adds the text/Buffer contract and the
+// one-time readiness init the server awaits before listening.
 const config = require('../config');
+const { FsBackend, SupabaseBackend, SCREENSHOT_PREFIX } = require('./storageBackends');
 
-// Use Supabase only when both the URL and service key are configured.
-// Otherwise fall back to the local filesystem so `npm start` works offline.
-const useSupabase = !!(config.supabaseUrl && config.supabaseServiceKey);
-
-// FAIL-FAST IN PRODUCTION. Local-disk storage is per-instance and ephemeral —
-// on a multi-instance or restart-heavy deploy a prototype uploaded to instance
-// A is invisible to instance B (and lost on redeploy). Silently falling back to
-// it in production is a data-loss footgun, so refuse to start instead. In dev/
-// test the fallback is intentional (offline development), so only guard prod.
-if (config.isProduction && !useSupabase) {
-  throw new Error(
-    'Supabase Storage is required in production: set SUPABASE_URL and '
-    + 'SUPABASE_SERVICE_ROLE_KEY. Refusing to start with per-instance local-disk '
-    + 'storage (uploads would be lost on redeploy and invisible across instances).'
-  );
-}
-
-let _client = null;
-
-function client() {
-  if (!_client) {
-    _client = createClient(config.supabaseUrl, config.supabaseServiceKey);
+// Construct the single runtime backend from config. Does NOT touch the disk or
+// network — construction is cheap and side-effect-free; readiness is a separate
+// explicit step (initStorage) so tests and the migration can control timing.
+function buildRuntimeBackend() {
+  switch (config.storageBackend) {
+    case 'volume':
+      return new FsBackend(config.uploadsPath, {
+        volume: true,
+        mountPath: config.railwayVolumeMountPath || '/data',
+        minFreeBytes: config.storageMinFreeBytes,
+      });
+    case 'supabase':
+      return new SupabaseBackend({
+        url: config.supabaseUrl,
+        serviceKey: config.supabaseServiceKey,
+        bucket: config.storageBucket,
+      });
+    case 'local':
+    default:
+      return new FsBackend(config.uploadsPath, { volume: false });
   }
-  return _client;
 }
 
-function localPath(filename) {
-  // filename is always `${id}.html` (id is nanoid, no separators) or the
-  // basename-validated value from the routes, so it can't escape the dir.
-  return path.join(config.uploadsPath, path.basename(filename));
+let _backend = buildRuntimeBackend();
+
+// Await once at startup before app.listen. For volume mode this validates the
+// mount AND requires the initialization marker (fails readiness otherwise). For
+// local it just ensures the dir is usable. For supabase it is a no-op (the
+// bucket is validated lazily on first use). Idempotent.
+async function initStorage() {
+  if (config.storageBackend === 'volume') {
+    await _backend.assertInitialized();
+    await _backend.ensureUsable();
+  } else if (config.storageBackend === 'local') {
+    await _backend.ensureUsable();
+  }
 }
 
-// Store a prototype file. `body` may be a Buffer (from multer memoryStorage)
-// or a string. `contentType` sets the stored MIME (defaults to HTML for callers
-// that predate markdown support). `upsert: true` so re-uploading overwrites.
+// Re-read config and rebuild (used by tests that flip env between cases).
+function _reset() { _backend = buildRuntimeBackend(); }
+
+// ── Prototype files (UTF-8 text) ──────────────────────────────────────────
 async function putPrototype(filename, body, contentType = 'text/html') {
-  if (!useSupabase) {
-    await fs.promises.mkdir(config.uploadsPath, { recursive: true });
-    await fs.promises.writeFile(localPath(filename), body);
-    return;
-  }
-  const { error } = await client()
-    .storage.from(config.storageBucket)
-    .upload(filename, body, { contentType, upsert: true });
-  if (error) throw error;
+  await _backend.putBytes(filename, Buffer.isBuffer(body) ? body : Buffer.from(String(body)), contentType);
 }
-
-// Read a prototype file back as a UTF-8 string. Returns null when the object
-// doesn't exist, so callers keep their existing `if (!raw) return 404` shape.
 async function getPrototype(filename) {
-  if (!useSupabase) {
-    try {
-      return await fs.promises.readFile(localPath(filename), 'utf8');
-    } catch (e) {
-      if (e.code === 'ENOENT') return null;
-      throw e;
-    }
-  }
-  const { data, error } = await client()
-    .storage.from(config.storageBucket)
-    .download(filename);
-  if (error) {
-    if (/not.?found/i.test(error.message || '')) return null;
-    throw error;
-  }
-  return await data.text();
+  const buf = await _backend.getBytes(filename);
+  return buf === null ? null : buf.toString('utf8');
 }
-
-// Best-effort delete. A missing object is not an error here — the DB row is
-// the source of truth, and a delete should never be blocked by a stale file.
 async function deletePrototype(filename) {
-  if (!useSupabase) {
-    try {
-      await fs.promises.unlink(localPath(filename));
-    } catch (e) {
-      if (e.code !== 'ENOENT') throw e;
-    }
-    return;
-  }
-  const { error } = await client()
-    .storage.from(config.storageBucket)
-    .remove([filename]);
-  if (error && !/not.?found/i.test(error.message || '')) throw error;
+  await _backend.deleteBytes(filename);
 }
 
-// ── Comment screenshots ──────────────────────────────────────────────────
-// Full-resolution comment screenshots live in the SAME bucket as prototype
-// files, under a `screenshots/` key prefix so they are easy to tell apart and
-// clean up. `key` is always a nanoid-derived value from the caller (no user
-// input, no separators), so it cannot escape the directory. Images are binary
-// (PNG), so these verbs deal in Buffers, unlike the UTF-8 HTML verbs above.
-const SCREENSHOT_PREFIX = 'screenshots/';
-
-function screenshotLocalPath(key) {
-  // Flatten the prefix for the local-disk fallback so we never need nested dirs.
-  return path.join(config.uploadsPath, path.basename(key));
-}
-
-// Store a screenshot PNG. `key` is the storage key (e.g. "screenshots/<id>.png").
+// ── Comment screenshots (binary Buffer) ────────────────────────────────────
 async function putImage(key, body, contentType = 'image/png') {
-  if (!useSupabase) {
-    await fs.promises.mkdir(config.uploadsPath, { recursive: true });
-    await fs.promises.writeFile(screenshotLocalPath(key), body);
-    return;
-  }
-  const { error } = await client()
-    .storage.from(config.storageBucket)
-    .upload(key, body, { contentType, upsert: true });
-  if (error) throw error;
+  await _backend.putBytes(key, body, contentType);
 }
-
-// Read a screenshot back as a Buffer, or null when the object doesn't exist.
 async function getImage(key) {
-  if (!useSupabase) {
-    try {
-      return await fs.promises.readFile(screenshotLocalPath(key));
-    } catch (e) {
-      if (e.code === 'ENOENT') return null;
-      throw e;
-    }
-  }
-  const { data, error } = await client()
-    .storage.from(config.storageBucket)
-    .download(key);
-  if (error) {
-    if (/not.?found/i.test(error.message || '')) return null;
-    throw error;
-  }
-  return Buffer.from(await data.arrayBuffer());
+  return await _backend.getBytes(key); // Buffer | null
 }
-
-// Best-effort delete of a screenshot (same semantics as deletePrototype).
 async function deleteImage(key) {
-  if (!useSupabase) {
-    try {
-      await fs.promises.unlink(screenshotLocalPath(key));
-    } catch (e) {
-      if (e.code !== 'ENOENT') throw e;
-    }
-    return;
-  }
-  const { error } = await client()
-    .storage.from(config.storageBucket)
-    .remove([key]);
-  if (error && !/not.?found/i.test(error.message || '')) throw error;
+  await _backend.deleteBytes(key);
 }
 
 module.exports = {
   putPrototype, getPrototype, deletePrototype,
   putImage, getImage, deleteImage, SCREENSHOT_PREFIX,
+  initStorage, _reset,
+  // exposed for readiness checks / migration
+  get backend() { return _backend; },
 };

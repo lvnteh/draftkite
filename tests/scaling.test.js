@@ -1,38 +1,65 @@
-// tests/scaling.test.js — P2 multi-instance readiness: /health, storage
-// fail-fast in prod, and store-gating logic. These are unit-level (no DB
+// tests/scaling.test.js — P2 multi-instance readiness: /health, storage backend
+// selection contract, and store-gating logic. These are unit-level (no DB
 // required for most) so they run in the DB-free lane too.
 
-describe('storage prod fail-fast', () => {
+describe('storage backend selection contract', () => {
   const ORIG = { ...process.env };
   afterEach(() => {
     process.env = { ...ORIG };
     jest.resetModules();
   });
 
-  test('throws on load in production when Supabase creds are absent', () => {
-    jest.resetModules();
-    process.env.NODE_ENV = 'production';
-    process.env.SESSION_SECRET = 'x'; // config needs this in prod
-    delete process.env.SUPABASE_URL;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    expect(() => require('../src/services/storage')).toThrow(/Supabase Storage is required in production/);
-  });
-
-  test('does NOT throw in production when Supabase creds are present', () => {
+  // Production now requires an EXPLICIT STORAGE_BACKEND (2026-11-27 volume
+  // migration §3) — it is no longer inferred from Supabase creds. Config throws
+  // at load when the contract is violated.
+  test('throws in production when STORAGE_BACKEND is unset', () => {
     jest.resetModules();
     process.env.NODE_ENV = 'production';
     process.env.SESSION_SECRET = 'x';
-    process.env.SUPABASE_URL = 'https://example.supabase.co';
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key';
-    expect(() => require('../src/services/storage')).not.toThrow();
+    delete process.env.STORAGE_BACKEND;
+    expect(() => require('../src/config')).toThrow(/STORAGE_BACKEND must be set in production/);
   });
 
-  test('does NOT throw outside production even without creds (offline dev)', () => {
+  test("throws in production when STORAGE_BACKEND='local' (ephemeral disk forbidden)", () => {
+    jest.resetModules();
+    process.env.NODE_ENV = 'production';
+    process.env.SESSION_SECRET = 'x';
+    process.env.STORAGE_BACKEND = 'local';
+    expect(() => require('../src/config')).toThrow(/forbidden in production/);
+  });
+
+  test('throws on an unknown STORAGE_BACKEND value in any environment', () => {
     jest.resetModules();
     process.env.NODE_ENV = 'test';
-    delete process.env.SUPABASE_URL;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    expect(() => require('../src/services/storage')).not.toThrow();
+    process.env.STORAGE_BACKEND = 'bogus';
+    expect(() => require('../src/config')).toThrow(/STORAGE_BACKEND must be one of/);
+  });
+
+  test('does NOT throw in production with STORAGE_BACKEND=volume (even with Supabase creds present)', () => {
+    jest.resetModules();
+    process.env.NODE_ENV = 'production';
+    process.env.SESSION_SECRET = 'x';
+    process.env.STORAGE_BACKEND = 'volume';
+    process.env.SUPABASE_URL = 'https://example.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key';
+    expect(() => require('../src/config')).not.toThrow();
+    expect(require('../src/config').storageBackend).toBe('volume');
+  });
+
+  test('does NOT throw in production with STORAGE_BACKEND=supabase', () => {
+    jest.resetModules();
+    process.env.NODE_ENV = 'production';
+    process.env.SESSION_SECRET = 'x';
+    process.env.STORAGE_BACKEND = 'supabase';
+    expect(() => require('../src/config')).not.toThrow();
+  });
+
+  test("defaults to 'local' outside production when STORAGE_BACKEND is unset", () => {
+    jest.resetModules();
+    process.env.NODE_ENV = 'test';
+    delete process.env.STORAGE_BACKEND;
+    expect(() => require('../src/config')).not.toThrow();
+    expect(require('../src/config').storageBackend).toBe('local');
   });
 });
 

@@ -35,6 +35,7 @@ describe('config session secret (task 1)', () => {
   test('uses the provided SESSION_SECRET when set', () => {
     process.env.NODE_ENV = 'production';
     process.env.SESSION_SECRET = 'super-secret-value';
+    process.env.STORAGE_BACKEND = 'supabase'; // production now requires an explicit backend
     const config = require('../src/config');
     expect(config.sessionSecret).toBe('super-secret-value');
   });

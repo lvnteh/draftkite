@@ -11,6 +11,9 @@ const apiRouter = require('./routes/api');
 const adminRouter = require('./routes/admin');
 const apiV1Router = require('./routes/apiV1');
 const csrf = require('./middleware/csrf');
+const storageMaintenance = require('./middleware/storageMaintenance');
+const storageCleanup = require('./services/storageCleanup');
+const storage = require('./services/storage');
 const {
   postOnly, loginLimiter, signupLimiter, commentsLimiter,
 } = require('./middleware/rateLimit');
@@ -29,6 +32,17 @@ app.set('trust proxy', 1);
 // inline styles/scripts — a strict CSP would break served prototypes. Future
 // work: a route-scoped CSP that relaxes only the /p delivery paths.
 app.use(helmet({ contentSecurityPolicy: false }));
+
+// Storage write-freeze (STORAGE_MAINTENANCE=1). Mounted HERE — immediately after
+// helmet and BEFORE the body parsers (express.urlencoded/json) and all Draftkite
+// routers — so a frozen mutating request is rejected with 503 without buffering
+// its body (important for large uploads). A single global middleware that
+// inspects originalUrl against an explicit frozen-prefix allowlist is used rather
+// than a prefix-array mount, because an array mount rewrites req.url and would
+// make exact-prefix matching (no sibling-route leak) harder. /health, /sdk, and
+// /docs are deliberately NOT in the frozen set, so readiness, static assets, and
+// the Docs app stay available during the window. No-op when maintenance is off.
+app.use(storageMaintenance);
 
 app.use(express.urlencoded({ extended: true }));
 // Comment-screenshot dataUrls (base64 PNG) ride in the JSON body of POST
@@ -117,18 +131,26 @@ app.use('/docs', require('./routes/docs').createDocsRouter());
 
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'views/landing.html')));
 
-// Readiness/health check. Unlike GET / (a static file), this verifies the app
-// can actually reach Postgres — the dependency whose outage manifests as the
-// "getaddrinfo ENOTFOUND / can't init DB" failures. Returns 200 only when a
-// trivial query succeeds; 503 otherwise, so a load balancer can pull a broken
-// instance out of rotation instead of routing traffic to it.
+// Readiness/health check. Verifies the app can reach Postgres AND, for volume
+// storage, that the mount is present/writable with a valid initialization marker
+// — the dependencies whose outage would otherwise surface only on the first
+// upload. Returns 200 only when both are healthy; 503 otherwise so a load
+// balancer pulls a broken instance out of rotation. Output stays generic (no
+// internal paths/credentials).
 app.get('/health', async (_req, res) => {
   try {
     await getDb().query('SELECT 1');
-    res.json({ status: 'ok' });
   } catch {
-    res.status(503).json({ status: 'unhealthy', error: 'database unreachable' });
+    return res.status(503).json({ status: 'unhealthy', error: 'database unreachable' });
   }
+  if (config.storageBackend === 'volume') {
+    try {
+      await storage.backend.assertInitialized();
+    } catch {
+      return res.status(503).json({ status: 'unhealthy', error: 'storage unavailable' });
+    }
+  }
+  res.json({ status: 'ok' });
 });
 
 process.on('unhandledRejection', (reason) => {
@@ -143,6 +165,13 @@ if (require.main === module) {
   initDb().then(async (pool) => {
     await seedDevUser();
 
+    // Validate storage before accepting traffic. For volume mode this asserts the
+    // mount is present/writable and carries a valid initialization marker (fail
+    // fast rather than 500 on the first upload); for local it ensures the dir is
+    // usable; for supabase it is a no-op (bucket validated lazily). A failure here
+    // rejects startup via the outer .catch, so a misconfigured volume never serves.
+    await storage.initStorage();
+
     // Swap the session middleware to use the already-warmed pool so
     // connect-pg-simple never races against a slow-waking Postgres.
     sessionMiddleware = buildSessionMiddleware(pool);
@@ -150,6 +179,11 @@ if (require.main === module) {
     const server = app.listen(config.port, '0.0.0.0', () => {
       console.log(`DraftKite running on http://0.0.0.0:${config.port}`);
     });
+
+    // Start the bounded storage-cleanup runner (every 60s, no overlapping
+    // passes, paused while STORAGE_MAINTENANCE=1). This makes the restart-safe
+    // queue actually drain without an external worker.
+    storageCleanup.startCleanupRunner();
 
     // Graceful shutdown. Railway (and most orchestrators) send SIGTERM on
     // redeploy/scale-down; without this the process is hard-killed mid-request.
@@ -164,6 +198,9 @@ if (require.main === module) {
       }, 10000);
       forced.unref();
       server.close(async () => {
+        // Stop the cleanup runner and wait out any in-flight pass so we never
+        // kill a drain mid-transaction (incomplete jobs stay queued for retry).
+        try { await storageCleanup.stopCleanupRunner(); } catch { /* best-effort */ }
         try { await closeDb(); } catch { /* pool already gone */ }
         process.exit(0);
       });

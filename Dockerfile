@@ -10,6 +10,10 @@ RUN npm ci --only=production
 
 COPY src/ ./src/
 COPY public/ ./public/
+# Ship the operator migration/recovery utility (scripts/migrate-storage-to-volume.js)
+# in the runtime image so it can be run over `railway ssh` during the storage
+# cutover. It is NOT invoked at build or boot — operators run it explicitly.
+COPY scripts/ ./scripts/
 
 EXPOSE 3000
 

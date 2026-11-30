@@ -47,47 +47,56 @@ const MAX_SCREENSHOT_BYTES = 8 * 1024 * 1024;
 // is on the base64 character length (what actually gets stored).
 const MAX_THUMB_BASE64 = 60 * 1024;
 
-// Decode + store a pin screenshot, returning the computed columns for
-// createComment, or null to persist no screenshot. NEVER throws: any bad data or
-// storage failure is logged and swallowed so comment creation always proceeds.
+// Decode + store a pin screenshot. Returns one of:
+//   { cols }              — screenshot stored (or inlined); cols are the DB columns
+//   { cols: null }        — no screenshot to store (absent/invalid/oversized data);
+//                           NOT a failure — the comment simply has no image
+//   { cols: null, failed: true } — a screenshot WAS provided and valid, but the
+//                           object store write failed. The comment still saves
+//                           (text preserved), and the route adds a response warning
+//                           so the UI can say the screenshot could not be saved.
+// Never throws: decode/validation problems degrade to {cols:null}; only a storage
+// write failure sets failed:true. (2026-11-27 volume-migration plan §4.)
 async function handleScreenshot(screenshot) {
+  // Decode + validate first. Any problem here is "no screenshot", not a failure.
+  let buffer, w, h, xPct, yPct, dataUrl;
   try {
-    if (!screenshot || typeof screenshot !== 'object') return null;
-    const { dataUrl, w, h, xPct, yPct } = screenshot;
-    // Only accept PNG data URLs; anything else is skipped (never a 500).
-    if (typeof dataUrl !== 'string' || !/^data:image\/png;base64,/.test(dataUrl)) return null;
+    if (!screenshot || typeof screenshot !== 'object') return { cols: null };
+    ({ dataUrl, w, h, xPct, yPct } = screenshot);
+    if (typeof dataUrl !== 'string' || !/^data:image\/png;base64,/.test(dataUrl)) return { cols: null };
     const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
-    const buffer = Buffer.from(base64, 'base64');
-    if (!buffer.length || buffer.length > MAX_SCREENSHOT_BYTES) return null;
+    buffer = Buffer.from(base64, 'base64');
+    if (!buffer.length || buffer.length > MAX_SCREENSHOT_BYTES) return { cols: null };
 
-    // When the image is small enough to inline as the thumb, the thumb IS the
-    // whole image — storing the object too would be dead weight the admin UI
-    // never fetches (it prefers the thumb). So: small → inline thumb only, no
-    // object; large → object in storage + null thumb (admin fetches on demand).
-    const fitsInline = base64.length <= MAX_THUMB_BASE64;
-    let key = null;
-    if (!fitsInline) {
-      key = `${storage.SCREENSHOT_PREFIX}${nanoid()}.png`;
-      await storage.putImage(key, buffer);
-    }
-    const thumb = fitsInline ? dataUrl : null;
-
-    // The SDK clamps, but never trust the client: bound the pin fraction to
-    // [0,1] and keep only sane positive dimensions so the owner's lightbox can't
-    // be fed an out-of-range pin or absurd dimensions.
     const frac = (v) => (typeof v === 'number' && isFinite(v)) ? Math.min(1, Math.max(0, v)) : null;
     const dim = (v) => (Number.isInteger(v) && v > 0 && v <= 100000) ? v : null;
-    return {
-      screenshotKey: key,
-      screenshotThumb: thumb,
-      screenshotW: dim(w),
-      screenshotH: dim(h),
-      screenshotXPct: frac(xPct),
-      screenshotYPct: frac(yPct),
-    };
+
+    // Small enough to inline as the thumb → store it in the DB row, no object
+    // write (so an object-store outage can't lose a small capture).
+    const fitsInline = base64.length <= MAX_THUMB_BASE64;
+    if (fitsInline) {
+      return { cols: {
+        screenshotKey: null, screenshotThumb: dataUrl,
+        screenshotW: dim(w), screenshotH: dim(h), screenshotXPct: frac(xPct), screenshotYPct: frac(yPct),
+      } };
+    }
+
+    // Large capture → object store. THIS is the only write that can "fail" in the
+    // warn-the-user sense.
+    const key = `${storage.SCREENSHOT_PREFIX}${nanoid()}.png`;
+    try {
+      await storage.putImage(key, buffer);
+    } catch (e) {
+      console.error('screenshot storage failed (comment saved without image):', e && e.code ? e.code : e);
+      return { cols: null, failed: true };
+    }
+    return { cols: {
+      screenshotKey: key, screenshotThumb: null,
+      screenshotW: dim(w), screenshotH: dim(h), screenshotXPct: frac(xPct), screenshotYPct: frac(yPct),
+    } };
   } catch (e) {
-    console.error('screenshot handling failed (comment proceeds without it):', e);
-    return null;
+    console.error('screenshot handling error (comment proceeds without it):', e);
+    return { cols: null };
   }
 }
 
@@ -198,10 +207,15 @@ router.post('/comments', async (req, res) => {
         if (!['general', 'element', 'range'].includes(type)) return res.status(400).json({ error: 'Invalid type.' });
         ({ versionId } = await annotations.resolveViewedVersion(prototypeId, req.body.version));
       }
-      const shot = parentId ? null : await handleScreenshot(screenshot);
+      const shot = parentId ? { cols: null } : await handleScreenshot(screenshot);
       const { id } = await annotations.createComment(prototypeId, versionId,
-        { email: commentEmail, type, comment, element, breadcrumb, pageUrl, tag, xPct, yPct, parentId, anchor, authorUserId, authorKind, authorInvitationId, ...(shot || {}) });
-      return res.status(201).json({ ok: true, id });
+        { email: commentEmail, type, comment, element, breadcrumb, pageUrl, tag, xPct, yPct, parentId, anchor, authorUserId, authorKind, authorInvitationId, ...(shot.cols || {}) });
+      // Text is always saved. If a provided screenshot could not be stored, add an
+      // additive warning so the UI can say so — a successful text save must never
+      // imply the image was retained.
+      const body = { ok: true, id };
+      if (shot.failed) body.warning = 'screenshot_not_saved';
+      return res.status(201).json(body);
     } catch (e) {
       if (e.code === 'ANCHOR_REQUIRED') return res.status(400).json({ error: 'Range comment requires an anchor quote.' });
       throw e;

@@ -5,6 +5,7 @@
 const express = require('express');
 const { getDb } = require('../db');
 const apiTokenAuth = require('../middleware/apiTokenAuth');
+const storageErrors = require('../middleware/storageErrors');
 const config = require('../config');
 const multer = require('multer');
 const { nanoid } = require('nanoid');
@@ -14,6 +15,9 @@ const filetype = require('../services/filetype');
 
 const upload = multer({
   storage: multer.memoryStorage(),
+  // Cap new uploads at the configured limit (default 20 MiB); see admin.js. Maps
+  // to 413 in the version handler's error path.
+  limits: { fileSize: config.maxPrototypeBytes },
   fileFilter: (_req, file, cb) => cb(null, filetype.isAccepted(file.originalname)),
 });
 
@@ -191,6 +195,10 @@ router.post('/prototypes/:id/versions', upload.single('file'), async (req, res) 
       throw e;
     }
   } catch (err) {
+    // Storage capacity/availability failures map to 507/503 (no version row was
+    // created — putPrototype runs before createDraft). Multer size limits are
+    // handled by the router-level error middleware below.
+    if (storageErrors.respond(err, req, res)) return;
     console.error('POST /api/v1/prototypes/:id/versions error:', err);
     res.status(500).json({ error: 'Internal server error.' });
   }
@@ -231,5 +239,10 @@ router.post('/prototypes/:id/comments/:commentId/resolve', async (req, res) => {
     res.status(500).json({ error: 'Internal server error.' });
   }
 });
+
+// Router-level error middleware: turns Multer's LIMIT_FILE_SIZE (surfaced as a
+// next(err) from upload.single) into a 413, and any storage capacity/availability
+// error that reached here into 507/503. Unrecognized errors fall through.
+router.use(storageErrors.middleware);
 
 module.exports = router;

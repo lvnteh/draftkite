@@ -8,7 +8,7 @@
     "test": "jest --runInBand",
     "test:parallel": "jest",
     "test:serial": "jest --runInBand",
-    "lint": "eslint src tests mcp",
+    "lint": "eslint src tests mcp scripts",
     "check": "npm run lint && npm test"
   },
   "keywords": [],

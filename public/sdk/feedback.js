@@ -1953,7 +1953,16 @@
           };
         }
         if (shot) payload.screenshot = shot;
-        await postComment(payload);
+        const result = await postComment(payload);
+        closeDraft();
+        await loadPins();
+        // Text always saved; warn honestly when the screenshot could not be.
+        if (result && result.warning === 'screenshot_not_saved') {
+          showToast('Comment saved, but the screenshot could not be saved.', true);
+        } else {
+          showToast('Comment added.');
+        }
+        return;
       } else {
         btn.disabled = false;
         btn.textContent = 'Post comment';

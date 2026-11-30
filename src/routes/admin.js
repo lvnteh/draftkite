@@ -19,11 +19,17 @@ const storageCleanup = require('../services/storageCleanup');
 const reviewerInvitations = require('../services/reviewerInvitations');
 const reviewerSessions = require('../services/reviewerSessions');
 const { orgCreateLimiter } = require('../middleware/rateLimit');
+const storageErrors = require('../middleware/storageErrors');
 
 const router = express.Router();
 
 const upload = multer({
   storage: multer.memoryStorage(),
+  // Cap new prototype/version uploads at the configured limit (default 20 MiB).
+  // Existing files remain readable regardless of this limit; it only gates new
+  // writes. Multer aborts with a LIMIT_FILE_SIZE error, mapped to 413 by the
+  // handlers below. (2026-11-27 volume-migration plan §4.)
+  limits: { fileSize: config.maxPrototypeBytes },
   fileFilter: (_req, file, cb) => cb(null, filetype.isAccepted(file.originalname)),
 });
 
@@ -1110,8 +1116,9 @@ async function deleteOrgHandler(req, res) {
       req.session.activeOrgId = remaining.length ? remaining[0].id : null;
     }
     // Best-effort immediate drain of the enqueued cleanup (also drained by the
-    // restart-safe runner). Never blocks the response on storage.
-    storageCleanup.drainOnce().catch(() => {});
+    // periodic runner). Goes through drainGuarded so it respects the no-overlap
+    // latch and the maintenance pause. Never blocks the response on storage.
+    storageCleanup.drainGuarded().catch(() => {});
     res.json({ ok: true, ...result, redirect });
   } catch (e) {
     if (e instanceof orgs.NotAuthorizedError) return res.status(403).json({ error: e.message });
@@ -1229,5 +1236,11 @@ router.delete('/prototypes/:id/comments/:commentId', orgs.requireAdmin, deleteCo
 router.post('/prototypes/:id/access-log', orgs.requireOrg, accessLogHandler);
 router.post('/tokens', orgs.requireAdmin, createTokenHandler);
 router.delete('/tokens/:tokenId', orgs.requireAdmin, revokeTokenHandler);
+
+// Router-level error middleware: Multer LIMIT_FILE_SIZE -> 413, and storage
+// capacity/availability errors thrown by async upload handlers -> 507/503
+// (Express 5 forwards async rejections here). Unrecognized errors fall through
+// to the default handler. Placed last so it sees errors from every route above.
+router.use(storageErrors.middleware);
 
 module.exports = router;
