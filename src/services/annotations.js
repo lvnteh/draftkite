@@ -4,8 +4,12 @@
 // so a reviewer can neither read nor stamp a draft's annotation set.
 const { nanoid } = require('nanoid');
 const { getDb } = require('../db');
+const { extractPageContext, serializePageContext } = require('./pageContext');
 
-const VALID_TAGS = ['bug', 'copy', 'question', 'idea', 'other'];
+// Shared tag vocabulary. Must stay in sync with the SDK's TAGS (public/sdk/feedback.js)
+// and the API/MCP tag schema. `explanation` is a first-class tag: the composer offers
+// it, so persistence must accept it rather than silently dropping it to null.
+const VALID_TAGS = ['bug', 'copy', 'question', 'idea', 'explanation', 'other'];
 
 // requestedVersion is an integer version NUMBER (query ?version / body.version),
 // honored only when it names a PUBLISHED version of this prototype; otherwise we
@@ -105,14 +109,32 @@ async function createComment(prototypeId, versionId, fields) {
   // sizing live there, keeping storage concerns out of this persistence helper).
   // All six are null for a no-capture / legacy comment. We only persist what the
   // caller already resolved — this helper never touches object storage.
+
+  // Original-version snapshot (plan §6): stamp at creation from the validated
+  // versionId. Join to get the version number so the snapshot survives row deletion.
+  let originalVersionId = null;
+  let originalVersionNumber = null;
+  if (versionId) {
+    const { rows: vr } = await getDb().query(
+      'SELECT version FROM prototype_versions WHERE id = $1', [versionId]);
+    if (vr[0]) {
+      originalVersionId = versionId;
+      originalVersionNumber = vr[0].version;
+    }
+  }
+
+  // Normalized page context (plan §8): derived from page_url at write time.
+  const pageCtx = serializePageContext(extractPageContext(fields.pageUrl || null));
+
   await getDb().query(
     `INSERT INTO comments
        (id, prototype_id, email, type, element_selector, element_label, element_tag,
         breadcrumb, comment, page_url, created_at, tag, x_pct, y_pct, version_id,
         anchor_quote, anchor_prefix, anchor_suffix, anchor_start, anchor_end,
         screenshot_key, screenshot_thumb, screenshot_w, screenshot_h, screenshot_x_pct, screenshot_y_pct,
-        author_user_id, author_kind, author_invitation_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29)`,
+        author_user_id, author_kind, author_invitation_id,
+        original_version_id, original_version_number, page_context)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32)`,
     [
       id, prototypeId, email, fields.type,
       fields.element?.selector || null,
@@ -134,6 +156,8 @@ async function createComment(prototypeId, versionId, fields) {
       typeof fields.screenshotXPct === 'number' ? fields.screenshotXPct : null,
       typeof fields.screenshotYPct === 'number' ? fields.screenshotYPct : null,
       authorUserId, authorKind, authorInvitationId,
+      originalVersionId, originalVersionNumber,
+      pageCtx ? JSON.stringify(pageCtx) : null,
     ]);
   return { id };
 }

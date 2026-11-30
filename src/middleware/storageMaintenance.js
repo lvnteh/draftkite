@@ -27,7 +27,7 @@ function maintenanceActive() {
 // The prefixes whose mutations are frozen. Exact prefix match: a path is covered
 // when it equals the prefix or continues with a '/' (so "/api" and "/api/v1/x"
 // match, but a hypothetical "/apikeys" would not — no sibling leaks through).
-const FROZEN_PREFIXES = ['/admin', '/api', '/p', '/review'];
+const FROZEN_PREFIXES = ['/admin', '/api', '/p', '/review', '/prototypes'];
 
 function pathIsFrozen(p) {
   for (const prefix of FROZEN_PREFIXES) {

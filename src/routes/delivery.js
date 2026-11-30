@@ -12,6 +12,7 @@ const markdown = require('../services/markdown');
 const orgs = require('../services/orgs');
 const reviewerCsrf = require('../middleware/reviewerCsrf');
 const accountContext = require('../middleware/accountContext');
+const reviewAccess = require('../services/reviewAccess');
 
 const router = express.Router();
 
@@ -96,9 +97,15 @@ router.post('/:shareToken/enter', reviewerCsrf.reviewerCsrfFormNav, async (req, 
 });
 
 // Resolve which prototype + version to serve for an authenticated view request.
-// Returns { proto, documentHtml, contentType, servedVersion } or sends an error
-// response and returns null. Shared by the /view and /raw handlers so both agree
-// on exactly which bytes are served.
+// Returns { proto, documentHtml, contentType, servedVersion, actor } or sends an
+// error response and returns null. Shared by the /view and /raw handlers so both
+// agree on exactly which bytes are served.
+//
+// Authorization uses reviewAccess.resolveActor (plan §4): account members are
+// validated by org membership against the REQUESTED prototype, not a session-stored
+// prototypeId — so two member tabs can serve different prototypes independently.
+// Legacy member-view sessions (member opened via admin "Open as member") continue
+// to work through the existing prototypeId/customerEmail session fields.
 async function resolveServed(req, res) {
   const { rows } = await getDb().query(
     'SELECT * FROM prototypes WHERE share_token = $1',
@@ -106,17 +113,23 @@ async function resolveServed(req, res) {
   );
   const proto = rows[0];
   if (!proto) { res.status(404).send('Prototype not found.'); return null; }
-  if (req.session.prototypeId !== proto.id) { res.status(403).send('Access denied.'); return null; }
-  // A member-opened view must still have a valid account behind it (plan §5); a
-  // revoked/expired/suspended account loses the derived review credential here.
-  if (!await memberViewStillValid(req)) { res.status(403).send('Access denied.'); return null; }
-  // Re-check effective access on EVERY protected read (Task 6): a reviewer whose
-  // membership-derived grant was revoked (removed from the org, or the allowlist
-  // entry deleted with no remaining membership) loses access on their next
-  // request even though their session still names this prototype. An independent
-  // explicit allowlist entry keeps a removed member in.
-  const { allowed } = await orgs.effectiveReviewerAccess(proto.id, req.session.customerEmail);
-  if (!allowed) { res.status(403).send('Access denied.'); return null; }
+
+  // Try the shared actor resolver first (covers account members + personal-
+  // invitation reviewers + legacy reviewers). This path does NOT use the session's
+  // prototypeId so two account-member tabs remain independent (plan §2).
+  let actor = await reviewAccess.resolveActor(req, proto.id);
+
+  if (!actor) {
+    // Fall back to member-view session (admin "Open as member" seeds
+    // req.session.prototypeId / customerEmail). Validate the account is still alive.
+    if (req.session && req.session.prototypeId === proto.id && req.session.customerEmail) {
+      if (!await memberViewStillValid(req)) { res.status(403).send('Access denied.'); return null; }
+      const { allowed } = await orgs.effectiveReviewerAccess(proto.id, req.session.customerEmail);
+      if (allowed) actor = { kind: 'member_view', email: req.session.customerEmail };
+    }
+  }
+
+  if (!actor) { res.status(403).send('Access denied.'); return null; }
 
   // Resolve which version to serve. An explicit ?version=N is honored only when
   // it names a PUBLISHED version of this prototype; a draft/unknown/non-integer
@@ -144,7 +157,7 @@ async function resolveServed(req, res) {
   } else {
     documentHtml = raw;
   }
-  return { proto, documentHtml, contentType, servedVersion };
+  return { proto, documentHtml, contentType, servedVersion, actor };
 }
 
 // Lock scripts to same-origin for the markdown view ONLY. We fully control that
@@ -189,7 +202,9 @@ function setHtmlSandboxCsp(res) {
 router.get('/:shareToken/view', customerAuth, async (req, res) => {
   const resolved = await resolveServed(req, res);
   if (!resolved) return;
-  const { proto, documentHtml, contentType, servedVersion } = resolved;
+  const { proto, documentHtml, contentType, servedVersion, actor } = resolved;
+  // Use the server-derived actor email for display/logging; never the session field.
+  const displayEmail = actor.email || req.session.customerEmail || '';
 
   const publishedVersions = await versions.listPublishedVersions(proto.id);
   const versionCtx = {
@@ -207,21 +222,26 @@ router.get('/:shareToken/view', customerAuth, async (req, res) => {
     // Markdown is served in-document: the SDK anchors range comments into the
     // rendered body, so there is no iframe and the shell CSP applies.
     setMarkdownCsp(res);
-    output = injectSdk(documentHtml, proto.id, req.session.customerEmail, contentType, versionCtx);
+    output = injectSdk(documentHtml, proto.id, displayEmail, contentType, versionCtx);
   } else {
     // HTML prototypes are served inside a shell iframe so the DraftKite sidebar is
     // a hard viewport boundary the prototype can never overlap. The shell hosts
     // the full SDK; the prototype itself (served at /raw) carries only the bridge.
-    const qs = req.query.version != null ? `?version=${encodeURIComponent(req.query.version)}` : '';
+    // Always stamp the resolved version into rawSrc (plan §6/§2): once the shell
+    // is rendered, publishing a new version must not change the bytes under the
+    // existing iframe — the raw URL is pinned to the version that was current when
+    // the shell was served.
+    const rawVersion = servedVersion != null ? servedVersion : req.query.version;
+    const qs = rawVersion != null ? `?version=${encodeURIComponent(rawVersion)}` : '';
     const rawSrc = `/p/${req.params.shareToken}/raw${qs}`;
     output = readView('proto-shell.html')
       .split('{{rawSrc}}').join(rawSrc)
-      .split('{{sdkTag}}').join(shellSdkTag(proto.id, req.session.customerEmail, versionCtx));
+      .split('{{sdkTag}}').join(shellSdkTag(proto.id, displayEmail, versionCtx));
   }
 
   await getDb().query(
     'INSERT INTO access_log (prototype_id, email, opened_at, user_agent) VALUES ($1,$2,$3,$4)',
-    [proto.id, req.session.customerEmail, new Date().toISOString(), req.headers['user-agent'] || '']
+    [proto.id, displayEmail, new Date().toISOString(), req.headers['user-agent'] || '']
   );
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');

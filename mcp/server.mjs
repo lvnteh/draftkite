@@ -1,15 +1,13 @@
 // mcp/server.mjs
-// Local stdio MCP server for the DraftKite local-AI integration. Thin ESM
-// wrapper: it wires seven tools to the (CommonJS, unit-tested) handlers. All
-// rules live in the deployed /api/v1 REST layer — this process only translates
-// tool calls into HTTP requests. Run locally and registered with Claude Code.
+// Local stdio MCP server for the Draftkite local-AI integration (v2 protocol).
+// Thin ESM wrapper: wires tools to the (CommonJS, unit-tested) handlers.
+// All rules live in the deployed /api/v2 REST layer — this process only
+// translates tool calls into HTTP requests.
 //
-//   DRAFTKITE_TOKEN     required — the API token from the admin "API Tokens" panel
+//   DRAFTKITE_TOKEN     required — API token from the admin "API Tokens" panel
 //   DRAFTKITE_MANIFEST  optional — path to .draftkite.json (default ./.draftkite.json)
 //
-// Backward-compat shims (legacy ProtoShare names) are accepted during the
-// rename transition: the old PROTOSHARE_* env vars, the .protoshare.json
-// manifest, and protoshare_* tool aliases still work. Remove once migrated.
+// Legacy compat: PROTOSHARE_* env vars, .protoshare.json, and protoshare_* aliases.
 import fs from 'node:fs';
 import path from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -19,12 +17,11 @@ import { z } from 'zod';
 import manifestLib from './lib/manifest.cjs';
 import clientLib from './lib/client.cjs';
 import handlers from './lib/handlers.cjs';
+import safepath from './lib/safepath.cjs';
 
-const { DraftkiteClient } = clientLib;
+const { DraftkiteClient, DraftkiteError } = clientLib;
+const { safeWorkspacePath } = safepath;
 
-// Manifest path: prefer the new env var / filename; fall back to the legacy
-// PROTOSHARE_MANIFEST, then to .draftkite.json, then to a pre-existing
-// .protoshare.json if that is the only one present.
 function resolveManifestPath() {
   const envPath = process.env.DRAFTKITE_MANIFEST || process.env.PROTOSHARE_MANIFEST;
   if (envPath) return path.resolve(envPath);
@@ -33,6 +30,7 @@ function resolveManifestPath() {
   if (!fs.existsSync(preferred) && fs.existsSync(legacy)) return legacy;
   return preferred;
 }
+
 const manifestPath = resolveManifestPath();
 const token = process.env.DRAFTKITE_TOKEN || process.env.PROTOSHARE_TOKEN;
 
@@ -50,71 +48,172 @@ try {
 }
 
 const client = new DraftkiteClient({ baseUrl: manifest.remote, token });
+
+// The workspace root is the directory containing the manifest. Local file keys
+// from the manifest (and any new mapping) are resolved against it; a key that
+// escapes the workspace — via traversal, an absolute path, or a symlink that
+// points outside — is rejected (see lib/safepath.cjs). This bounds every file
+// read/write the MCP tools perform to the prototype repo.
+const WORKSPACE_ROOT = path.dirname(manifestPath);
+
 const ctx = {
   client,
   manifest,
   manifestPath,
-  readFile: (p) => fs.readFileSync(p, 'utf8'),
-  writeFile: (p, data) => fs.writeFileSync(p, data),
-  // Single manifest-persistence path. recordPull/recordPush mutate the in-memory
-  // manifest; handlers call this to write it once.
+  readFile: (p) => fs.readFileSync(safeWorkspacePath(WORKSPACE_ROOT, p), 'utf8'),
+  writeFile: (p, data) => fs.writeFileSync(safeWorkspacePath(WORKSPACE_ROOT, p), data),
   saveManifest: (m) => manifestLib.save(m, manifestPath),
 };
 
-// Wrap a handler so a thrown error becomes an MCP error result rather than
-// crashing the server; the message is surfaced to the calling agent.
+// Wrap a handler: returns structuredContent when available; errors become
+// isError:true with a typed code/message rather than a text success string.
 function tool(fn) {
   return async (args) => {
     try {
-      return { content: [{ type: 'text', text: await fn(ctx, args) }] };
+      const result = await fn(ctx, args);
+      // result is { text, structured } from v2 handlers.
+      const content = [{ type: 'text', text: result.text || '' }];
+      return result.structured
+        ? { content, structuredContent: result.structured }
+        : { content };
     } catch (err) {
-      return { content: [{ type: 'text', text: `Error: ${err.message}` }], isError: true };
+      const isApi = err instanceof DraftkiteError;
+      const code = (isApi && err.code) ? err.code : 'SERVER_ERROR';
+      const msg = err.message || 'Unknown error';
+      return {
+        content: [{ type: 'text', text: `Error [${code}]: ${msg}` }],
+        structuredContent: { error: code, message: msg, status: isApi ? err.status : null },
+        isError: true,
+      };
     }
   };
 }
 
-const server = new McpServer({ name: 'draftkite', version: '1.0.0' });
+const server = new McpServer({ name: 'draftkite', version: '2.0.0' });
 
-// Register each tool under its new draftkite_* name AND its legacy protoshare_*
-// alias, so agent configs that still call the old names keep working during the
-// rename transition. Drop the aliases once all callers are migrated.
-function registerTool(verb, description, schema, fn) {
-  server.tool(`draftkite_${verb}`, description, schema, tool(fn));
-  server.tool(`protoshare_${verb}`, `(Deprecated alias of draftkite_${verb}.) ${description}`, schema, tool(fn));
+// Register under draftkite_* AND legacy protoshare_* alias.
+function registerTool(verb, description, schema, fn, opts = {}) {
+  const annotations = opts.annotations || {};
+  server.tool(`draftkite_${verb}`, description, schema, tool(fn), { annotations });
+  server.tool(`protoshare_${verb}`, `(Deprecated alias of draftkite_${verb}.) ${description}`, schema, tool(fn), { annotations });
 }
 
+// connect — validate remote/org/token; no server mutation.
+registerTool('connect',
+  'Validate remote/org/token capabilities and show org context. No server mutation.',
+  {},
+  async (ctx) => {
+    const data = await ctx.client.context();
+    return {
+      text: `Connected to ${ctx.client.baseUrl} as ${data.userEmail || data.userId} (org: ${data.org ? data.org.name : '?'}). Scopes: ${(data.scopes || []).join(', ')}.`,
+      structured: data,
+    };
+  },
+  { annotations: { readOnly: true } }
+);
+
+// list — list org prototypes.
 registerTool('list', 'List the prototypes this token can access, with their published/draft versions.',
-  {}, handlers.list);
+  {}, handlers.list, { annotations: { readOnly: true } });
 
-registerTool('pull', 'Fetch all feedback (comments, replies, explanations) for a prototype. Accepts a local file name from the manifest or a prototype id.',
-  { file_or_id: z.string().describe('Local HTML file (from .draftkite.json) or prototype id') },
-  handlers.pull);
+// pull — filtered feedback (default: open threads).
+registerTool('pull',
+  'Fetch open (or filtered) feedback threads for a prototype. Updates observed metadata only — never advances the source basis.',
+  { file_or_id: z.string().describe('Local file from .draftkite.json or prototype id'),
+    state: z.enum(['open', 'addressed', 'all']).optional().describe('Thread state filter (default: open)') },
+  handlers.pull, { annotations: { readOnly: true } });
 
-registerTool('source', 'Download the published (or a specific) version HTML. If the argument is a known local file, it is written to that file — but an existing local file with differing content is NOT overwritten unless overwrite:true is passed.',
-  { file_or_id: z.string().describe('Local HTML file or prototype id'),
-    version: z.number().int().optional().describe('Specific version number (defaults to published)'),
-    overwrite: z.boolean().optional().describe('Overwrite the local file even if it has local changes that differ from the fetched version') },
+// thread — full selected thread with replies and original context.
+registerTool('thread',
+  'Retrieve full detail for one thread: replies, anchor, original context and links.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    thread_id: z.string().describe('Thread (root comment) id from draftkite_pull') },
+  handlers.thread, { annotations: { readOnly: true } });
+
+// source — inspect or download exact source bytes.
+registerTool('source',
+  'Inspect or download an exact source version. Use mode:write to overwrite the mapped local file and record it as the source basis.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    version: z.number().int().optional().describe('Version number (default: current published)'),
+    mode: z.enum(['inspect', 'write']).optional().describe('inspect (default) = metadata only; write = overwrite local file and record basis'),
+    overwrite: z.boolean().optional().describe('Allow overwriting local file even if it differs from the recorded basis') },
   handlers.source);
 
-registerTool('push', 'Upload the local HTML file as a new DRAFT version (does not affect the live share link). Sends the manifest baseVersion for conflict detection.',
-  { file: z.string().describe('Local HTML file to upload (must be a key in .draftkite.json)'),
-    note: z.string().optional().describe('Optional note describing the change') },
+// set_base — explicitly declare a source basis after integrating remote changes.
+registerTool('set_base',
+  'Declare a verified remote version and hash as the source basis after integrating changes. Requires remote_version and remote_sha256. This is a statement of ancestry, not proof of merge.',
+  { file: z.string().describe('Local file key from .draftkite.json'),
+    remote_version: z.number().int().describe('Remote version number this local file is based on'),
+    remote_sha256: z.string().describe('SHA-256 hex digest of the remote source bytes'),
+    local_sha256: z.string().optional().describe('Expected sha256 of current local file (optional verification)') },
+  handlers.setBase);
+
+// push — upload mapped file as a new draft with source basis.
+registerTool('push',
+  'Upload the mapped local file as a new DRAFT version with explicit source basis preconditions. Never publishes automatically.',
+  { file: z.string().describe('Local file key from .draftkite.json'),
+    note: z.string().optional().describe('Version note describing the change'),
+    addresses_thread_ids: z.array(z.string()).optional().describe('Root thread IDs this draft proposes to address (does not close them)') },
   handlers.push);
 
-registerTool('publish', 'Promote a version to live. The share link starts serving it. Defaults to the highest-numbered version (errors if it is already published).',
-  { file_or_id: z.string().describe('Local HTML file or prototype id'),
-    version: z.number().int().optional().describe('Version to publish (defaults to the highest version number; errors if that version is already published)') },
+// status — show observed server pointers vs local basis without changing anything.
+registerTool('status',
+  'Show observed remote pointers and local source basis/hash differences. Never changes the basis.',
+  { file_or_id: z.string().describe('Local file or prototype id') },
+  handlers.status, { annotations: { readOnly: true } });
+
+// preview — return authenticated admin preview link for a version.
+registerTool('preview',
+  'Return an authenticated admin preview link for an exact version (requires org admin browser session).',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    version: z.number().int().optional().describe('Version to preview (default: current draft or published)') },
+  handlers.preview, { annotations: { readOnly: true } });
+
+// publish — explicit selected-version publication/rollback.
+registerTool('publish',
+  'Publish an explicitly selected version (or roll back to a previously published one). Requires version. Never invoked by push automatically.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    version: z.number().int().describe('Version to publish (required)'),
+    publication_revision: z.number().int().optional().describe('Expected publication revision for conflict guard (from draftkite_status)') },
   handlers.publish);
 
-registerTool('status', 'Show the local (manifest) vs remote version summary for a prototype.',
-  { file_or_id: z.string().describe('Local HTML file or prototype id') },
-  handlers.status);
+// reply — add an attributed reply to a thread.
+registerTool('reply',
+  'Add an explicit attributed reply to a thread as the token owner.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    thread_id: z.string().describe('Thread (root comment) id'),
+    text: z.string().describe('Reply text') },
+  handlers.reply);
 
-registerTool('resolve', 'Mark a comment as addressed (resolved) in a given version. Run after pushing a fix so future pulls surface only open feedback.',
-  { file_or_id: z.string().describe('Local HTML file or prototype id'),
-    comment_id: z.string().describe('The comment id from draftkite_pull'),
-    version: z.number().int().optional().describe('The version that addressed it (defaults to none)') },
+// resolve — address a root thread in a specific published version.
+registerTool('resolve',
+  'Mark a root thread as addressed in a specific published version. Requires a valid published version on this prototype.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    thread_id: z.string().describe('Root thread id from draftkite_pull (not a reply id)'),
+    addressed_version: z.number().int().describe('Published version that addresses this thread'),
+    expected_revision: z.number().int().optional().describe('Expected thread revision for conflict guard') },
   handlers.resolve);
+
+// reopen — reopen an addressed thread.
+registerTool('reopen',
+  'Reopen an addressed thread, clearing its addressed marker.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    thread_id: z.string().describe('Root thread id'),
+    expected_revision: z.number().int().optional().describe('Expected thread revision for conflict guard') },
+  handlers.reopen);
+
+// reviewers — list invitation statuses.
+registerTool('reviewers',
+  'List reviewer invitation statuses for a prototype. Never reveals invitation links.',
+  { file_or_id: z.string().describe('Local file or prototype id') },
+  handlers.reviewers, { annotations: { readOnly: true } });
+
+// reviewer_link — explicit credential retrieval (sensitive).
+registerTool('reviewer_link',
+  'Retrieve one personal invitation link explicitly. SENSITIVE — the returned link is a credential. Do not include in summaries, logs, or other tool results.',
+  { file_or_id: z.string().describe('Local file or prototype id'),
+    invitation_id: z.string().describe('Invitation id from draftkite_reviewers') },
+  handlers.reviewerLink);
 
 try {
   const transport = new StdioServerTransport();

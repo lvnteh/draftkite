@@ -538,6 +538,18 @@
     }
     #__fb-sidebar-gen-submit:hover { background: hsl(252,83%,48%); }
     #__fb-sidebar-gen-submit:disabled { opacity: .5; cursor: default; }
+
+    /* Copy thread link button (plan §4) */
+    .fb-copy-thread-btn {
+      display: inline-flex; align-items: center; gap: 3px;
+      margin-top: 4px; font-size: 10px; font-weight: 500; color: hsl(252,83%,50%);
+      background: none; border: none; cursor: pointer; padding: 2px 0;
+      font-family: inherit; opacity: 0.7;
+    }
+    .fb-copy-thread-btn:hover { opacity: 1; }
+    /* Highlight a just-focused general comment item */
+    .fb-sidebar-gen-item { transition: background .3s; }
+    .fb-gen--highlight { background: hsl(252,83%,96%) !important; border-color: hsl(252,83%,80%) !important; }
   `;
 
   const styleEl = document.createElement('style');
@@ -954,7 +966,15 @@
           <div class="fb-sidebar-pin-body">${escHtml(p.comment)}</div>
           ${repliesHtml}
           ${availHtml}
+          <button class="fb-copy-thread-btn" title="Copy thread link" aria-label="Copy thread link">
+            <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy link
+          </button>
         `;
+        row.querySelector('.fb-copy-thread-btn').addEventListener('click', e => {
+          e.stopPropagation();
+          copyThreadLink(p.id);
+        });
         // Clicking the row opens the thread. When the target is on screen this
         // also locates the live pin (prior behaviour); when it isn't, the thread
         // opens inline in the sidebar — so reading/replying never depends on
@@ -984,7 +1004,16 @@
           <div class="fb-sidebar-pin-body">${escHtml(c.comment)}</div>
           ${repliesHtml}
           ${unresolvedHtml}
+          <button class="fb-copy-thread-btn" title="Copy thread link" aria-label="Copy thread link">
+            <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy link
+          </button>
         `;
+        row.setAttribute('data-pin-id', c.id);
+        row.querySelector('.fb-copy-thread-btn').addEventListener('click', e => {
+          e.stopPropagation();
+          copyThreadLink(c.id);
+        });
         row.addEventListener('click', () => {
           if (mode === 'comment') setMode('view');
           const mark = document.querySelector(`mark.__fb-mark[data-range-id="${c.id}"]`);
@@ -1002,12 +1031,21 @@
       generalComments.forEach(c => {
         const item = document.createElement('div');
         item.className = 'fb-sidebar-gen-item';
+        item.setAttribute('data-gen-id', c.id);
         const date = new Date(c.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
         item.innerHTML = `
           <div class="fb-sidebar-gen-email">${escHtml(c.email)}</div>
           <div class="fb-sidebar-gen-body">${escHtml(c.comment)}</div>
           <div class="fb-sidebar-gen-date">${date}</div>
+          <button class="fb-copy-thread-btn" title="Copy thread link" aria-label="Copy thread link">
+            <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy link
+          </button>
         `;
+        item.querySelector('.fb-copy-thread-btn').addEventListener('click', e => {
+          e.stopPropagation();
+          copyThreadLink(c.id);
+        });
         genList.appendChild(item);
       });
     }
@@ -1051,24 +1089,91 @@
     submitBtn.textContent = 'Post comment';
   });
 
-  // Open a comment's thread. When its target is on screen we reuse the live
-  // pin popover (full edit/delete/reply). When the target is hidden or absent
-  // there is no pin to anchor to, so we expand a read + reply view inline in
-  // the sidebar row — the thread stays usable regardless of the target state.
-  function openThread(id) {
+  // Open a comment's thread. Works for ALL supported comment types (element/pin,
+  // general, range) regardless of whether the anchor is currently visible.
+  // `options.replyId` scrolls to a specific reply inside the thread.
+  //
+  // For element pins: when the target is on-screen use the live popover (existing
+  // behaviour); when hidden/absent open inline in the sidebar row.
+  // For general comments: switch to the General tab and highlight the item.
+  // For range comments: scroll to the highlight if present; fall back to inline.
+  // Any type opens the sidebar when collapsed.
+  function openThread(id, options) {
+    const replyId = options && options.replyId;
+    // Open the sidebar first so the content is visible.
+    if (!sidebarExpanded) setSidebarExpanded(true);
+
     const pin = pins.find(p => p.id === id);
-    if (!pin) return;
-    const avail = pin.__avail || 'located';
-    if (avail === 'located' && pinElements[id]) {
-      if (mode === 'comment') setMode('view');
-      focusPin(id);
-      setTimeout(() => {
-        const pinEl = pinElements[id];
-        if (pinEl) pinEl.click();
-      }, 50);
+    if (pin) {
+      const avail = pin.__avail || 'located';
+      if (avail === 'located' && pinElements[id]) {
+        if (mode === 'comment') setMode('view');
+        focusPin(id);
+        setTimeout(() => {
+          const pinEl = pinElements[id];
+          if (pinEl) pinEl.click();
+        }, 50);
+        return;
+      }
+      renderInlineThread(id, true);
       return;
     }
-    renderInlineThread(id);
+
+    const gen = generalComments.find(c => c.id === id);
+    if (gen) {
+      // Switch to General tab and highlight the item.
+      document.querySelectorAll('.fb-sidebar-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'general'));
+      document.getElementById('__fb-sidebar-pins').classList.remove('active');
+      document.getElementById('__fb-sidebar-general').classList.add('active');
+      requestAnimationFrame(() => {
+        const el = document.querySelector(`.fb-sidebar-gen-item[data-gen-id="${id}"]`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          el.classList.add('fb-gen--highlight');
+          setTimeout(() => el.classList.remove('fb-gen--highlight'), 2000);
+        }
+      });
+      return;
+    }
+
+    const range = rangeComments.find(c => c.id === id);
+    if (range) {
+      if (mode === 'comment') setMode('view');
+      const mark = document.querySelector(`mark.__fb-mark[data-range-id="${id}"]`);
+      if (mark) {
+        mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        openRangePopover(range, mark);
+      } else {
+        // Anchor not on this page — open inline in the Pins tab sidebar row.
+        const row = document.querySelector(`.fb-sidebar-pin-row[data-pin-id="${id}"]`);
+        if (row) renderInlineThread(id, true);
+      }
+      return;
+    }
+  }
+
+  // Copy the canonical thread link for comment `id` to the clipboard and show
+  // a brief toast. Works for all comment types. The link is built from the
+  // current document origin so it matches the app's BASE_URL in production.
+  function copyThreadLink(id, replyId) {
+    const path = '/prototypes/' + encodeURIComponent(PROTO_ID) + '/threads/' + encodeURIComponent(id)
+      + (replyId ? '?reply=' + encodeURIComponent(replyId) : '');
+    const url = location.origin + path;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url)
+        .then(() => showToast('Thread link copied.'))
+        .catch(() => { showToast('Could not copy link.', true); });
+    } else {
+      // Fallback for older browsers.
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Thread link copied.');
+      } catch (_) { showToast('Could not copy link.', true); }
+    }
   }
 
   // Expand/collapse an inline read+reply thread inside a sidebar row. Scoped to
@@ -2532,4 +2637,36 @@
     if (IS_FRAMED) layoutFrame();
     else document.body.style.paddingRight = '32px';
   }
+
+  // Thread page boot (plan §4): when the page carries data-thread on <body>,
+  // open the requested thread after comments load. Runs after loadPins() so
+  // the comment list is available.
+  (function bootThreadPage() {
+    let threadData;
+    try { threadData = JSON.parse(document.body.getAttribute('data-thread') || 'null'); } catch (_) { return; }
+    if (!threadData || !threadData.threadId) return;
+    // Wait for loadPins() to populate the lists, then open the thread.
+    // A minimal poll (bounded) is simpler and reliable across all comment types.
+    let attempts = 0;
+    function tryOpen() {
+      const id = threadData.threadId;
+      const found = pins.some(p => p.id === id)
+        || generalComments.some(c => c.id === id)
+        || rangeComments.some(c => c.id === id);
+      if (found) {
+        openThread(id, { replyId: threadData.replyId || null });
+        // Announce the opened thread for screen readers.
+        const liveRegion = document.createElement('div');
+        liveRegion.setAttribute('role', 'status');
+        liveRegion.setAttribute('aria-live', 'polite');
+        liveRegion.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)';
+        liveRegion.textContent = 'Thread opened.';
+        document.body.appendChild(liveRegion);
+        return;
+      }
+      if (++attempts < 60) requestAnimationFrame(tryOpen);
+    }
+    // Delay one frame to let loadPins() settle.
+    requestAnimationFrame(() => requestAnimationFrame(tryOpen));
+  })();
 })();

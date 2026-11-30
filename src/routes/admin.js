@@ -94,12 +94,26 @@ async function landingFor(req) {
 }
 
 // A continuation is a validated LOCAL path we may return to after auth. Only our
-// own invite-accept and prototype paths are allowed (no open redirect).
+// own invite-accept, prototype, and canonical thread paths are allowed (no open redirect).
+// - No absolute URLs, protocol-relative, backslash, control char, or encoded bypasses.
+// - No invitation-secret paths as return destinations (they are credentials, not pages).
+// - Repeated parameters: normalized by the URL parser; non-URL paths are checked
+//   as opaque strings with specific regexes that do not allow repeated params.
 function validContinuation(cont) {
   if (typeof cont !== 'string' || !cont.startsWith('/')) return null;
   if (cont.startsWith('//')) return null; // protocol-relative -> offsite
+  // Reject any control characters or non-printable ASCII in the path.
+  if (/[\x00-\x1f\x7f]/.test(cont)) return null;
+  // Reject backslash (potential path confusion on Windows/IIS proxies).
+  if (cont.includes('\\')) return null;
+  // Reject encoded bypasses: %2f (slash), %5c (backslash), %00 (null).
+  if (/%2f|%5c|%00/i.test(cont)) return null;
+  // Org-invite acceptance
   if (/^\/admin\/invite\/[A-Za-z0-9_-]+$/.test(cont)) return cont;
+  // Share-link delivery (prototype viewer)
   if (/^\/p\/[A-Za-z0-9_-]+/.test(cont)) return cont;
+  // Canonical thread page (plan §3): /prototypes/:prototypeId/threads/:threadId[?reply=:replyId]
+  if (/^\/prototypes\/[A-Za-z0-9_-]+\/threads\/[A-Za-z0-9_-]+(\?reply=[A-Za-z0-9_-]+)?$/.test(cont)) return cont;
   return null;
 }
 
@@ -1086,11 +1100,14 @@ async function listCommentsHandler(req, res) {
     `SELECT * FROM comments WHERE ${whereSql} ORDER BY ${orderBy} ${order} LIMIT $${base.length + 1} OFFSET $${base.length + 2}`,
     [...base, parseInt(pageSize, 10), parseInt(offset, 10)]);
   const total = parseInt(totalResult.rows[0].n, 10);
+  const isAdmin = req.orgRole === 'admin';
   const rows = rowsResult.rows.map(r => {
-    const { screenshot_key, ...rest } = r;
+    const { screenshot_key, screenshot_thumb, ...rest } = r;
     return {
       ...rest,
-      hasScreenshot: screenshot_key != null || r.screenshot_thumb != null,
+      // Inline screenshot bytes are admin-only. Viewers see the flag only.
+      ...(isAdmin && screenshot_thumb != null ? { screenshot_thumb } : {}),
+      hasScreenshot: screenshot_key != null || screenshot_thumb != null,
       breadcrumb_display: (() => { try { return r.breadcrumb ? JSON.parse(r.breadcrumb).join(' → ') : ''; } catch { return ''; } })(),
     };
   });
@@ -1109,6 +1126,7 @@ async function listCommentsHandler(req, res) {
 }
 
 async function commentScreenshotHandler(req, res) {
+  if (req.orgRole !== 'admin') return res.status(403).send('Admin access required.');
   if (!await getOrgPrototype(req.params.id, req.orgId, 'id')) return res.status(404).send('Not found.');
   const { rows } = await getDb().query(
     'SELECT screenshot_key FROM comments WHERE id = $1 AND prototype_id = $2',
@@ -1484,7 +1502,7 @@ orgRouter.post('/prototypes/:id/reviewer-invitations/:invitationId/revoke', orgs
 orgRouter.post('/prototypes/:id/reviewer-invitations/:invitationId/reissue', orgs.requireAdminParam, reissueReviewerInvitationHandler);
 orgRouter.delete('/prototypes/:id', orgs.requireAdminParam, deletePrototypeHandler);
 orgRouter.post('/prototypes/:id/comments', orgs.requireOrgParam, listCommentsHandler);
-orgRouter.get('/prototypes/:id/comments/:commentId/screenshot', orgs.requireOrgParam, commentScreenshotHandler);
+orgRouter.get('/prototypes/:id/comments/:commentId/screenshot', orgs.requireAdminParam, commentScreenshotHandler);
 orgRouter.delete('/prototypes/:id/comments', orgs.requireAdminParam, clearCommentsHandler);
 orgRouter.delete('/prototypes/:id/comments/:commentId', orgs.requireAdminParam, deleteCommentHandler);
 orgRouter.post('/prototypes/:id/access-log', orgs.requireOrgParam, accessLogHandler);
@@ -1542,7 +1560,7 @@ router.get('/prototypes/:id/allowlist-count', orgs.requireOrg, allowlistCountHan
 router.get('/prototypes/:id/versions', orgs.requireOrg, listVersionsHandler);
 router.get('/prototypes/:id/explanations', orgs.requireOrg, explanationsHandler);
 router.get('/prototypes/:id/funnels', orgs.requireOrg, funnelsHandler);
-router.get('/prototypes/:id/comments/:commentId/screenshot', orgs.requireOrg, commentScreenshotHandler);
+router.get('/prototypes/:id/comments/:commentId/screenshot', orgs.requireAdmin, commentScreenshotHandler);
 router.get('/tokens', orgs.requireAdmin, listTokensHandler);
 
 // Legacy mutations (expectedOrgId-validated inside each handler).

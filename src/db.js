@@ -254,7 +254,7 @@ async function initDb() {
   await _pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS anchor_end    INTEGER`);
 
   // Screenshot context (consented screen-capture). All nullable — legacy comments
-  // and comments placed without capture have none. See plans/comment-screenshot-context.md.
+  // and comments placed without capture have none. See docs/superpowers/plans/implemented/comment-screenshot-context.md.
   //   screenshot_key   : object-storage key for the full-resolution image (null = no capture)
   //   screenshot_thumb : small inline thumbnail (data URL) for the owner/admin preview
   //   screenshot_w/h   : captured frame dimensions (px)
@@ -406,7 +406,7 @@ async function initDb() {
   // --- Personal reviewer invitations (2026-11-30 plan) ---
   // A personal invitation binds ONE reviewer email to ONE prototype. The link
   // secret authorizes entry as that reviewer; the email gate confirms intent.
-  // See docs/superpowers/plans/2026-11-30-personal-reviewer-invitations.md.
+  // See docs/superpowers/plans/implemented/2026-11-30-personal-reviewer-invitations.md.
   //
   // Columns:
   //   email              : normalized (trim+lowercase) reviewer address. Immutable
@@ -522,6 +522,78 @@ async function initDb() {
   // replacement, so own-comment edit rights persist across a new link). The
   // display email is a server-derived snapshot written into comments.email.
   await _pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS author_invitation_id TEXT REFERENCES reviewer_invitations(id) ON DELETE SET NULL`);
+
+  // --- Reliable thread links (2026-11-30 plan §6) --------------------------------
+  // Immutable original-version snapshot for root comments. Set at creation from the
+  // validated version and never changed: a root keeps its historical context even
+  // after version_id is nulled by a cascade delete.
+  //   original_version_id     : prototype_versions.id snapshot (NOT a live FK —
+  //                             intentionally no cascade, historical metadata).
+  //   original_version_number : version INTEGER snapshot (survives version-row deletion).
+  // Both are NULL for legacy rows and for replies (which derive context from root).
+  // Backfill: where version_id is currently non-null, copy it to original_version_id
+  // and join to get the version number. Idempotent — only fills still-null rows.
+  await _pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS original_version_id     TEXT`);
+  await _pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS original_version_number INTEGER`);
+  // Normalized page-context: prototype-internal path/query/hash, Draftkite nav
+  // params stripped. Derived from page_url at write time; NULL for legacy rows.
+  await _pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS page_context JSONB`);
+
+  // --- API/MCP parity (2026-11-30 plan M2/M4/M5) --------------------------------
+
+  // M4: source_sha256 on prototype_versions — exact SHA-256 hex digest of the
+  // uploaded bytes, set at creation, used for basis verification in v2 uploads.
+  await _pool.query(`ALTER TABLE prototype_versions ADD COLUMN IF NOT EXISTS source_sha256 TEXT`);
+
+  // M4: publication_revision on prototypes — incremented on every change to the
+  // live pointer (publish, rollback, admin go-live). Required for v2 publication.
+  await _pool.query(`ALTER TABLE prototypes ADD COLUMN IF NOT EXISTS publication_revision INTEGER NOT NULL DEFAULT 0`);
+
+  // M2: scopes on api_tokens — JSON array of granted scope strings. NULL means
+  // "legacy token": gets equivalent of prototype:read/write/publish + feedback:read/resolve.
+  await _pool.query(`ALTER TABLE api_tokens ADD COLUMN IF NOT EXISTS scopes JSONB`);
+
+  // M2: auth_version on api_tokens — bound to users.auth_version at issuance.
+  // A password-change/suspension bumps users.auth_version, invalidating old tokens.
+  await _pool.query(`ALTER TABLE api_tokens ADD COLUMN IF NOT EXISTS auth_version INTEGER`);
+
+  // M5: revision on comments (root thread revision counter). Incremented on
+  // root status/tag changes and reply additions/deletions.
+  await _pool.query(`ALTER TABLE comments ADD COLUMN IF NOT EXISTS revision INTEGER NOT NULL DEFAULT 0`);
+
+  // M5: prototype_version_threads — associates a draft version with zero or more
+  // root threads it proposes to address. Distinct from resolved_at.
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS prototype_version_threads (
+      id          TEXT PRIMARY KEY,
+      version_id  TEXT NOT NULL REFERENCES prototype_versions(id) ON DELETE CASCADE,
+      thread_id   TEXT NOT NULL REFERENCES comments(id)            ON DELETE CASCADE,
+      created_at  TEXT NOT NULL,
+      UNIQUE (version_id, thread_id)
+    )
+  `);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_pvt_version ON prototype_version_threads(version_id)`);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_pvt_thread  ON prototype_version_threads(thread_id)`);
+
+  // M11/M4: api_operations — bounded operation receipt store for idempotency.
+  // Keyed on (org_id, token_id, operation_id); retains safe result refs (never
+  // invitation secrets). Cleaned up after ~24h by the maintenance runner.
+  await _pool.query(`
+    CREATE TABLE IF NOT EXISTS api_operations (
+      id           TEXT PRIMARY KEY,
+      org_id       TEXT NOT NULL,
+      token_id     TEXT NOT NULL,
+      operation_id TEXT NOT NULL,
+      method       TEXT NOT NULL,
+      route        TEXT NOT NULL,
+      result_code  INTEGER,
+      result_ref   JSONB,
+      created_at   TEXT NOT NULL,
+      expires_at   TEXT NOT NULL,
+      UNIQUE (org_id, token_id, operation_id)
+    )
+  `);
+  await _pool.query(`CREATE INDEX IF NOT EXISTS idx_api_ops_org ON api_operations(org_id, expires_at)`);
 
   // --- Account/password/login security (2026-11-30 plan §5/§9) ----------------
   // Credential/security version: a monotonic counter bumped on password change
@@ -762,6 +834,30 @@ async function initDb() {
         ['explanations-version-scope-v1', new Date().toISOString()]);
     }
 
+    // Original-version snapshot backfill for root comments (2026-11-30 thread-links
+    // plan §6). Fill original_version_id + original_version_number on root rows that
+    // have a live version_id but no snapshot yet. Replies are excluded (parent_id IS
+    // NOT NULL). We deliberately do NOT bulk-assign unknown roots: a null version_id
+    // root stays legacy_unknown. Marker-guarded so this only runs once.
+    const { rows: ovMarker } = await lockClient.query(
+      'SELECT 1 FROM schema_migrations WHERE name = $1', ['original-version-snapshot-v1']);
+    if (!ovMarker.length) {
+      await lockClient.query(`
+        UPDATE comments c
+           SET original_version_id     = c.version_id,
+               original_version_number = pv.version
+          FROM prototype_versions pv
+         WHERE c.original_version_id IS NULL
+           AND c.parent_id IS NULL
+           AND c.version_id IS NOT NULL
+           AND pv.id = c.version_id
+      `);
+      await lockClient.query(
+        `INSERT INTO schema_migrations (name, applied_at) VALUES ($1, $2)
+         ON CONFLICT (name) DO NOTHING`,
+        ['original-version-snapshot-v1', new Date().toISOString()]);
+    }
+
     // --- Org multi-tenancy migration: EMS consolidation (org-ems-consolidation-v1) ---
     // Decision: all existing data is confirmed TEST data owned by one team, so we
     // fold it into a SINGLE org named 'EMS' and make EVERY existing user an admin
@@ -905,12 +1001,13 @@ async function seedDevUser() {
 async function cleanDb() {
   if (!_pool) return;
   await _pool.query(`
-    TRUNCATE TABLE comments, prototype_versions, prototypes, allowlist,
+    TRUNCATE TABLE comments, prototype_version_threads, prototype_versions, prototypes, allowlist,
                    access_log, nav_events, explanations, api_tokens,
                    docs_repos, org_invitations, storage_cleanup_queue,
                    reviewer_grants, reviewer_sessions,
                    reviewer_invitation_events, reviewer_invitations,
                    account_security_events, account_sessions,
+                   api_operations,
                    org_memberships, organizations, users
     RESTART IDENTITY CASCADE
   `);

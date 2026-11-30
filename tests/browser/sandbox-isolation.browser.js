@@ -62,7 +62,9 @@ function check(name, pass, detail) {
 
   const db = getDb();
   const orgId = nanoid(12), ownerId = nanoid(12), protoId = nanoid(12), token = nanoid(12);
+  const invitationId = nanoid(12), invitationSecret = nanoid(32);
   const now = new Date().toISOString();
+  const revEmail = 's4rev@sap.com';
   await db.query('INSERT INTO users (id,email,password_hash,created_at) VALUES ($1,$2,$3,$4)',
     [ownerId, `s4-${ownerId}@sap.com`, 'x', now]);
   await db.query('INSERT INTO organizations (id,name,created_at) VALUES ($1,$2,$3)', [orgId, 's4-org', now]);
@@ -71,7 +73,12 @@ function check(name, pass, detail) {
   await db.query(
     'INSERT INTO prototypes (id,name,filename,share_token,created_at,owner_id,org_id,content_type) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
     [protoId, 'Adversarial', filename, token, now, ownerId, orgId, 'html']);
-  await db.query('INSERT INTO allowlist (prototype_id,email) VALUES ($1,$2)', [protoId, 's4rev@sap.com']);
+  // Personal invitation replaces the legacy general allowlist gate.
+  const expires = new Date(Date.now() + 7 * 86400 * 1000).toISOString();
+  await db.query(
+    `INSERT INTO reviewer_invitations (id,prototype_id,email,secret,expires_at,created_at,status)
+     VALUES ($1,$2,$3,$4,$5,$6,'active')`,
+    [invitationId, protoId, revEmail, invitationSecret, expires, now]);
   await initDb(); // backfill v1
 
   const app = require(path.join(WORKTREE, 'src/server'));
@@ -85,9 +92,12 @@ function check(name, pass, detail) {
   const page = await ctx.newPage();
 
   try {
-    // --- reviewer entry: email-gate → session bound to this prototype ---
-    await page.goto(`${base}/p/${token}`, { waitUntil: 'domcontentloaded' });
-    await page.fill('input[name="email"]', 's4rev@sap.com');
+    // --- reviewer entry: personal invitation gate → grant → review shell ---
+    // The legacy general /p/:token email gate is retired for reviewers; they now
+    // enter via their personal invitation link (plan §7 "Entry handling").
+    const gateUrl = `${base}/review/${invitationId}/link/${invitationSecret}`;
+    await page.goto(gateUrl, { waitUntil: 'domcontentloaded' });
+    await page.fill('input[name="email"]', revEmail);
     await page.click('button[type="submit"], input[type="submit"]');
     await page.waitForLoadState('networkidle').catch(() => {});
     check('reviewer reaches shell /view', page.url().includes('/view'), page.url());

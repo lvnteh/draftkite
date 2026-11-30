@@ -95,7 +95,7 @@ router.get('/prototypes/:id/feedback', async (req, res) => {
         end: r.anchor_end ?? null,
       } : null,
       pageUrl: r.page_url, createdAt: r.created_at,
-      madeAgainstVersion: versionOf[r.version_id] || 1, // null version_id = legacy/backfilled comment → treat as v1
+      madeAgainstVersion: versionOf[r.version_id] ?? null, // null version_id = legacy/unknown (not v1)
       resolved: !!r.resolved_at,
       resolvedInVersion: r.resolved_in_version ?? null,
       replies: replyMap[r.id] || [],
@@ -110,7 +110,7 @@ router.get('/prototypes/:id/feedback', async (req, res) => {
       comments,
       explanations: expl.map(e => ({
         elementSelector: e.element_selector, pageUrl: e.page_url, body: e.body,
-        madeAgainstVersion: versionOf[e.version_id] || 1,
+        madeAgainstVersion: versionOf[e.version_id] ?? null,
       })),
     });
   } catch (err) {
@@ -124,9 +124,11 @@ router.get('/prototypes/:id/versions', async (req, res) => {
   try {
     if (!await getOwned(req.params.id, req.orgId, 'id')) return res.status(404).json({ error: 'Not found.' });
     const { rows } = await getDb().query(
-      `SELECT version, status, note, created_at FROM prototype_versions
-       WHERE prototype_id = $1 ORDER BY version DESC`, [req.params.id]);
-    res.json(rows.map(r => ({ version: r.version, status: r.status, note: r.note, createdAt: r.created_at })));
+      `SELECT pv.version, pv.status, pv.note, pv.created_at,
+              COALESCE(pv.id = p.published_version_id, false) AS is_current
+       FROM prototype_versions pv JOIN prototypes p ON p.id = pv.prototype_id
+       WHERE pv.prototype_id = $1 ORDER BY pv.version DESC`, [req.params.id]);
+    res.json(rows.map(r => ({ version: r.version, status: r.status, note: r.note, createdAt: r.created_at, isCurrent: r.is_current })));
   } catch (err) {
     console.error('GET /api/v1/prototypes/:id/versions error:', err);
     res.status(500).json({ error: 'Internal server error.' });
@@ -174,22 +176,17 @@ router.post('/prototypes/:id/versions', upload.single('file'), async (req, res) 
       return res.status(400).json({ error: `This prototype accepts ${lockedType} files only.` });
     }
 
-    const latest = await versions.latestVersion(req.params.id);
-    const base = parseInt(req.body.baseVersion, 10);
-    if (!Number.isNaN(base) && base !== latest) {
-      return res.status(409).json({ error: 'Prototype changed since you pulled.', currentVersion: latest });
-    }
-
     const filename = `${nanoid(12)}.${filetype.extForContentType(lockedType)}`;
     await storage.putPrototype(filename, req.file.buffer, filetype.mimeForContentType(lockedType));
     try {
-      const v = await versions.createDraft(req.params.id, filename, req.body.note, lockedType);
+      const base = parseInt(req.body.baseVersion, 10);
+      const v = await versions.createDraft(req.params.id, filename, req.body.note, lockedType,
+        { baseVersion: Number.isNaN(base) ? undefined : base });
       res.status(201).json(v);
     } catch (e) {
-      // Concurrent push race: UNIQUE(prototype_id, version) collision. Someone
-      // else created the same version number between our read and insert.
-      if (e.code === '23505') {
-        await storage.deletePrototype(filename).catch(() => {}); // best-effort: no version row references this file
+      // CONFLICT from concurrent push race (version uniqueness) or stale base.
+      if (e.code === 'CONFLICT' || e.code === '23505') {
+        await storage.deletePrototype(filename).catch(() => {}); // orphaned file: no version row references it
         return res.status(409).json({ error: 'Prototype changed since you pulled.', currentVersion: await versions.latestVersion(req.params.id) });
       }
       throw e;

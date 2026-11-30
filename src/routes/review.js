@@ -62,11 +62,23 @@ function setMarkdownCsp(res) {
   ].join('; '));
 }
 
+// Validate a `next` destination: only canonical thread paths are accepted.
+// Returns the cleaned path or null. Used for both GET ?next= and POST body.next.
+function validatedNext(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const cleaned = raw.trim().slice(0, 256);
+  if (/^\/prototypes\/[A-Za-z0-9_-]+\/threads\/[A-Za-z0-9_-]+(\?reply=[A-Za-z0-9_-]+)?$/.test(cleaned)) {
+    return cleaned;
+  }
+  return null;
+}
+
 // Render the email gate for a VALID current credential. GET/HEAD only validate
 // the URL + prepare CSRF; they never establish access, consume the link, or mark
 // the prototype opened. An invalid/expired/revoked/archived link shows a generic
 // recovery message with NO prototype content and NO list of eligible addresses.
-async function showGate(req, res, { error } = {}) {
+// `next` is a validated local path the gate carries through to its success redirect.
+async function showGate(req, res, { error, next: nextPath } = {}) {
   const invitation = await reviewerInvitations.findUsableBySecret(req.params.invitationId, req.params.secret);
   setGateHeaders(res);
   if (!invitation) {
@@ -78,12 +90,23 @@ async function showGate(req, res, { error } = {}) {
     .split('{{invitationId}}').join(req.params.invitationId)
     .split('{{secret}}').join(encodeURIComponent(req.params.secret))
     .split('{{csrfToken}}').join(csrf)
+    .split('{{next}}').join(nextPath ? String(nextPath).slice(0, 256) : '')
     .split('{{error}}').join(error ? `<div class="alert">${error}</div>` : '');
   res.status(200).send(html);
 }
 
 router.get('/:invitationId/link/:secret', async (req, res) => {
-  await showGate(req, res);
+  // Validate `?next` as a local thread path before carrying it into the gate form.
+  const rawNext = req.query.next;
+  let nextPath = null;
+  if (rawNext && typeof rawNext === 'string') {
+    const cleaned = rawNext.trim().slice(0, 256);
+    // Only canonical thread paths are allowed as next destinations from this gate.
+    if (/^\/prototypes\/[A-Za-z0-9_-]+\/threads\/[A-Za-z0-9_-]+(\?reply=[A-Za-z0-9_-]+)?$/.test(cleaned)) {
+      nextPath = cleaned;
+    }
+  }
+  await showGate(req, res, { next: nextPath });
 });
 
 // POST the typed email. Top-level form navigation, so use the reviewer-session
@@ -112,19 +135,23 @@ router.post('/:invitationId/link/:secret/enter', async (req, res) => {
   // The gate confirms the INVITATION's assigned email exactly. A different
   // otherwise-eligible email still fails THIS invitation (plan acceptance matrix).
   if (!email || email !== orgs.normalizeEmail(invitation.email)) {
-    return showGate(req, res, { error: "That email doesn't match this invitation." });
+    return showGate(req, res, { error: "That email doesn't match this invitation.", next: validatedNext(req.body.next) });
   }
   // Re-check effective access (the invitation is only valid while its email still
   // has effective reviewer access — allowlist row or current org membership).
   const { allowed } = await orgs.effectiveReviewerAccess(invitation.prototype_id, email);
   if (!allowed) {
-    return showGate(req, res, { error: 'This invitation is no longer active. Please ask for a new one.' });
+    return showGate(req, res, { error: 'This invitation is no longer active. Please ask for a new one.', next: validatedNext(req.body.next) });
   }
 
   await reviewerSessions.establishGrant(req, res, { invitation });
   await reviewerInvitations.markOpened(invitation.id);
   setGateHeaders(res);
-  res.redirect(`/review/${invitation.id}/view`);
+  // Redirect to a validated local `next` destination if one was carried, else the
+  // clean review view. The `next` is re-validated here — a stale/forged form value
+  // can only produce a canonical thread URL, never an open redirect.
+  const destination = validatedNext(req.body.next) || `/review/${invitation.id}/view`;
+  res.redirect(destination);
 });
 
 // Resolve the served prototype bytes for a grant-authorized request. Returns
@@ -196,7 +223,11 @@ router.get('/:invitationId/view', async (req, res) => {
     setMarkdownCsp(res);
     output = injectSdk(documentHtml, proto.id, invitation.email, contentType, versionCtx);
   } else {
-    const qs = req.query.version != null ? `?version=${encodeURIComponent(req.query.version)}` : '';
+    // Always pin the resolved version into rawSrc (plan §6/§2): once the shell
+    // is rendered, publishing a new version must not change the bytes under the
+    // existing iframe.
+    const rawVersion = servedVersion != null ? servedVersion : req.query.version;
+    const qs = rawVersion != null ? `?version=${encodeURIComponent(rawVersion)}` : '';
     const rawSrc = `/review/${invitation.id}/raw${qs}`;
     output = readView('proto-shell.html')
       .split('{{rawSrc}}').join(rawSrc)

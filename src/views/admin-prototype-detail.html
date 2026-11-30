@@ -450,6 +450,39 @@ const SHARE_TOKEN = '{{shareToken}}';
 const PAGE_SIZE = 25;
 const TAG_COLOR = { bug:'hsl(0,84%,60%)', copy:'hsl(38,92%,50%)', question:'hsl(217,91%,60%)', idea:'hsl(142,71%,45%)', other:'hsl(252,83%,57%)' };
 
+// Copy the canonical thread link for a comment to the clipboard.
+function copyThreadLink(commentId) {
+  const url = location.origin + '/prototypes/' + encodeURIComponent(PROTO_ID) + '/threads/' + encodeURIComponent(commentId);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      showToast('Thread link copied.');
+    }).catch(() => showToast('Could not copy link.', true));
+  } else {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Thread link copied.');
+    } catch (_) { showToast('Could not copy link.', true); }
+  }
+}
+
+function showToast(msg, isError) {
+  let toast = document.getElementById('__admin-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = '__admin-toast';
+    toast.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:hsl(222,47%,15%);color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.background = isError ? 'hsl(0,70%,40%)' : 'hsl(222,47%,15%)';
+  toast.style.opacity = '1';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 2500);
+}
+
 // Tab switching
 document.querySelectorAll('.tab').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -574,7 +607,7 @@ async function loadComments(page) {
           <td class="comment-text">${esc(r.comment)}${replyBadge}</td>
           <td class="ts">${fmtDate(r.created_at)}</td>
           <td style="white-space:nowrap;display:flex;gap:6px;align-items:center">
-            ${r.type === 'element' ? `<a href="/p/${SHARE_TOKEN}?focus=${r.id}" target="_blank" class="btn btn-secondary" style="font-size:11px;padding:4px 8px;white-space:nowrap">View</a>` : ''}
+            <button class="btn btn-secondary" style="font-size:11px;padding:4px 8px;white-space:nowrap" onclick="copyThreadLink('${r.id}')">Copy thread link</button>
             ${r.hasScreenshot ? `<button class="btn btn-secondary shot-btn" title="View screenshot" onclick="openShot('${r.id}')">📷</button>` : ''}
             <button class="btn btn-danger" style="font-size:11px;padding:4px 8px" onclick="deleteComment('${r.id}')">Delete</button>
           </td>

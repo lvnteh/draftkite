@@ -7,9 +7,11 @@ const { initDb, getDb, closeDb, seedDevUser } = require('./db');
 const config = require('./config');
 const deliveryRouter = require('./routes/delivery');
 const reviewRouter = require('./routes/review');
+const threadsRouter = require('./routes/threads');
 const apiRouter = require('./routes/api');
 const adminRouter = require('./routes/admin');
 const apiV1Router = require('./routes/apiV1');
+const apiV2Router = require('./routes/apiV2');
 const csrf = require('./middleware/csrf');
 const accountContext = require('./middleware/accountContext');
 const storageMaintenance = require('./middleware/storageMaintenance');
@@ -125,6 +127,9 @@ app.use('/sdk', express.static(path.join(__dirname, '../public/sdk'), {
 }));
 app.use('/p', deliveryRouter);
 app.use('/review', reviewRouter);
+// Canonical thread pages (plan §3): /prototypes/:prototypeId/threads/:threadId
+app.use('/prototypes/:prototypeId/threads', threadsRouter);
+app.use('/api/v2', apiV2Router);
 app.use('/api/v1', apiV1Router);
 app.use('/api', apiRouter);
 // CSRF guard is applied to the admin router only. Enforcement is prod-gated
@@ -202,6 +207,15 @@ if (require.main === module) {
       accountSessions.cleanupExpired().catch(() => {});
     }, 60 * 60 * 1000);
     acctCleanupTimer.unref();
+
+    // Bounded sweep of expired v2 API operation receipts (plan §11, ~24h
+    // retention). Expiry is enforced at read time regardless; this reclaims rows.
+    const apiOperations = require('./services/apiOperations');
+    apiOperations.cleanupExpired().catch(() => {});
+    const apiOpsCleanupTimer = setInterval(() => {
+      apiOperations.cleanupExpired().catch(() => {});
+    }, 60 * 60 * 1000);
+    apiOpsCleanupTimer.unref();
 
     // Graceful shutdown. Railway (and most orchestrators) send SIGTERM on
     // redeploy/scale-down; without this the process is hard-killed mid-request.

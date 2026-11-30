@@ -31,6 +31,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;f
   {{error}}
   <form method="POST" action="/review/{{invitationId}}/link/{{secret}}/enter" novalidate>
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    <input type="hidden" name="next" value="{{next}}">
     <div class="field">
       <label for="email">Your email address</label>
       <input class="input" id="email" name="email" type="email" placeholder="you@company.com" autofocus autocomplete="email">

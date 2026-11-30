@@ -65,6 +65,11 @@ async function mkAdminMembership(orgId, userId) {
     `INSERT INTO org_memberships (id,org_id,user_id,role,created_at) VALUES ($1,$2,$3,'admin',$4)`,
     [nanoid(12), orgId, userId, new Date().toISOString()]);
 }
+async function mkMemberMembership(orgId, userId) {
+  await getDb().query(
+    `INSERT INTO org_memberships (id,org_id,user_id,role,created_at) VALUES ($1,$2,$3,'viewer',$4)`,
+    [nanoid(12), orgId, userId, new Date().toISOString()]);
+}
 async function mkProto(orgId, ownerId) {
   const id = nanoid(12);
   await getDb().query(
@@ -78,7 +83,7 @@ async function mkProto(orgId, ownerId) {
 // route mounted in beforeAll.
 
 (hasDb ? describe : describe.skip)('comment screenshots', () => {
-  let adminUserId, orgId, protoId, adminAgent;
+  let adminUserId, memberUserId, orgId, protoId, adminAgent, memberAgent;
 
   beforeAll(async () => {
     await initDb();
@@ -93,8 +98,10 @@ async function mkProto(orgId, ownerId) {
     app.use('/admin', adminRouter);
 
     adminUserId = await mkUser();
+    memberUserId = await mkUser();
     orgId = await mkOrg('ss-org');
     await mkAdminMembership(orgId, adminUserId);
+    await mkMemberMembership(orgId, memberUserId);
     protoId = await mkProto(orgId, adminUserId);
     // The reviewer sessions below enter as 'rev@x.com'; /api now re-checks
     // effective reviewer access (Task 6), so the email must be on the prototype's
@@ -106,6 +113,8 @@ async function mkProto(orgId, ownerId) {
 
     adminAgent = request.agent(app);
     await adminAgent.post('/__seed').send({ userId: adminUserId, activeOrgId: orgId });
+    memberAgent = request.agent(app);
+    await memberAgent.post('/__seed').send({ userId: memberUserId, activeOrgId: orgId });
   });
   afterAll(async () => { await closeDb(); });
 
@@ -153,7 +162,18 @@ async function mkProto(orgId, ownerId) {
     expect(withShot.screenshot_x_pct).toBeCloseTo(0.25);
   });
 
-  test('full-image route: 403/redirect to reviewer, 200 PNG to admin', async () => {
+  test('member (non-admin) list sees hasScreenshot flag but no screenshot_thumb', async () => {
+    // The orgRouter path uses the orgId in the URL.
+    const res = await memberAgent.post(`/admin/orgs/${orgId}/prototypes/${protoId}/comments`).send({});
+    expect(res.status).toBe(200);
+    const withShot = res.body.data.find(c => c.hasScreenshot);
+    expect(withShot).toBeTruthy();
+    expect(withShot.hasScreenshot).toBe(true);              // flag is present
+    expect(withShot.screenshot_thumb).toBeUndefined();      // bytes stripped for non-admin
+    expect(withShot.screenshot_key).toBeUndefined();        // key never leaks
+  });
+
+  test('full-image route: 403 to org member, 403/redirect to reviewer, 200 PNG to admin', async () => {
     // Create a comment with a shot and grab its id.
     const reviewer = request.agent(app);
     await reviewer.post('/__seed').send({ prototypeId: protoId, customerEmail: 'rev@x.com' });
@@ -167,6 +187,11 @@ async function mkProto(orgId, ownerId) {
     const revRes = await reviewer.get(`/admin/prototypes/${protoId}/comments/${commentId}/screenshot`);
     expect([302, 401, 403]).toContain(revRes.status);
     expect(revRes.headers['content-type']).not.toMatch(/image\/png/);
+
+    // Org member (non-admin) → 403 (requireAdmin / requireAdminParam).
+    const memberRes = await memberAgent.get(`/admin/orgs/${orgId}/prototypes/${protoId}/comments/${commentId}/screenshot`);
+    expect(memberRes.status).toBe(403);
+    expect(memberRes.headers['content-type']).not.toMatch(/image\/png/);
 
     // Admin gets the PNG bytes with a private, no-store cache header.
     const adminRes = await adminAgent.get(`/admin/prototypes/${protoId}/comments/${commentId}/screenshot`);
