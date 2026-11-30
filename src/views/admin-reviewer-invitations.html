@@ -16,6 +16,13 @@ a{color:hsl(252,83%,57%);text-decoration:none}
 .org-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
 h1{font-size:22px}
 .org-id{font-size:11px;color:hsl(220,9%,56%);font-family:monospace}
+/* Settings tab strip: underline-style tabs linking between the Organization
+   page and this org-wide Sharing overview. The Organization tab is injected
+   only for admins (that page is admin-only). */
+.settings-tabs{display:flex;gap:4px;border-bottom:1px solid hsl(220,13%,91%);margin:16px 0 24px}
+.settings-tabs a{display:inline-flex;align-items:center;gap:7px;padding:10px 4px;margin-right:20px;font-size:14px;font-weight:600;color:hsl(220,9%,46%);border-bottom:2px solid transparent;margin-bottom:-1px}
+.settings-tabs a:hover{color:hsl(222,47%,11%)}
+.settings-tabs a.active{color:hsl(252,83%,57%);border-bottom-color:hsl(252,83%,57%)}
 .sub{color:hsl(220,9%,46%);margin-bottom:20px}
 .card{background:#fff;border-radius:12px;border:1px solid hsl(220,13%,91%);margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden}
 .card__head{padding:14px 18px;border-bottom:1px solid hsl(220,13%,91%);font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -46,7 +53,7 @@ h1{font-size:22px}
 <body>
 <div class="topbar">
   <a href="/admin/orgs/{{orgId}}/prototypes">← Prototypes</a>
-  <span class="topbar__title">Reviewer invitations</span>
+  <span class="topbar__title">Settings</span>
   <form method="post" action="/admin/logout" style="margin-left:auto">
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
     <button type="submit" class="btn btn-secondary">Log out</button>
@@ -54,6 +61,10 @@ h1{font-size:22px}
 </div>
 <div class="page">
   <div class="org-head"><h1>{{orgName}}</h1><span class="org-id">{{orgId}}</span></div>
+  <nav class="settings-tabs">
+    {{orgTab}}
+    <a href="/admin/orgs/{{orgId}}/reviewer-invitations" class="active">Sharing</a>
+  </nav>
   <p class="sub">Personal invitations to review prototypes across this organization. Links are shared manually — DraftKite sends no email.</p>
 
   <div class="card">

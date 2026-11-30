@@ -978,10 +978,16 @@ async function orgReviewerInvitationsPageHandler(req, res) {
   const org = await orgs.getOrg(req.orgId);
   const invitations = await reviewerInvitations.listForOrg(req.orgId, { filter, search });
   const expiredCount = await reviewerInvitations.expiredCountForOrg(req.orgId);
+  // The Organization (Settings) tab is admin-only; only render its link for
+  // admins so a viewer isn't offered a tab that would 403.
+  const orgTab = req.orgRole === 'admin'
+    ? `<a href="/admin/orgs/${encodeURIComponent(req.orgId)}/members">Organization</a>`
+    : '';
   renderAdmin(res, 'admin-reviewer-invitations.html', {
     orgId: req.orgId,
     orgName: escapeHtml(org ? org.name : ''),
     orgRole: req.orgRole,
+    orgTab,
     filter,
     search: escapeHtml(search),
     expiredCount,
@@ -1330,6 +1336,7 @@ async function membersPageHandler(req, res) {
     orgId: req.orgId,
     orgName: escapeHtml(org ? org.name : ''),
     orgNameJson: JSON.stringify(org ? org.name : ''),
+    orgRole: req.orgRole,
     membersJson: JSON.stringify(members).replace(/</g, '\\u003c'),
     invitesJson: JSON.stringify(invRows).replace(/</g, '\\u003c'),
     counts: JSON.stringify(counts).replace(/</g, '\\u003c'),
