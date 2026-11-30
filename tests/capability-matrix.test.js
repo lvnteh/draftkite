@@ -33,17 +33,35 @@ const express = require('express');
 const session = require('express-session');
 const apiRouter = require('../src/routes/api');
 const deliveryRouter = require('../src/routes/delivery');
+const accountSessions = require('../src/services/accountSessions');
 
 let app, orgA, orgB, adminId, viewerId, protoId, shareToken;
 
 // An app with a /__seed route to establish either an account (userId) or a
 // reviewer (prototypeId + customerEmail) session, then the /api + /p routers.
+// For an account seed we ALSO establish an account_sessions registry row bound
+// to this session's sid + the user's current auth_version, exactly as a real
+// login does — resolveActor now revalidates that registry on every request
+// (2026-11-30 security plan §5), so a bare session.userId is no longer trusted.
 function makeApp() {
   const a = express();
   a.use(express.urlencoded({ extended: true }));
   a.use(express.json());
   a.use(session({ secret: 'test', resave: false, saveUninitialized: false }));
-  a.post('/__seed', (req, res) => { Object.assign(req.session, req.body); res.json({ ok: true }); });
+  a.post('/__seed', async (req, res) => {
+    Object.assign(req.session, req.body);
+    if (req.body.userId) {
+      try {
+        const { rows } = await getDb().query('SELECT auth_version FROM users WHERE id = $1', [req.body.userId]);
+        const { id } = await accountSessions.establish(null, {
+          userId: req.body.userId, sid: req.sessionID,
+          credVersion: rows[0] ? rows[0].auth_version : 1, purpose: 'full',
+        });
+        req.session.accountSessionId = id;
+      } catch (e) { return res.status(500).json({ error: e.message }); }
+    }
+    res.json({ ok: true });
+  });
   a.use('/api', apiRouter);
   a.use('/p', deliveryRouter);
   return a;

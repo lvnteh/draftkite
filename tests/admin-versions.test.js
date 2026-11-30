@@ -25,7 +25,7 @@ const adminRouter = require('../src/routes/admin');
 let app;
 const email = `ver-admin-${nanoid(8)}@sap.com`.toLowerCase();
 const emailB = `ver-admin-b-${nanoid(8)}@sap.com`.toLowerCase();
-const password = 'password123';
+const password = 'test-account-passphrase-123';
 
 // Sign up a fresh user and make them an ADMIN of their own org (P1 multi-tenancy).
 // A plain signup only enrols the user as a VIEWER of the Default Organization, which

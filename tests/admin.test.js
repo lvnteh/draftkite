@@ -18,7 +18,7 @@ let app;
 // Create a fresh account per run rather than relying on the env-seeded admin,
 // whose password hash can be clobbered by a loaded .env file (dotenv override).
 const testEmail = `admin-test-${nanoid(8)}@sap.com`.toLowerCase();
-const testPassword = 'password123';
+const testPassword = 'test-account-passphrase-123';
 
 (hasDb ? describe : describe.skip)('admin routes', () => {
   beforeAll(async () => {

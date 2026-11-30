@@ -52,7 +52,7 @@ function makeApp() {
 async function signUp(app) {
   const email = `user-${nanoid(8)}@sap.com`.toLowerCase();
   const agent = request.agent(app);
-  const res = await agent.post('/admin/signup').send(`email=${email}&password=password123&confirm=password123`);
+  const res = await agent.post('/admin/signup').send(`email=${email}&password=test-account-passphrase-123&confirm=test-account-passphrase-123`);
   return { agent, email, res };
 }
 
@@ -73,7 +73,7 @@ async function signUpAsOrgAdmin(app) {
     [nanoid(12), orgId, userId, new Date().toISOString()]);
   // Re-login so activeOrgId = most-recently-created membership = this admin org.
   const agent = request.agent(app);
-  await agent.post('/admin/login').send(`email=${email}&password=password123`);
+  await agent.post('/admin/login').send(`email=${email}&password=test-account-passphrase-123`);
   return { agent, email, userId, orgId };
 }
 
@@ -93,7 +93,7 @@ async function signUpAsOrgAdmin(app) {
   describe('signup validation', () => {
     test('rejects a disallowed email domain and creates no user', async () => {
       const email = `nope-${nanoid(8)}@gmail.com`;
-      const res = await request(app).post('/admin/signup').send(`email=${email}&password=password123&confirm=password123`);
+      const res = await request(app).post('/admin/signup').send(`email=${email}&password=test-account-passphrase-123&confirm=test-account-passphrase-123`);
       expect(res.status).toBe(400);
       const { rows } = await getDb().query('SELECT 1 FROM users WHERE email = $1', [email.toLowerCase()]);
       expect(rows).toHaveLength(0);
@@ -109,7 +109,7 @@ async function signUpAsOrgAdmin(app) {
 
     test('rejects mismatched password confirmation', async () => {
       const email = `mismatch-${nanoid(8)}@sap.com`;
-      const res = await request(app).post('/admin/signup').send(`email=${email}&password=password123&confirm=password124`);
+      const res = await request(app).post('/admin/signup').send(`email=${email}&password=test-account-passphrase-123&confirm=test-account-passphrase-124`);
       expect(res.status).toBe(400);
       const { rows } = await getDb().query('SELECT 1 FROM users WHERE email = $1', [email.toLowerCase()]);
       expect(rows).toHaveLength(0);
@@ -117,15 +117,15 @@ async function signUpAsOrgAdmin(app) {
 
     test('rejects a duplicate email with 409', async () => {
       const email = `dup-${nanoid(8)}@sap.com`.toLowerCase();
-      const first = await request(app).post('/admin/signup').send(`email=${email}&password=password123&confirm=password123`);
+      const first = await request(app).post('/admin/signup').send(`email=${email}&password=test-account-passphrase-123&confirm=test-account-passphrase-123`);
       expect(first.status).toBe(302);
-      const second = await request(app).post('/admin/signup').send(`email=${email}&password=password123&confirm=password123`);
+      const second = await request(app).post('/admin/signup').send(`email=${email}&password=test-account-passphrase-123&confirm=test-account-passphrase-123`);
       expect(second.status).toBe(409);
       const { rows } = await getDb().query('SELECT 1 FROM users WHERE email = $1', [email]);
       expect(rows).toHaveLength(1);
     });
 
-    test('succeeds and stores a bcrypt hash (not plaintext)', async () => {
+    test('succeeds and stores a verifiable scrypt hash (not plaintext)', async () => {
       const { email, res } = await signUp(app);
       // Post-EMS-consolidation a bare signup has zero orgs and lands on the
       // create-or-join home (Task 2), not a prototype list.
@@ -133,15 +133,20 @@ async function signUpAsOrgAdmin(app) {
       expect(res.headers.location).toContain('/admin/home');
       const { rows } = await getDb().query('SELECT password_hash FROM users WHERE email = $1', [email]);
       expect(rows).toHaveLength(1);
-      expect(rows[0].password_hash).not.toBe('password123');
-      expect(bcrypt.compareSync('password123', rows[0].password_hash)).toBe(true);
+      // Signup now stores a versioned scrypt hash (2026-11-30 security plan §4),
+      // NOT the plaintext and NOT a bcrypt hash. Verify via the password service.
+      expect(rows[0].password_hash).not.toBe('test-account-passphrase-123');
+      expect(rows[0].password_hash.startsWith('scrypt$')).toBe(true);
+      const passwords = require('../src/services/passwords');
+      const { ok } = await passwords.verifyPassword('test-account-passphrase-123', rows[0].password_hash);
+      expect(ok).toBe(true);
     });
   });
 
   describe('login by email', () => {
     test('a signed-up (org-less) user can log in and lands on the create-or-join home', async () => {
       const { email } = await signUp(app);
-      const res = await request(app).post('/admin/login').send(`email=${email}&password=password123`);
+      const res = await request(app).post('/admin/login').send(`email=${email}&password=test-account-passphrase-123`);
       expect(res.status).toBe(302);
       expect(res.headers.location).toContain('/admin/home');
     });

@@ -60,26 +60,51 @@ describe('helmet security headers (task 3)', () => {
   });
 });
 
-describe('rate limiting (task 4)', () => {
-  const { postOnly, loginLimiter } = require('../src/middleware/rateLimit');
+describe('rate limiting (task 4) — layered login throttles', () => {
+  // The old single 5-per-IP bottleneck was REPLACED (2026-11-30 security plan §8)
+  // with layered limiters: a broad IP ceiling (100/15min, all attempts) plus a
+  // per-(IP,account) FAILURE counter (10/15min, cleared on success). We mount the
+  // real layered set and prove the account-failure counter trips at the 11th
+  // failed attempt, while GET is never throttled and many DISTINCT accounts on
+  // one IP are not locked by a single account's failures.
+  const { postOnly, loginLimiters } = require('../src/middleware/rateLimit');
 
   function buildApp() {
     const app = express();
+    app.set('trust proxy', 1); // honor X-Forwarded-For so each test uses a distinct IP
     app.use(express.urlencoded({ extended: true }));
-    app.use('/admin/login', postOnly(loginLimiter));
+    app.use('/admin/login', loginLimiters.map(postOnly));
     app.post('/admin/login', (_req, res) => res.status(401).send('nope'));
     app.get('/admin/login', (_req, res) => res.send('form'));
     return app;
   }
 
-  test('returns 429 after exceeding the login POST limit', async () => {
+  test('returns 429 after 10 failed attempts for the SAME account from one IP', async () => {
     const app = buildApp();
-    // Limit is 5 per 15 min. The 6th rapid POST from the same IP should 429.
     let last;
-    for (let i = 0; i < 6; i += 1) {
-      last = await request(app).post('/admin/login').send({ email: 'x', password: 'y' });
+    // 10 allowed failures, the 11th for the same (ip,email) is throttled. A unique
+    // source IP isolates this test's counters from the others in the shared store.
+    // Send form-encoded (as a browser login does) so req.body.email is parsed and
+    // the per-account key is built correctly.
+    for (let i = 0; i < 11; i += 1) {
+      last = await request(app).post('/admin/login').type('form')
+        .set('X-Forwarded-For', '203.0.113.10').send({ email: 'victim@sap.com', password: 'wrong' });
     }
     expect(last.status).toBe(429);
+  });
+
+  test('a DIFFERENT account from the same IP is not locked by another account\'s failures', async () => {
+    const app = buildApp();
+    // Exhaust account A's failure budget on a dedicated IP.
+    for (let i = 0; i < 11; i += 1) {
+      await request(app).post('/admin/login').type('form')
+        .set('X-Forwarded-For', '203.0.113.20').send({ email: 'a-user@sap.com', password: 'wrong' });
+    }
+    // Account B (same IP) still reaches the handler (401), not 429 — the
+    // per-account counter is keyed on (IP,email); the broad IP ceiling is 100.
+    const resB = await request(app).post('/admin/login').type('form')
+      .set('X-Forwarded-For', '203.0.113.20').send({ email: 'b-user@sap.com', password: 'wrong' });
+    expect(resB.status).toBe(401);
   });
 
   test('does not throttle GET traffic (postOnly guard)', async () => {

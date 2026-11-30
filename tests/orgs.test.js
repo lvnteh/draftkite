@@ -37,7 +37,7 @@ function makeApp() {
 async function mkUser(email) {
   const id = nanoid(12);
   await getDb().query('INSERT INTO users (id, email, password_hash, created_at) VALUES ($1,$2,$3,$4)',
-    [id, email.toLowerCase(), bcrypt.hashSync('password123', 10), new Date().toISOString()]);
+    [id, email.toLowerCase(), bcrypt.hashSync('test-account-passphrase-123', 10), new Date().toISOString()]);
   return id;
 }
 async function mkOrg(name) {
@@ -54,7 +54,7 @@ async function addMember(orgId, userId, role) {
 // Log a user in via the real route so the session (userId + activeOrgId) is set.
 async function login(app, email) {
   const agent = request.agent(app);
-  await agent.post('/admin/login').send(`email=${email.toLowerCase()}&password=password123`);
+  await agent.post('/admin/login').send(`email=${email.toLowerCase()}&password=test-account-passphrase-123`);
   return agent;
 }
 async function mkPrototype(orgId, ownerId, name = 'P') {

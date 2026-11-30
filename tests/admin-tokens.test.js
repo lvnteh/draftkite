@@ -14,7 +14,7 @@ const adminRouter = require('../src/routes/admin');
 
 let app;
 const email = `tok-admin-${nanoid(8)}@sap.com`.toLowerCase();
-const password = 'password123';
+const password = 'test-account-passphrase-123';
 
 (hasDb ? describe : describe.skip)('admin token management', () => {
   beforeAll(async () => {

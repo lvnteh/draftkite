@@ -14,6 +14,7 @@
 // single process needs no sharing. Set RATE_LIMIT_STORE=pg to force the shared
 // store outside production (e.g. to test it).
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
 const config = require('../config');
 
 const useSharedStore = config.isProduction || process.env.RATE_LIMIT_STORE === 'pg';
@@ -37,15 +38,52 @@ function postOnly(limiter) {
   };
 }
 
-// POST /admin/login — ~5 attempts / 15 min per IP.
-const loginLimiter = rateLimit({
+// POST /admin/login — LAYERED throttling (2026-11-30 plan §8) replacing the old
+// single 5-per-IP bottleneck that could block a whole office behind one NAT.
+// Two cooperating limiters, applied in order (loginLimiters):
+//   1. Broad IP/network ceiling: 100 attempts / 15 min per IP (all attempts,
+//      success or fail) — a backstop against a single host hammering the endpoint
+//      without penalising many colleagues on a shared IP at normal volumes.
+//   2. Account+IP failure counter: 10 FAILED credential checks / 15 min per
+//      (IP, email) pair. skipSuccessfulRequests clears the streak on a success,
+//      so a legitimate user who mistypes a few times then succeeds is not locked.
+// Both use the IPv6-aware key helper. Denied requests return 429 + Retry-After
+// (standardHeaders). The shared Postgres store makes the counters global across
+// instances and survive redeploy; dev/test use the in-memory store.
+const loginIpCeiling = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 100,
   standardHeaders: true,
   legacyHeaders: false,
-  store: sharedStore('rl_login'),
-  message: { error: 'Too many login attempts. Please try again later.' },
+  store: sharedStore('rl_login_ip'),
+  message: { error: 'Too many login attempts from this network. Please try again later.' },
 });
+
+// Normalised (IP + email) key so one account's failures from one network are
+// counted together, independent of other accounts on the same IP. ipKeyGenerator
+// takes the IP STRING (not req) and returns an IPv6-subnet-normalised key; we
+// append the lowercased email so (IP,account) pairs get independent budgets.
+function accountIpKey(req) {
+  const ipPart = ipKeyGenerator(req.ip || '');
+  const email = (req.body && typeof req.body.email === 'string' ? req.body.email : '').trim().toLowerCase().slice(0, 254);
+  return `${ipPart}|${email}`;
+}
+
+const loginAccountFailures = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: accountIpKey,
+  skipSuccessfulRequests: true, // a successful login clears this pair's failure streak
+  store: sharedStore('rl_login_acct'),
+  message: { error: 'Too many failed attempts for this account. Please wait and try again.' },
+});
+
+// Backwards-compatible export: the original single limiter name is kept so any
+// older mount still resolves, but server.js now mounts the layered array below.
+const loginLimiter = loginIpCeiling;
+const loginLimiters = [loginIpCeiling, loginAccountFailures];
 
 // POST /admin/signup — ~3 / hour per IP.
 const signupLimiter = rateLimit({
@@ -78,9 +116,33 @@ const orgCreateLimiter = rateLimit({
   message: { error: 'Too many organizations created. Please try again later.' },
 });
 
+// POST /admin/account/reauthenticate + /account/password — separate budget for
+// sensitive reauthentication/change (plan §8). Keyed on (IP + authenticated
+// userId) and skipping SUCCESSFUL requests, so — like the login redesign — many
+// colleagues behind one NAT each get their own budget and a legitimate password
+// change never counts against it. A hijacked-session password-guessing probe is
+// still bounded to 20 FAILURES / 15 min for that (IP,user) pair.
+function reauthKey(req) {
+  const ipPart = ipKeyGenerator(req.ip || '');
+  const uid = (req.session && req.session.userId) ? String(req.session.userId) : 'anon';
+  return `${ipPart}|${uid}`;
+}
+const reauthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: reauthKey,
+  skipSuccessfulRequests: true,
+  store: sharedStore('rl_reauth'),
+  message: { error: 'Too many attempts. Please wait and try again.' },
+});
+
 module.exports = {
   postOnly,
   loginLimiter,
+  loginLimiters,
+  reauthLimiter,
   signupLimiter,
   commentsLimiter,
   orgCreateLimiter,

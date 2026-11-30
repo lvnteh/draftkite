@@ -563,7 +563,7 @@ async function effectiveReviewerCount(prototypeId) {
 // without the requireOrg 403. For JSON/API callers it 401s; browser callers are
 // redirected to login.
 function requireLogin(req, res, next) {
-  if (req.session && req.session.userId) {
+  if (req.session && req.session.userId && !isRestricted(req)) {
     req.userId = req.session.userId;
     return next();
   }
@@ -573,13 +573,21 @@ function requireLogin(req, res, next) {
   return res.redirect('/admin/login');
 }
 
+// A restricted password-update session (plan §4) may ONLY complete the update or
+// sign out — it must not satisfy any ordinary account/org guard. accountContext
+// sets req.account.purpose; absent (non-/admin paths without the middleware) =
+// not restricted.
+function isRestricted(req) {
+  return !!(req.account && req.account.purpose === 'pw_update');
+}
+
 // Middleware: require an authenticated user who is a member of their active org.
 // Sets req.orgId + req.orgRole. 401 if not logged in, 403 if no active-org
 // membership. If the session has no activeOrgId yet, fall back to the user's
 // default org and persist it.
 async function requireOrg(req, res, next) {
   try {
-    if (!req.session || !req.session.userId) return res.redirect('/admin/login');
+    if (!req.session || !req.session.userId || isRestricted(req)) return res.redirect('/admin/login');
     if (!req.session.activeOrgId) {
       req.session.activeOrgId = await defaultOrgId(req.session.userId);
     }
@@ -613,7 +621,7 @@ async function requireAdmin(req, res, next) {
 // 2 Step 5); JSON/API callers get a typed 403 before any side effect.
 async function requireOrgParam(req, res, next) {
   try {
-    if (!req.session || !req.session.userId) {
+    if (!req.session || !req.session.userId || isRestricted(req)) {
       if (req.accepts(['html', 'json']) === 'json') {
         return res.status(401).json({ error: 'Login required.' });
       }
@@ -678,6 +686,7 @@ module.exports = {
   requireAdmin,
   requireOrgParam,
   requireAdminParam,
+  isRestricted,
   // typed errors
   LastAdminError,
   NotAuthorizedError,
