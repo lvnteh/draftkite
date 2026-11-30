@@ -7,46 +7,46 @@
 <title>Reviewer invitations — {{orgName}} — DraftKite (Beta!)</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:hsl(222,47%,11%);background:hsl(220,14%,96%);min-height:100vh}
-a{color:hsl(252,83%,57%);text-decoration:none}
-.topbar{background:hsl(252,83%,57%);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:#2b2622;background:#f6efe2;min-height:100vh}
+a{color:hsl(221,83%,57%);text-decoration:none}
+.topbar{background:hsl(221,83%,57%);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
 .topbar__title{font-weight:700;font-size:15px;color:#fff}
 .topbar a{color:rgba(255,255,255,.9);font-size:13px;font-weight:600}
 .page{max-width:1040px;margin:0 auto;padding:28px 24px}
 .org-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
 h1{font-size:22px}
-.org-id{font-size:11px;color:hsl(220,9%,56%);font-family:monospace}
+.org-id{font-size:11px;color:#8a8176;font-family:monospace}
 /* Settings tab strip: underline-style tabs linking between the Organization
    page and this org-wide Sharing overview. The Organization tab is injected
    only for admins (that page is admin-only). */
-.settings-tabs{display:flex;gap:4px;border-bottom:1px solid hsl(220,13%,91%);margin:16px 0 24px}
-.settings-tabs a{display:inline-flex;align-items:center;gap:7px;padding:10px 4px;margin-right:20px;font-size:14px;font-weight:600;color:hsl(220,9%,46%);border-bottom:2px solid transparent;margin-bottom:-1px}
-.settings-tabs a:hover{color:hsl(222,47%,11%)}
-.settings-tabs a.active{color:hsl(252,83%,57%);border-bottom-color:hsl(252,83%,57%)}
-.sub{color:hsl(220,9%,46%);margin-bottom:20px}
-.card{background:#fff;border-radius:12px;border:1px solid hsl(220,13%,91%);margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden}
-.card__head{padding:14px 18px;border-bottom:1px solid hsl(220,13%,91%);font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid hsl(220,13%,91%)}
+.settings-tabs{display:flex;gap:4px;border-bottom:1px solid #e4d8c0;margin:16px 0 24px}
+.settings-tabs a{display:inline-flex;align-items:center;gap:7px;padding:10px 4px;margin-right:20px;font-size:14px;font-weight:600;color:#6b6459;border-bottom:2px solid transparent;margin-bottom:-1px}
+.settings-tabs a:hover{color:#2b2622}
+.settings-tabs a.active{color:hsl(221,83%,57%);border-bottom-color:hsl(221,83%,57%)}
+.sub{color:#6b6459;margin-bottom:20px}
+.card{background:#fff;border-radius:12px;border:1px solid #e4d8c0;margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden}
+.card__head{padding:14px 18px;border-bottom:1px solid #e4d8c0;font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid #e4d8c0}
 .tabs{display:inline-flex;gap:4px;flex-wrap:wrap}
-.tab{font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid hsl(220,13%,87%);background:#fff;color:hsl(222,47%,30%);cursor:pointer}
-.tab.active{background:hsl(252,83%,57%);color:#fff;border-color:hsl(252,83%,57%)}
+.tab{font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid #d8c9ab;background:#fff;color:#554d42;cursor:pointer}
+.tab.active{background:hsl(221,83%,57%);color:#fff;border-color:hsl(221,83%,57%)}
 .tbl{width:100%;border-collapse:collapse}
-.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:hsl(220,9%,46%);padding:10px 18px;border-bottom:1px solid hsl(220,13%,91%)}
-.tbl td{padding:12px 18px;border-bottom:1px solid hsl(220,14%,96%);font-size:13px;vertical-align:top}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#6b6459;padding:10px 18px;border-bottom:1px solid #e4d8c0}
+.tbl td{padding:12px 18px;border-bottom:1px solid #f6efe2;font-size:13px;vertical-align:top}
 .tbl tr:last-child td{border-bottom:none}
 .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
 .badge-active{background:#e6f9f0;color:#1a7f4b}
 .badge-expired{background:hsl(38,92%,92%);color:hsl(38,92%,30%)}
 .badge-revoked{background:hsl(0,84%,93%);color:hsl(0,84%,40%)}
-.badge-archived{background:hsl(220,14%,93%);color:hsl(220,9%,40%)}
+.badge-archived{background:#efe6d4;color:#5f5950}
 .count-badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;background:hsl(38,92%,92%);color:hsl(38,92%,30%)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;white-space:nowrap;line-height:1}
-.btn-primary{background:hsl(252,83%,57%);color:#fff}
+.btn-primary{background:hsl(221,83%,57%);color:#fff}
 .btn-primary:disabled{opacity:.5;cursor:not-allowed}
-.btn-secondary{background:#fff;color:hsl(222,47%,11%);border:1px solid hsl(220,13%,87%)}
-.input{padding:8px 12px;border:1px solid hsl(220,13%,87%);border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
-.rel{color:hsl(220,9%,46%);font-size:11px;display:block}
-.muted{color:hsl(220,9%,56%)}
+.btn-secondary{background:#fff;color:#2b2622;border:1px solid #d8c9ab}
+.input{padding:8px 12px;border:1px solid #d8c9ab;border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
+.rel{color:#6b6459;font-size:11px;display:block}
+.muted{color:#8a8176}
 .skipped{font-size:12px;color:hsl(38,92%,30%);margin-left:8px}
 </style>
 </head>
@@ -81,7 +81,7 @@ h1{font-size:22px}
         <button type="submit" class="btn btn-secondary">Search</button>
       </form>
     </div>
-    <div id="bulk-bar" style="display:none;padding:12px 18px;border-bottom:1px solid hsl(220,13%,91%);background:hsl(38,92%,97%)">
+    <div id="bulk-bar" style="display:none;padding:12px 18px;border-bottom:1px solid #e4d8c0;background:hsl(38,92%,97%)">
       <button class="btn btn-primary" id="archive-btn" onclick="archiveSelected()" disabled>Archive selected expired</button>
       <span id="bulk-note" class="muted" style="margin-left:8px;font-size:12px"></span>
     </div>

@@ -7,59 +7,59 @@
 <title>{{name}} — DraftKite (Beta!)</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:hsl(222,47%,11%);background:hsl(220,14%,96%);min-height:100vh}
-a{color:hsl(252,83%,57%);text-decoration:none}
-.topbar{background:hsl(252,83%,57%);height:52px;display:flex;align-items:center;padding:0 24px;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:#2b2622;background:#f6efe2;min-height:100vh}
+a{color:hsl(221,83%,57%);text-decoration:none}
+.topbar{background:hsl(221,83%,57%);height:52px;display:flex;align-items:center;padding:0 24px;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .topbar__back{display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.8);font-size:13px;cursor:pointer;background:none;border:none;padding:4px 8px;border-radius:8px;text-decoration:none}
 .topbar__back:hover{background:rgba(255,255,255,.15);color:#fff;text-decoration:none}
 .topbar__sep{color:rgba(255,255,255,.3);font-size:16px}
 .topbar__title{font-weight:700;font-size:15px;color:#fff;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px}
 .page{max-width:1100px;margin:0 auto;padding:28px 24px}
 .stats{display:flex;gap:14px;margin-bottom:24px}
-.stat{flex:1;background:#fff;border:1px solid hsl(220,13%,91%);border-radius:12px;padding:16px 20px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
-.stat__num{font-size:26px;font-weight:700;color:hsl(252,83%,57%)}
-.stat__label{font-size:12px;color:hsl(220,9%,46%);margin-top:2px}
-.tabs{display:flex;border-bottom:2px solid hsl(220,13%,91%);margin-bottom:0;background:#fff;border-radius:12px 12px 0 0;border:1px solid hsl(220,13%,91%);border-bottom:none;overflow:hidden}
-.tab{padding:13px 22px;font-size:13px;font-weight:500;color:hsl(220,9%,46%);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;border-top:none;border-left:none;border-right:none;white-space:nowrap}
-.tab:hover{color:hsl(252,83%,57%);background:hsl(252,83%,98%)}
-.tab.active{color:hsl(252,83%,57%);border-bottom-color:hsl(252,83%,57%);font-weight:600;background:#fff}
-.tab-body{background:#fff;border:1px solid hsl(220,13%,91%);border-top:none;border-radius:0 0 12px 12px;min-height:300px}
+.stat{flex:1;background:#fff;border:1px solid #e4d8c0;border-radius:12px;padding:16px 20px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.stat__num{font-size:26px;font-weight:700;color:hsl(221,83%,57%)}
+.stat__label{font-size:12px;color:#6b6459;margin-top:2px}
+.tabs{display:flex;border-bottom:2px solid #e4d8c0;margin-bottom:0;background:#fff;border-radius:12px 12px 0 0;border:1px solid #e4d8c0;border-bottom:none;overflow:hidden}
+.tab{padding:13px 22px;font-size:13px;font-weight:500;color:#6b6459;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;border-top:none;border-left:none;border-right:none;white-space:nowrap}
+.tab:hover{color:hsl(221,83%,57%);background:hsl(221,83%,98%)}
+.tab.active{color:hsl(221,83%,57%);border-bottom-color:hsl(221,83%,57%);font-weight:600;background:#fff}
+.tab-body{background:#fff;border:1px solid #e4d8c0;border-top:none;border-radius:0 0 12px 12px;min-height:300px}
 .tab-panel{display:none}.tab-panel.active{display:block}
 .tbl{width:100%;border-collapse:collapse}
-.tbl th{text-align:left;font-size:11px;font-weight:700;color:hsl(220,9%,46%);text-transform:uppercase;letter-spacing:.6px;padding:11px 16px;border-bottom:2px solid hsl(220,13%,91%);white-space:nowrap}
-.tbl td{padding:13px 16px;border-bottom:1px solid hsl(220,14%,96%);vertical-align:top;font-size:13px;line-height:1.5}
+.tbl th{text-align:left;font-size:11px;font-weight:700;color:#6b6459;text-transform:uppercase;letter-spacing:.6px;padding:11px 16px;border-bottom:2px solid #e4d8c0;white-space:nowrap}
+.tbl td{padding:13px 16px;border-bottom:1px solid #f6efe2;vertical-align:top;font-size:13px;line-height:1.5}
 .tbl tr:last-child td{border-bottom:none}
-.tbl tr:hover td{background:hsl(252,83%,98%)}
+.tbl tr:hover td{background:hsl(221,83%,98%)}
 .tbl-wrap{overflow-x:auto}
-.pagination{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid hsl(220,13%,91%);font-size:13px;color:hsl(220,9%,46%)}
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid #e4d8c0;font-size:13px;color:#6b6459}
 .pager{display:flex;gap:4px}
-.pager-btn{padding:4px 10px;border:1px solid hsl(220,13%,87%);border-radius:6px;background:#fff;font-size:12px;cursor:pointer;color:hsl(222,47%,11%);font-weight:500}
-.pager-btn:hover:not(:disabled){background:hsl(252,83%,96%);border-color:hsl(252,83%,57%);color:hsl(252,83%,57%)}
+.pager-btn{padding:4px 10px;border:1px solid #d8c9ab;border-radius:6px;background:#fff;font-size:12px;cursor:pointer;color:#2b2622;font-weight:500}
+.pager-btn:hover:not(:disabled){background:hsl(221,83%,96%);border-color:hsl(221,83%,57%);color:hsl(221,83%,57%)}
 .pager-btn:disabled{opacity:.4;cursor:default}
-.pager-btn.on{background:hsl(252,83%,57%);border-color:hsl(252,83%,57%);color:#fff}
-.empty-state{text-align:center;padding:60px 24px;color:hsl(220,9%,46%)}
-.empty-state svg{width:40px;height:40px;margin:0 auto 12px;display:block;color:hsl(220,13%,80%)}
+.pager-btn.on{background:hsl(221,83%,57%);border-color:hsl(221,83%,57%);color:#fff}
+.empty-state{text-align:center;padding:60px 24px;color:#6b6459}
+.empty-state svg{width:40px;height:40px;margin:0 auto 12px;display:block;color:#c3b088}
 .empty-state p{font-size:13px;margin-top:6px}
 .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
-.badge-element{background:hsl(252,83%,95%);color:hsl(252,83%,40%)}
+.badge-element{background:hsl(221,83%,95%);color:hsl(221,83%,40%)}
 .badge-general{background:#e6f9f0;color:#1a7f4b}
 .badge-bug{background:hsl(0,84%,93%);color:hsl(0,84%,40%)}
 .badge-copy{background:hsl(38,92%,92%);color:hsl(38,92%,30%)}
 .badge-question{background:hsl(217,91%,92%);color:hsl(217,91%,35%)}
 .badge-idea{background:hsl(142,71%,90%);color:hsl(142,71%,28%)}
-.badge-other{background:hsl(252,83%,95%);color:hsl(252,83%,40%)}
-.breadcrumb{color:hsl(220,9%,46%);font-size:12px;max-width:280px}
-.selector{font-family:'SF Mono',Monaco,Consolas,monospace;font-size:11px;color:hsl(220,9%,46%);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.badge-other{background:hsl(221,83%,95%);color:hsl(221,83%,40%)}
+.breadcrumb{color:#6b6459;font-size:12px;max-width:280px}
+.selector{font-family:'SF Mono',Monaco,Consolas,monospace;font-size:11px;color:#6b6459;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .comment-text{max-width:320px}
-.ts{color:hsl(220,9%,46%);font-size:11px;white-space:nowrap}
+.ts{color:#6b6459;font-size:11px;white-space:nowrap}
 .field{margin-bottom:16px}
-.field label{display:block;font-size:13px;font-weight:600;color:hsl(222,47%,20%);margin-bottom:6px}
-.input{width:100%;padding:8px 12px;border:1px solid hsl(220,13%,87%);border-radius:8px;font-size:14px;font-family:inherit;outline:none;background:#fff;color:hsl(222,47%,11%)}
-.input:focus{border-color:hsl(252,83%,57%);box-shadow:0 0 0 3px hsl(252,83%,90%)}
+.field label{display:block;font-size:13px;font-weight:600;color:#403a32;margin-bottom:6px}
+.input{width:100%;padding:8px 12px;border:1px solid #d8c9ab;border-radius:8px;font-size:14px;font-family:inherit;outline:none;background:#fff;color:#2b2622}
+.input:focus{border-color:hsl(221,83%,57%);box-shadow:0 0 0 3px hsl(221,83%,90%)}
 textarea.input{resize:vertical;line-height:1.5}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none}
-.btn-primary{background:hsl(252,83%,57%);color:#fff}.btn-primary:hover{background:hsl(252,83%,48%)}
-.btn-secondary{background:#fff;color:hsl(222,47%,11%);border:1px solid hsl(220,13%,87%)}.btn-secondary:hover{background:hsl(252,83%,96%)}
+.btn-primary{background:hsl(221,83%,57%);color:#fff}.btn-primary:hover{background:hsl(221,83%,48%)}
+.btn-secondary{background:#fff;color:#2b2622;border:1px solid #d8c9ab}.btn-secondary:hover{background:hsl(221,83%,96%)}
 .btn-danger{background:#fff;color:#c0392b;border:1px solid #e0c0bd}.btn-danger:hover{background:#fdf2f2}
 .btn-sm{padding:5px 11px;font-size:12px}
 .row-actions{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;flex-wrap:wrap}
@@ -70,36 +70,36 @@ textarea.input{resize:vertical;line-height:1.5}
 .danger-zone{margin-top:28px;padding:16px;border:1px solid #fccfcf;border-radius:12px;background:#fffafa}
 .danger-zone__title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#c0392b;margin-bottom:10px}
 .alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;background:#e6f9f0;color:#1a7f4b;border:1px solid #b3e8cf;display:none}
-.filter-bar{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid hsl(220,14%,96%);background:hsl(220,14%,98%)}
-.filter-bar select{padding:5px 10px;border:1px solid hsl(220,13%,87%);border-radius:6px;font-size:13px;background:#fff;outline:none;cursor:pointer}
-.filter-bar select:focus{border-color:hsl(252,83%,57%)}
-.ua-cell{font-size:11px;color:hsl(220,9%,46%);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filter-bar{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid #f6efe2;background:#fbf5ea}
+.filter-bar select{padding:5px 10px;border:1px solid #d8c9ab;border-radius:6px;font-size:13px;background:#fff;outline:none;cursor:pointer}
+.filter-bar select:focus{border-color:hsl(221,83%,57%)}
+.ua-cell{font-size:11px;color:#6b6459;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .modal-backdrop{position:fixed;inset:0;background:rgba(15,20,40,.45);z-index:1000;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
 .modal-backdrop.open{opacity:1}
 .modal{background:#fff;border-radius:16px;padding:28px 28px 24px;width:400px;max-width:calc(100vw - 32px);box-shadow:0 8px 40px rgba(0,0,0,.18);transform:translateY(8px) scale(.98);transition:transform .15s,opacity .15s;opacity:0}
 .modal-backdrop.open .modal{transform:none;opacity:1}
 .modal__icon{width:40px;height:40px;border-radius:50%;background:hsl(0,84%,95%);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
 .modal__icon svg{width:20px;height:20px;color:hsl(0,84%,50%)}
-.modal h3{font-size:16px;font-weight:700;color:hsl(222,47%,11%);margin-bottom:8px}
-.modal p{font-size:13px;color:hsl(220,9%,46%);line-height:1.6;margin-bottom:22px}
+.modal h3{font-size:16px;font-weight:700;color:#2b2622;margin-bottom:8px}
+.modal p{font-size:13px;color:#6b6459;line-height:1.6;margin-bottom:22px}
 .modal__actions{display:flex;gap:10px;justify-content:flex-end}
 /* Screenshot lightbox */
 .shot-box{background:#fff;border-radius:16px;padding:16px;max-width:calc(100vw - 48px);max-height:calc(100vh - 48px);box-shadow:0 8px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;transform:translateY(8px) scale(.98);transition:transform .15s,opacity .15s;opacity:0}
 .modal-backdrop.open .shot-box{transform:none;opacity:1}
-.shot-box__head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px;font-size:13px;font-weight:600;color:hsl(222,47%,11%)}
+.shot-box__head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px;font-size:13px;font-weight:600;color:#2b2622}
 /* Side-by-side: screenshot on the left, comment detail on the right. */
 .shot-box__body{display:flex;gap:16px;align-items:stretch;min-height:0;overflow:hidden}
 .shot-box__frame-wrap{flex:1 1 auto;min-width:0;display:flex;align-items:flex-start;justify-content:center;overflow:auto}
-.shot-box__frame{position:relative;display:inline-block;overflow:hidden;border:1px solid hsl(220,13%,91%);border-radius:8px;background:hsl(220,14%,96%);line-height:0}
+.shot-box__frame{position:relative;display:inline-block;overflow:hidden;border:1px solid #e4d8c0;border-radius:8px;background:#f6efe2;line-height:0}
 .shot-box__frame img{display:block;max-width:calc(100vw - 420px);max-height:calc(100vh - 160px);width:auto;height:auto}
 .shot-box__side{flex:0 0 300px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding-right:2px}
 .shot-side__meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.shot-side__email{font-size:12px;font-weight:600;color:hsl(252,83%,50%)}
-.shot-side__element{font-size:11px;color:hsl(220,9%,46%);word-break:break-word}
-.shot-side__comment{font-size:14px;line-height:1.55;color:hsl(222,47%,11%);white-space:pre-wrap;word-break:break-word;background:hsl(220,14%,97%);border:1px solid hsl(220,13%,91%);border-radius:10px;padding:12px}
-.shot-side__date{font-size:11px;color:hsl(220,9%,56%)}
-.shot-pin{position:absolute;width:22px;height:22px;border-radius:50%;background:hsl(252,83%,57%);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);transform:translate(-50%,-50%);pointer-events:none}
-.shot-box__note{font-size:11px;color:hsl(220,9%,56%);margin:auto 0 0}
+.shot-side__email{font-size:12px;font-weight:600;color:hsl(221,83%,50%)}
+.shot-side__element{font-size:11px;color:#6b6459;word-break:break-word}
+.shot-side__comment{font-size:14px;line-height:1.55;color:#2b2622;white-space:pre-wrap;word-break:break-word;background:#f8f2e7;border:1px solid #e4d8c0;border-radius:10px;padding:12px}
+.shot-side__date{font-size:11px;color:#8a8176}
+.shot-pin{position:absolute;width:22px;height:22px;border-radius:50%;background:hsl(221,83%,57%);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);transform:translate(-50%,-50%);pointer-events:none}
+.shot-box__note{font-size:11px;color:#8a8176;margin:auto 0 0}
 /* Narrow screens: stack the comment detail under the screenshot. */
 @media (max-width:720px){
   .shot-box__body{flex-direction:column;overflow:auto}
@@ -107,11 +107,11 @@ textarea.input{resize:vertical;line-height:1.5}
   .shot-box__frame img{max-width:calc(100vw - 96px)}
 }
 .shot-btn{font-size:11px;padding:4px 8px;line-height:1;white-space:nowrap}
-.reply-row td { background: hsl(252,83%,98%); border-left: 3px solid hsl(252,83%,57%); padding-left: 32px; font-size: 12px; }
-.reply-row:hover td { background: hsl(252,83%,95%); }
-.reply-badge { display:inline-block; padding:1px 7px; border-radius:20px; font-size:10px; font-weight:700; background:hsl(252,83%,95%); color:hsl(252,83%,40%); margin-left:6px; cursor:pointer; }
+.reply-row td { background: hsl(221,83%,98%); border-left: 3px solid hsl(221,83%,57%); padding-left: 32px; font-size: 12px; }
+.reply-row:hover td { background: hsl(221,83%,95%); }
+.reply-badge { display:inline-block; padding:1px 7px; border-radius:20px; font-size:10px; font-weight:700; background:hsl(221,83%,95%); color:hsl(221,83%,40%); margin-left:6px; cursor:pointer; }
 .file-trigger{font-size:12px;padding:7px 14px}
-.file-name{font-size:12px;color:hsl(220,9%,46%);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-name{font-size:12px;color:#6b6459;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
 .toast-host{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .toast{padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 6px 24px rgba(15,20,40,.18);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;max-width:420px}
@@ -151,19 +151,20 @@ textarea.input{resize:vertical;line-height:1.5}
     <button class="tab" data-tab="funnels">Funnels</button>
     <button class="tab" data-tab="explanations">Explanations</button>
     <button class="tab" data-tab="versions">Versions</button>
+    <button class="tab" data-tab="brief">Review brief</button>
   </div>
   <div class="tab-body">
 
     <!-- Comments tab -->
     <div class="tab-panel active" id="tab-comments">
       <div class="filter-bar">
-        <label style="font-size:13px;font-weight:600;color:hsl(220,9%,46%)">Type:</label>
+        <label style="font-size:13px;font-weight:600;color:#6b6459">Type:</label>
         <select id="type-filter">
           <option value="">All</option>
           <option value="general">General</option>
           <option value="element">Element</option>
         </select>
-        <label style="font-size:13px;font-weight:600;color:hsl(220,9%,46%)">Version:</label>
+        <label style="font-size:13px;font-weight:600;color:#6b6459">Version:</label>
         <select id="comments-version-filter"><option value="">All versions</option></select>
         <div style="flex:1"></div>
         <button class="btn btn-danger" style="font-size:12px;padding:5px 12px" onclick="clearAllComments()">Clear all comments</button>
@@ -182,7 +183,7 @@ textarea.input{resize:vertical;line-height:1.5}
             </tr>
           </thead>
           <tbody id="comments-body">
-            <tr><td colspan="7" style="text-align:center;padding:40px;color:hsl(220,9%,46%)">Loading…</td></tr>
+            <tr><td colspan="7" style="text-align:center;padding:40px;color:#6b6459">Loading…</td></tr>
           </tbody>
         </table>
       </div>
@@ -204,7 +205,7 @@ textarea.input{resize:vertical;line-height:1.5}
             </tr>
           </thead>
           <tbody id="log-body">
-            <tr><td colspan="3" style="text-align:center;padding:40px;color:hsl(220,9%,46%)">Loading…</td></tr>
+            <tr><td colspan="3" style="text-align:center;padding:40px;color:#6b6459">Loading…</td></tr>
           </tbody>
         </table>
       </div>
@@ -216,8 +217,8 @@ textarea.input{resize:vertical;line-height:1.5}
 
     <!-- Funnels tab -->
     <div class="tab-panel" id="tab-funnels">
-      <div id="funnels-loading" style="padding:40px;text-align:center;color:hsl(220,9%,46%)">Loading…</div>
-      <div id="funnels-empty" style="display:none;padding:40px;text-align:center;color:hsl(220,9%,46%)">
+      <div id="funnels-loading" style="padding:40px;text-align:center;color:#6b6459">Loading…</div>
+      <div id="funnels-empty" style="display:none;padding:40px;text-align:center;color:#6b6459">
         <p style="font-size:13px">No navigation data yet. Share the prototype link to start collecting sessions.</p>
       </div>
       <div id="funnels-content" style="display:none">
@@ -225,8 +226,8 @@ textarea.input{resize:vertical;line-height:1.5}
         <!-- Panel 1: Page Funnel -->
         <div style="margin-bottom:24px;padding:0 16px">
           <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 10px">
-            <h3 style="font-size:13px;font-weight:700;color:hsl(222,47%,11%);margin:0">Page Funnel</h3>
-            <label style="font-size:12px;color:hsl(220,9%,46%);display:flex;align-items:center;gap:6px;cursor:pointer">
+            <h3 style="font-size:13px;font-weight:700;color:#2b2622;margin:0">Page Funnel</h3>
+            <label style="font-size:12px;color:#6b6459;display:flex;align-items:center;gap:6px;cursor:pointer">
               <input type="checkbox" id="funnel-unique"> Unique visitors only
             </label>
           </div>
@@ -243,13 +244,13 @@ textarea.input{resize:vertical;line-height:1.5}
 
         <!-- Panel 2: Session Journeys -->
         <div style="margin-bottom:24px;padding:0 16px">
-          <h3 style="font-size:13px;font-weight:700;color:hsl(222,47%,11%);margin:0 0 10px">Session Journeys</h3>
+          <h3 style="font-size:13px;font-weight:700;color:#2b2622;margin:0 0 10px">Session Journeys</h3>
           <div id="journeys-list"></div>
         </div>
 
         <!-- Panel 3: Time on Page -->
         <div style="margin-bottom:24px;padding:0 16px">
-          <h3 style="font-size:13px;font-weight:700;color:hsl(222,47%,11%);margin:0 0 10px">Time on Page</h3>
+          <h3 style="font-size:13px;font-weight:700;color:#2b2622;margin:0 0 10px">Time on Page</h3>
           <div class="tbl-wrap"><table class="tbl" id="time-table">
             <thead><tr>
               <th>Page</th>
@@ -267,7 +268,7 @@ textarea.input{resize:vertical;line-height:1.5}
     <div class="tab-panel" id="tab-settings">
       <div class="form-pad">
         <div id="save-alert" class="alert">Changes saved.</div>
-        <div id="settings-viewer-note" style="display:none;color:hsl(220,9%,46%);font-size:13px;padding:8px 0">You have viewer access to this organization. Settings can only be changed by an admin.</div>
+        <div id="settings-viewer-note" style="display:none;color:#6b6459;font-size:13px;padding:8px 0">You have viewer access to this organization. Settings can only be changed by an admin.</div>
         <form method="POST" action="/admin/orgs/{{orgId}}/prototypes/{{id}}/settings" id="settings-form">
           <input type="hidden" name="_csrf" value="{{csrfToken}}">
           <input type="hidden" name="expectedOrgId" value="{{orgId}}">
@@ -276,14 +277,14 @@ textarea.input{resize:vertical;line-height:1.5}
             <input class="input" id="proto-name" name="name" type="text" value="{{name}}" required>
           </div>
           <div class="field">
-            <label>Automatically allowed (org members) <span style="font-weight:400;color:hsl(220,9%,46%)">— inherited, read-only</span></label>
-            <textarea class="input" rows="4" readonly style="background:hsl(220,14%,97%)">{{inheritedReviewers}}</textarea>
-            <span style="font-size:11px;color:hsl(220,9%,46%)">Current org admins and viewers can open this prototype's share link by entering their account email — no explicit entry needed.</span>
+            <label>Automatically allowed (org members) <span style="font-weight:400;color:#6b6459">— inherited, read-only</span></label>
+            <textarea class="input" rows="4" readonly style="background:#f8f2e7">{{inheritedReviewers}}</textarea>
+            <span style="font-size:11px;color:#6b6459">Current org admins and viewers can open this prototype's share link by entering their account email — no explicit entry needed.</span>
           </div>
           <div class="field">
-            <label for="allowlist">Explicit reviewers <span style="font-weight:400;color:hsl(220,9%,46%)">(one per line; external people outside the org)</span></label>
+            <label for="allowlist">Explicit reviewers <span style="font-weight:400;color:#6b6459">(one per line; external people outside the org)</span></label>
             <textarea class="input" id="allowlist" name="allowlist" rows="8">{{allowlist}}</textarea>
-            <span style="font-size:11px;color:hsl(220,9%,46%)">Removing an explicit reviewer still leaves access if that email is also a current org member.</span>
+            <span style="font-size:11px;color:#6b6459">Removing an explicit reviewer still leaves access if that email is also a current org member.</span>
           </div>
           <div style="display:flex;gap:10px;margin-top:6px">
             <button type="submit" class="btn btn-primary">Save Changes</button>
@@ -291,12 +292,12 @@ textarea.input{resize:vertical;line-height:1.5}
         </form>
 
         <!-- Reviewer invitations (personal, manually shared) -->
-        <div id="reviewer-invites" style="margin-top:28px;border-top:1px solid hsl(220,13%,91%);padding-top:22px">
+        <div id="reviewer-invites" style="margin-top:28px;border-top:1px solid #e4d8c0;padding-top:22px">
           <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
             <h3 style="font-size:15px;font-weight:700">Reviewer invitations</h3>
             <a href="/admin/orgs/{{orgId}}/reviewer-invitations" style="font-size:12px">Org-wide overview →</a>
           </div>
-          <p style="font-size:12px;color:hsl(220,9%,46%);margin:6px 0 14px;max-width:640px">
+          <p style="font-size:12px;color:#6b6459;margin:6px 0 14px;max-width:640px">
             Each invitation is a personal link for one email. Copy it and share it yourself — DraftKite sends no email.
             Entering the matching email confirms who the reviewer is; it does not verify their inbox.
           </p>
@@ -313,7 +314,7 @@ textarea.input{resize:vertical;line-height:1.5}
               <button type="button" class="btn btn-primary" onclick="riCreate()">Add reviewer</button>
               <span id="ri-msg" style="font-size:12px"></span>
             </div>
-            <div id="ri-link-box" style="display:none;background:hsl(252,83%,97%);border:1px solid hsl(252,83%,90%);border-radius:8px;padding:12px;margin-bottom:16px">
+            <div id="ri-link-box" style="display:none;background:hsl(221,83%,97%);border:1px solid hsl(221,83%,90%);border-radius:8px;padding:12px;margin-bottom:16px">
               <div style="font-size:12px;font-weight:600;margin-bottom:6px" id="ri-link-label">Invitation link (copy and send it yourself)</div>
               <div style="display:flex;gap:8px;align-items:center">
                 <input class="input" id="ri-link-value" readonly style="flex:1;font-family:monospace;font-size:11px" onclick="this.select()">
@@ -326,7 +327,7 @@ textarea.input{resize:vertical;line-height:1.5}
               <thead><tr>
                 <th>Email</th><th>Status</th><th>First opened</th><th>Last activity</th><th></th>
               </tr></thead>
-              <tbody id="ri-body"><tr><td colspan="5" style="color:hsl(220,9%,46%);padding:12px">Loading…</td></tr></tbody>
+              <tbody id="ri-body"><tr><td colspan="5" style="color:#6b6459;padding:12px">Loading…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -341,7 +342,7 @@ textarea.input{resize:vertical;line-height:1.5}
     <!-- Explanations tab -->
     <div class="tab-panel" id="tab-explanations">
       <div class="filter-bar">
-        <label style="font-size:13px;font-weight:600;color:hsl(220,9%,46%)">Version:</label>
+        <label style="font-size:13px;font-weight:600;color:#6b6459">Version:</label>
         <select id="explanations-version"><option value="">All versions</option></select>
       </div>
       <div class="tbl-wrap">
@@ -355,7 +356,7 @@ textarea.input{resize:vertical;line-height:1.5}
             </tr>
           </thead>
           <tbody id="explanations-body">
-            <tr><td colspan="4" style="text-align:center;padding:40px;color:hsl(220,9%,46%)">Loading…</td></tr>
+            <tr><td colspan="4" style="text-align:center;padding:40px;color:#6b6459">Loading…</td></tr>
           </tbody>
         </table>
       </div>
@@ -364,7 +365,7 @@ textarea.input{resize:vertical;line-height:1.5}
     <!-- Versions tab -->
     <div class="tab-panel" id="tab-versions">
       <form id="version-upload-form" class="version-upload" data-org-role="{{orgRole}}"
-            style="display:none;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid hsl(220,14%,96%)" onsubmit="return false">
+            style="display:none;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid #f6efe2" onsubmit="return false">
         <label for="version-file" class="btn btn-secondary file-trigger">Choose file</label>
         <input type="file" id="version-file" accept="{{uploadAccept}}" class="visually-hidden" />
         <span id="version-file-name" class="file-name">No file selected</span>
@@ -384,9 +385,38 @@ textarea.input{resize:vertical;line-height:1.5}
             </tr>
           </thead>
           <tbody id="versions-body">
-            <tr><td colspan="5" style="text-align:center;padding:40px;color:hsl(220,9%,46%)">Loading…</td></tr>
+            <tr><td colspan="5" style="text-align:center;padding:40px;color:#6b6459">Loading…</td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- Review brief tab -->
+    <div class="tab-panel" id="tab-brief">
+      <div style="padding:16px;max-width:760px">
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+          <label style="font-size:13px;font-weight:600;color:#6b6459">Version:</label>
+          <select class="input" id="brief-version" style="max-width:260px"></select>
+          <span id="brief-status" style="font-size:12px;color:#6b6459"></span>
+        </div>
+        <div id="brief-editor" style="display:none">
+          <input class="input" type="text" id="brief-heading" maxlength="120" placeholder="Optional heading (e.g. Welcome to the prototype)" style="width:100%;margin-bottom:8px" />
+          <div style="display:flex;gap:8px;margin-bottom:6px">
+            <button class="btn btn-secondary" id="brief-outline-btn" style="font-size:12px;padding:4px 10px" type="button">Insert starter outline</button>
+            <button class="btn btn-secondary" id="brief-preview-btn" style="font-size:12px;padding:4px 10px" type="button">Preview</button>
+            <span id="brief-bodycount" style="font-size:12px;color:#6b6459;margin-left:auto;align-self:center"></span>
+          </div>
+          <textarea id="brief-body" rows="12" placeholder="Markdown body — paragraphs, headings, lists, links…" style="width:100%;font-family:ui-monospace,monospace;font-size:13px;padding:8px;border:1px solid #e8ddc8;border-radius:6px"></textarea>
+          <div id="brief-preview" style="display:none;margin-top:10px;padding:12px;border:1px solid #e8ddc8;border-radius:6px;background:#fffaf0"></div>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-secondary" id="brief-save-btn" type="button">Save draft</button>
+            <button class="btn btn-primary" id="brief-publish-btn" type="button">Publish brief</button>
+            <button class="btn btn-secondary" id="brief-discard-btn" type="button">Discard draft</button>
+            <button class="btn btn-secondary" id="brief-unpublish-btn" type="button" style="margin-left:auto;color:hsl(0,70%,45%)">Remove published brief</button>
+          </div>
+          <div id="brief-published-note" style="font-size:12px;color:#6b6459;margin-top:10px"></div>
+        </div>
+        <p id="brief-readonly" style="display:none;font-size:13px;color:#6b6459">Only organization admins can edit the review brief.</p>
       </div>
     </div>
 
@@ -448,7 +478,7 @@ const BASE = `/admin/orgs/${ORG_ID}`;
 const PBASE = `${BASE}/prototypes/${PROTO_ID}`;
 const SHARE_TOKEN = '{{shareToken}}';
 const PAGE_SIZE = 25;
-const TAG_COLOR = { bug:'hsl(0,84%,60%)', copy:'hsl(38,92%,50%)', question:'hsl(217,91%,60%)', idea:'hsl(142,71%,45%)', other:'hsl(252,83%,57%)' };
+const TAG_COLOR = { bug:'hsl(0,84%,60%)', copy:'hsl(38,92%,50%)', question:'hsl(217,91%,60%)', idea:'hsl(142,71%,45%)', other:'hsl(221,83%,57%)' };
 
 // Copy the canonical thread link for a comment to the clipboard.
 function copyThreadLink(commentId) {
@@ -473,11 +503,11 @@ function showToast(msg, isError) {
   if (!toast) {
     toast = document.createElement('div');
     toast.id = '__admin-toast';
-    toast.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:hsl(222,47%,15%);color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none';
+    toast.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#332d27;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none';
     document.body.appendChild(toast);
   }
   toast.textContent = msg;
-  toast.style.background = isError ? 'hsl(0,70%,40%)' : 'hsl(222,47%,15%)';
+  toast.style.background = isError ? 'hsl(0,70%,40%)' : '#332d27';
   toast.style.opacity = '1';
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 2500);
@@ -493,6 +523,7 @@ document.querySelectorAll('.tab').forEach(btn => {
     if (btn.dataset.tab === 'funnels') loadFunnels();
     if (btn.dataset.tab === 'explanations') loadExplanations();
     if (btn.dataset.tab === 'versions') loadVersions();
+    if (btn.dataset.tab === 'brief') initBriefTab();
   });
 });
 
@@ -603,7 +634,7 @@ async function loadComments(page) {
           <td style="white-space:nowrap">${esc(r.email)}</td>
           <td><span class="badge badge-${r.type}">${r.type}</span></td>
           <td>${tagBadge(r.tag)}</td>
-          <td>${r.element_label ? `<span style="font-weight:500">${esc(r.element_label)}</span><br><span class="selector" title="${esc(r.element_selector||'')}">${esc(r.element_selector||'')}</span>` : '<span style="color:hsl(220,13%,80%)">—</span>'}</td>
+          <td>${r.element_label ? `<span style="font-weight:500">${esc(r.element_label)}</span><br><span class="selector" title="${esc(r.element_selector||'')}">${esc(r.element_selector||'')}</span>` : '<span style="color:#c3b088">—</span>'}</td>
           <td class="comment-text">${esc(r.comment)}${replyBadge}</td>
           <td class="ts">${fmtDate(r.created_at)}</td>
           <td style="white-space:nowrap;display:flex;gap:6px;align-items:center">
@@ -617,7 +648,7 @@ async function loadComments(page) {
     }).join('');
     renderPager('comments-pager', 'comments-info', totalCount, page, 'loadComments');
   } catch (e) {
-    document.getElementById('comments-body').innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px;color:hsl(220,9%,46%)">Failed to load comments.</td></tr>`;
+    document.getElementById('comments-body').innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px;color:#6b6459">Failed to load comments.</td></tr>`;
   }
 }
 
@@ -743,7 +774,7 @@ function riStatusCell(v){
   else if(v.status==='revoked'){ date=riFmt(v.revokedAt); r='Revoked'; }
   else if(v.status==='archived'){ date=riFmt(v.archivedAt); r='Archived'; }
   return `<span class="badge ${cls}">${esc(label)}</span>`
-    + (date?`<div style="font-size:11px;color:hsl(220,9%,46%);margin-top:2px">${esc(r)} · ${esc(date)}</div>`:'');
+    + (date?`<div style="font-size:11px;color:#6b6459;margin-top:2px">${esc(r)} · ${esc(date)}</div>`:'');
 }
 async function loadReviewerInvitations(){
   const body=document.getElementById('ri-body');
@@ -751,10 +782,10 @@ async function loadReviewerInvitations(){
     const r=await fetch(RI_BASE,{credentials:'include'});
     if(!r.ok){ body.innerHTML='<tr><td colspan="5" style="padding:12px;color:#c0392b">Could not load invitations.</td></tr>'; return; }
     const { invitations }=await r.json();
-    if(!invitations.length){ body.innerHTML='<tr><td colspan="5" style="padding:12px;color:hsl(220,9%,46%)">No reviewer invitations yet.</td></tr>'; return; }
+    if(!invitations.length){ body.innerHTML='<tr><td colspan="5" style="padding:12px;color:#6b6459">No reviewer invitations yet.</td></tr>'; return; }
     body.innerHTML=invitations.map(v=>{
-      const opened=v.firstOpenedAt?riFmt(v.firstOpenedAt):'<span style="color:hsl(220,9%,56%)">Never opened</span>';
-      const active=v.lastActivityAt?riFmt(v.lastActivityAt):'<span style="color:hsl(220,9%,56%)">—</span>';
+      const opened=v.firstOpenedAt?riFmt(v.firstOpenedAt):'<span style="color:#8a8176">Never opened</span>';
+      const active=v.lastActivityAt?riFmt(v.lastActivityAt):'<span style="color:#8a8176">—</span>';
       let actions='';
       if(IS_ADMIN){
         const rev=v.rowRevision;
@@ -850,7 +881,7 @@ function fmtDuration(ms) {
 function renderFunnelTable(data, uniqueOnly) {
   const body = document.getElementById('funnel-body');
   if (!data.funnel.length) {
-    body.innerHTML = '<tr><td colspan="4" style="color:hsl(220,9%,46%);text-align:center;padding:20px">No pages tracked yet.</td></tr>';
+    body.innerHTML = '<tr><td colspan="4" style="color:#6b6459;text-align:center;padding:20px">No pages tracked yet.</td></tr>';
     return;
   }
   const maxSessions = data.funnel[0].sessions || 1;
@@ -859,17 +890,17 @@ function renderFunnelTable(data, uniqueOnly) {
       ? new Set(data.journeys.filter(j => j.pages.includes(row.page)).map(j => j.email)).size
       : row.sessions;
     const pct = maxSessions ? Math.round(count / maxSessions * 100) : 0;
-    const dropColor = row.dropPct > 30 ? 'color:hsl(0,84%,50%)' : 'color:hsl(220,9%,46%)';
+    const dropColor = row.dropPct > 30 ? 'color:hsl(0,84%,50%)' : 'color:#6b6459';
     return `<tr>
       <td><code style="font-size:11px">${esc(row.page)}</code></td>
       <td>${count}</td>
       <td>
         <div style="display:flex;align-items:center;gap:8px">
-          <div style="background:hsl(252,83%,57%);height:6px;border-radius:3px;width:${pct}%;min-width:2px;max-width:120px"></div>
+          <div style="background:hsl(221,83%,57%);height:6px;border-radius:3px;width:${pct}%;min-width:2px;max-width:120px"></div>
           <span>${pct}%</span>
         </div>
       </td>
-      <td style="${i === 0 ? 'color:hsl(220,9%,60%)' : dropColor}">${i === 0 ? '—' : row.dropPct + '%'}</td>
+      <td style="${i === 0 ? 'color:#958c7f' : dropColor}">${i === 0 ? '—' : row.dropPct + '%'}</td>
     </tr>`;
   }).join('');
 }
@@ -891,15 +922,15 @@ function renderFunnels(data) {
   // Journeys
   const jList = document.getElementById('journeys-list');
   if (!data.journeys.length) {
-    jList.innerHTML = '<p style="font-size:13px;color:hsl(220,9%,46%);padding:8px 0">No sessions recorded yet.</p>';
+    jList.innerHTML = '<p style="font-size:13px;color:#6b6459;padding:8px 0">No sessions recorded yet.</p>';
   } else {
     jList.innerHTML = data.journeys.map(j => {
-      const pages = j.pages.map(p => `<code style="background:hsl(220,14%,96%);border:1px solid hsl(220,13%,87%);padding:1px 6px;border-radius:4px;font-size:11px">${esc(p)}</code>`).join(' <span style="color:hsl(220,9%,60%);font-size:12px">→</span> ');
+      const pages = j.pages.map(p => `<code style="background:#f6efe2;border:1px solid #d8c9ab;padding:1px 6px;border-radius:4px;font-size:11px">${esc(p)}</code>`).join(' <span style="color:#958c7f;font-size:12px">→</span> ');
       const pin = j.hadComment ? ' <span title="Had comment">📌</span>' : '';
       const ts = new Date(j.startedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-      return `<div style="padding:10px 0;border-bottom:1px solid hsl(220,13%,91%);font-size:12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
-        <span style="color:hsl(252,83%,50%);font-weight:600;white-space:nowrap">${esc(j.email)}</span>
-        <span style="color:hsl(220,9%,46%);white-space:nowrap">${ts}</span>
+      return `<div style="padding:10px 0;border-bottom:1px solid #e4d8c0;font-size:12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <span style="color:hsl(221,83%,50%);font-weight:600;white-space:nowrap">${esc(j.email)}</span>
+        <span style="color:#6b6459;white-space:nowrap">${ts}</span>
         <span style="flex:1">${pages}${pin}</span>
       </div>`;
     }).join('');
@@ -908,7 +939,7 @@ function renderFunnels(data) {
   // Time on page
   const tBody = document.getElementById('time-body');
   if (!data.timeOnPage.length) {
-    tBody.innerHTML = '<tr><td colspan="3" style="color:hsl(220,9%,46%);text-align:center;padding:20px">Not enough data yet.</td></tr>';
+    tBody.innerHTML = '<tr><td colspan="3" style="color:#6b6459;text-align:center;padding:20px">Not enough data yet.</td></tr>';
   } else {
     tBody.innerHTML = data.timeOnPage.map(r => `
       <tr>
@@ -957,7 +988,7 @@ async function clearAllComments() {
 let _modalCallback = null;
 const MODAL_ICON = {
   danger: { bg: 'hsl(0,84%,95%)', svg: '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="color:hsl(0,84%,50%)"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>' },
-  primary: { bg: 'hsl(252,83%,95%)', svg: '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="color:hsl(252,83%,57%)"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' },
+  primary: { bg: 'hsl(221,83%,95%)', svg: '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="color:hsl(221,83%,57%)"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' },
 };
 
 // Styled confirm dialog. opts.danger (default true) picks the red destructive
@@ -1113,7 +1144,7 @@ async function loadExplanations() {
     explanationsLoaded = true;
   } catch (e) {
     document.getElementById('explanations-body').innerHTML =
-      `<tr><td colspan="4" style="text-align:center;padding:40px;color:hsl(220,9%,46%)">Failed to load explanations.</td></tr>`;
+      `<tr><td colspan="4" style="text-align:center;padding:40px;color:#6b6459">Failed to load explanations.</td></tr>`;
   }
 }
 
@@ -1139,7 +1170,7 @@ function renderExplanations() {
       </td>
     </tr>
     <tr id="exp-edit-row-${ex.id}" style="display:none">
-      <td colspan="4" style="padding:12px 16px;background:hsl(220,14%,98%)">
+      <td colspan="4" style="padding:12px 16px;background:#fbf5ea">
         <textarea class="input" id="exp-edit-ta-${ex.id}" rows="4" style="margin-bottom:8px">${esc(ex.body)}</textarea>
         <div style="display:flex;gap:8px">
           <button class="btn btn-primary" style="font-size:12px;padding:5px 12px" onclick="saveExplanationEdit('${ex.id}')">Save</button>
@@ -1264,7 +1295,7 @@ async function loadVersions() {
     const rows = await resp.json();
     const tbody = document.getElementById('versions-body');
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:40px;color:hsl(220,9%,46%)">No versions yet.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:40px;color:#6b6459">No versions yet.</td></tr>`;
       versionsLoaded = true;
       return;
     }
@@ -1287,9 +1318,144 @@ async function loadVersions() {
     versionsLoaded = true;
   } catch (e) {
     document.getElementById('versions-body').innerHTML =
-      `<tr><td colspan="5" style="text-align:center;padding:40px;color:hsl(220,9%,46%)">Failed to load versions.</td></tr>`;
+      `<tr><td colspan="5" style="text-align:center;padding:40px;color:#6b6459">Failed to load versions.</td></tr>`;
   }
 }
+
+// --- Review brief editor --------------------------------------------------
+const STARTER_OUTLINE = `## About this prototype
+We are exploring a simpler way to configure a campaign.
+
+## Goal of this review
+Can you complete setup without needing an explanation from the team?
+
+## Please focus on
+- Try creating a campaign and enabling advanced delivery.
+- Tell us which labels or steps are unclear.
+- Leave feedback where you get stuck.
+
+## Out of scope / known limitations
+Visual polish and live data are not part of this review. Some buttons are placeholders.`;
+
+let briefTabInit = false;
+let briefState = { version: null, draftRevision: 0, bindingRevision: 0, publishedRevisionId: null };
+
+async function initBriefTab() {
+  if (!IS_ADMIN) {
+    document.getElementById('brief-readonly').style.display = 'block';
+    return;
+  }
+  if (briefTabInit) return;
+  briefTabInit = true;
+  // Populate the version selector from the versions list.
+  let rows = [];
+  try { rows = await (await fetch(PBASE + '/versions')).json(); } catch { /* leave empty */ }
+  const sel = document.getElementById('brief-version');
+  sel.innerHTML = rows.map(v => {
+    const label = v.isCurrent ? 'live' : (v.isDraft ? 'draft' : 'published');
+    return `<option value="${v.version}">v${v.version} · ${label}</option>`;
+  }).join('') || '<option value="">No versions</option>';
+  sel.onchange = loadBrief;
+  document.getElementById('brief-body').addEventListener('input', updateBriefCount);
+  document.getElementById('brief-outline-btn').onclick = () => {
+    const ta = document.getElementById('brief-body');
+    if (!ta.value.trim() || confirm('Replace the current body with the starter outline?')) { ta.value = STARTER_OUTLINE; updateBriefCount(); }
+  };
+  document.getElementById('brief-preview-btn').onclick = previewBrief;
+  document.getElementById('brief-save-btn').onclick = () => briefWrite('save');
+  document.getElementById('brief-publish-btn').onclick = () => briefWrite('publish');
+  document.getElementById('brief-discard-btn').onclick = () => briefWrite('discard');
+  document.getElementById('brief-unpublish-btn').onclick = () => briefWrite('unpublish');
+  if (rows.length) loadBrief();
+}
+
+function briefVersionBase() {
+  return `${PBASE}/versions/${encodeURIComponent(briefState.version)}/review-brief`;
+}
+function updateBriefCount() {
+  const bytes = new Blob([document.getElementById('brief-body').value]).size;
+  const el = document.getElementById('brief-bodycount');
+  el.textContent = `${bytes} / 20480 bytes`;
+  el.style.color = bytes > 20480 ? 'hsl(0,70%,45%)' : '#6b6459';
+}
+
+async function loadBrief() {
+  const sel = document.getElementById('brief-version');
+  briefState.version = sel.value;
+  if (!briefState.version) return;
+  document.getElementById('brief-editor').style.display = 'block';
+  document.getElementById('brief-preview').style.display = 'none';
+  try {
+    const data = await (await fetch(briefVersionBase())).json();
+    briefState.draftRevision = data.draftRevision;
+    briefState.bindingRevision = data.bindingRevision;
+    briefState.publishedRevisionId = data.publishedRevisionId;
+    document.getElementById('brief-heading').value = data.draft.heading || '';
+    document.getElementById('brief-body').value = data.draft.body || '';
+    updateBriefCount();
+    const pub = data.published;
+    document.getElementById('brief-unpublish-btn').style.display = data.publishedRevisionId ? '' : 'none';
+    document.getElementById('brief-published-note').textContent = pub
+      ? `Published: revision ${pub.revisionId.slice(0, 8)}… (updated ${fmtDate(pub.createdAt)}). Reviewers of v${data.version} see this.`
+      : 'No published brief on this version yet.';
+    document.getElementById('brief-status').textContent = '';
+  } catch (e) {
+    document.getElementById('brief-status').textContent = 'Failed to load brief.';
+  }
+}
+
+async function previewBrief() {
+  try {
+    const r = await fetch(briefVersionBase() + '/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': CSRF, 'x-expected-org': ORG_ID },
+      credentials: 'include',
+      body: JSON.stringify({ heading: document.getElementById('brief-heading').value, body: document.getElementById('brief-body').value }),
+    });
+    const data = await r.json();
+    if (!r.ok) { toast(data.error || 'Preview failed', 'error'); return; }
+    const box = document.getElementById('brief-preview');
+    box.innerHTML = (data.heading ? `<h3 style="margin:0 0 8px">${esc(data.heading)}</h3>` : '') + data.bodyHtml;
+    box.style.display = 'block';
+  } catch { toast('Preview failed', 'error'); }
+}
+
+async function briefWrite(action) {
+  const base = briefVersionBase();
+  let method, url, body;
+  if (action === 'save') {
+    method = 'PUT'; url = base + '/draft';
+    body = { heading: document.getElementById('brief-heading').value, body: document.getElementById('brief-body').value, expectedDraftRevision: briefState.draftRevision };
+  } else if (action === 'discard') {
+    if (!confirm('Discard the unsaved draft for this version?')) return;
+    method = 'DELETE'; url = base + '/draft'; body = { expectedDraftRevision: briefState.draftRevision };
+  } else if (action === 'publish') {
+    method = 'PUT'; url = base + '/publication';
+    body = { expectedDraftRevision: briefState.draftRevision, expectedBindingRevision: briefState.bindingRevision };
+  } else if (action === 'unpublish') {
+    if (!confirm('Remove the published brief from this version? Other versions are unaffected.')) return;
+    method = 'DELETE'; url = base + '/publication'; body = { expectedBindingRevision: briefState.bindingRevision };
+  }
+  try {
+    const r = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': CSRF, 'x-expected-org': ORG_ID },
+      credentials: 'include',
+      body: JSON.stringify(body),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 409) { toast('Changed since you loaded it — reloading.', 'error'); await loadBrief(); return; }
+    if (r.status === 422) { toast(data.error || 'Invalid brief', 'error'); return; }
+    if (!r.ok) { toast(data.error || 'Action failed', 'error'); return; }
+    // Success: the publish response says whether it was a prepare (unpublished version).
+    if (action === 'publish') toast(data.prepared ? 'Brief prepared for this version.' : 'Brief published.');
+    else if (action === 'save') toast('Draft saved.');
+    else if (action === 'discard') toast('Draft discarded.');
+    else if (action === 'unpublish') toast('Published brief removed.');
+    await loadBrief();
+  } catch { toast('Action failed', 'error'); }
+}
+
 </script>
 </body>
 </html>

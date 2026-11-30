@@ -7,35 +7,35 @@
 <title>Settings — {{orgName}} — DraftKite (Beta!)</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:hsl(222,47%,11%);background:hsl(220,14%,96%);min-height:100vh}
-a{color:hsl(252,83%,57%);text-decoration:none}
-.topbar{background:hsl(252,83%,57%);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:#2b2622;background:#f6efe2;min-height:100vh}
+a{color:hsl(221,83%,57%);text-decoration:none}
+.topbar{background:hsl(221,83%,57%);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
 .topbar__title{font-weight:700;font-size:15px;color:#fff}
 .topbar a{color:rgba(255,255,255,.9);font-size:13px;font-weight:600}
 .page{max-width:1040px;margin:0 auto;padding:28px 24px}
 .org-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
 h1{font-size:22px}
-.org-id{font-size:11px;color:hsl(220,9%,56%);font-family:monospace}
+.org-id{font-size:11px;color:#8a8176;font-family:monospace}
 /* Settings tab strip: underline-style tabs that link between the Organization
    page (this one) and the org-wide Sharing overview. */
-.settings-tabs{display:flex;gap:4px;border-bottom:1px solid hsl(220,13%,91%);margin:16px 0 24px}
-.settings-tabs a{display:inline-flex;align-items:center;gap:7px;padding:10px 4px;margin-right:20px;font-size:14px;font-weight:600;color:hsl(220,9%,46%);border-bottom:2px solid transparent;margin-bottom:-1px}
-.settings-tabs a:hover{color:hsl(222,47%,11%)}
-.settings-tabs a.active{color:hsl(252,83%,57%);border-bottom-color:hsl(252,83%,57%)}
-.card{background:#fff;border-radius:12px;border:1px solid hsl(220,13%,91%);margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden}
-.card__head{padding:14px 18px;border-bottom:1px solid hsl(220,13%,91%);font-weight:700;font-size:14px}
+.settings-tabs{display:flex;gap:4px;border-bottom:1px solid #e4d8c0;margin:16px 0 24px}
+.settings-tabs a{display:inline-flex;align-items:center;gap:7px;padding:10px 4px;margin-right:20px;font-size:14px;font-weight:600;color:#6b6459;border-bottom:2px solid transparent;margin-bottom:-1px}
+.settings-tabs a:hover{color:#2b2622}
+.settings-tabs a.active{color:hsl(221,83%,57%);border-bottom-color:hsl(221,83%,57%)}
+.card{background:#fff;border-radius:12px;border:1px solid #e4d8c0;margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden}
+.card__head{padding:14px 18px;border-bottom:1px solid #e4d8c0;font-weight:700;font-size:14px}
 .tbl{width:100%;border-collapse:collapse}
-.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:hsl(220,9%,46%);padding:10px 18px;border-bottom:1px solid hsl(220,13%,91%)}
-.tbl td{padding:12px 18px;border-bottom:1px solid hsl(220,14%,96%);font-size:13px}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#6b6459;padding:10px 18px;border-bottom:1px solid #e4d8c0}
+.tbl td{padding:12px 18px;border-bottom:1px solid #f6efe2;font-size:13px}
 .tbl tr:last-child td{border-bottom:none}
-.role{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:hsl(252,83%,95%);color:hsl(252,83%,40%)}
+.role{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:hsl(221,83%,95%);color:hsl(221,83%,40%)}
 .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px}
 .badge-pending{background:hsl(38,92%,92%);color:hsl(38,92%,30%)}
 .badge-accepted{background:#e6f9f0;color:#1a7f4b}
 .badge-revoked,.badge-expired{background:hsl(0,84%,93%);color:hsl(0,84%,40%)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;white-space:nowrap;line-height:1}
-.btn-primary{background:hsl(252,83%,57%);color:#fff}
-.btn-secondary{background:#fff;color:hsl(222,47%,11%);border:1px solid hsl(220,13%,87%)}
+.btn-primary{background:hsl(221,83%,57%);color:#fff}
+.btn-secondary{background:#fff;color:#2b2622;border:1px solid #d8c9ab}
 .btn-danger{background:#fff;color:#c0392b;border:1px solid #e0c0bd}
 /* Small, dense buttons for in-table row actions (Reissue, Revoke, Copy,
    Promote, Remove) so they don't tower over the row text. */
@@ -44,7 +44,7 @@ h1{font-size:22px}
    the table row, without turning the <td> itself into a flex container. */
 .row-actions{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
 .form-pad{padding:16px 18px}
-.input{padding:8px 12px;border:1px solid hsl(220,13%,87%);border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
+.input{padding:8px 12px;border:1px solid #d8c9ab;border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
 /* Select: match the text input's 38px box exactly. We draw our own chevron so
    the gap between label and arrow is consistent across browsers (the native
    chevron sits with inconsistent, often too-tight, padding). */
@@ -63,12 +63,12 @@ select.input{height:38px;padding:0 36px 0 12px;cursor:pointer;line-height:normal
 .invite-link{display:flex;flex-direction:row;align-items:center;gap:8px;max-width:220px}
 .invite-link .link{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:11px}
 /* Icon-only copy button: square, sits inline with the link. */
-.icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;padding:0;border:1px solid hsl(220,13%,87%);border-radius:6px;background:#fff;color:hsl(220,9%,46%);cursor:pointer}
-.icon-btn:hover{background:hsl(220,14%,96%);color:hsl(222,47%,11%)}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;padding:0;border:1px solid #d8c9ab;border-radius:6px;background:#fff;color:#6b6459;cursor:pointer}
+.icon-btn:hover{background:#f6efe2;color:#2b2622}
 .icon-btn svg{width:15px;height:15px}
 .tbl td{vertical-align:middle}
 .mono{font-family:'SF Mono',Monaco,Consolas,monospace;font-size:12px}
-.ts{color:hsl(220,9%,46%);font-size:12px}
+.ts{color:#6b6459;font-size:12px}
 .token-reveal{background:#f0fdf4;border:1px solid #b3e8cf;border-radius:10px;padding:16px;margin-bottom:16px;display:none}
 .token-reveal__label{font-size:12px;font-weight:700;color:#1a7f4b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
 .token-reveal__value{display:flex;gap:8px;align-items:center}
@@ -92,7 +92,7 @@ select.input{height:38px;padding:0 36px 0 12px;cursor:pointer;line-height:normal
     <a href="/admin/orgs/{{orgId}}/members" class="active">Organization</a>
     <a href="/admin/orgs/{{orgId}}/reviewer-invitations">Sharing</a>
   </nav>
-  <p style="color:hsl(220,9%,46%);margin-bottom:20px">Admins have full control: managing members, invitations, tokens, settings, and uploading/publishing prototypes. Viewers can read and comment only.</p>
+  <p style="color:#6b6459;margin-bottom:20px">Admins have full control: managing members, invitations, tokens, settings, and uploading/publishing prototypes. Viewers can read and comment only.</p>
 
   <div class="card">
     <div class="card__head">Members</div>
@@ -110,7 +110,7 @@ select.input{height:38px;padding:0 36px 0 12px;cursor:pointer;line-height:normal
         <button class="btn btn-primary" id="invite-btn">Send invite</button>
         <span class="msg" id="invite-msg"></span>
       </div>
-      <p style="color:hsl(220,9%,46%);font-size:12px;margin-top:10px">Invites are per-email, single-use, and expire after seven days. Copy the generated link and share it.</p>
+      <p style="color:#6b6459;font-size:12px;margin-top:10px">Invites are per-email, single-use, and expire after seven days. Copy the generated link and share it.</p>
     </div>
   </div>
 
@@ -124,7 +124,7 @@ select.input{height:38px;padding:0 36px 0 12px;cursor:pointer;line-height:normal
   <div class="card">
     <div class="card__head">API tokens</div>
     <div class="form-pad">
-      <p style="color:hsl(220,9%,46%);font-size:12px;margin-bottom:14px;line-height:1.6">Tokens let the local-AI MCP client (and other machine callers) pull feedback and push versioned updates through the <code class="mono">/api/v1</code> API. A token is scoped to <strong>this organization</strong> and acts with your current admin role — if you are demoted or removed, it stops working. The secret is shown once at creation; store it in your <code class="mono">.env</code> as <code class="mono">DRAFTKITE_TOKEN</code>.</p>
+      <p style="color:#6b6459;font-size:12px;margin-bottom:14px;line-height:1.6">Tokens let the local-AI MCP client (and other machine callers) pull feedback and push versioned updates through the <code class="mono">/api/v1</code> API. A token is scoped to <strong>this organization</strong> and acts with your current admin role — if you are demoted or removed, it stops working. The secret is shown once at creation; store it in your <code class="mono">.env</code> as <code class="mono">DRAFTKITE_TOKEN</code>.</p>
       <div class="token-reveal" id="reveal">
         <div class="token-reveal__label">New token — copy it now</div>
         <div class="token-reveal__value">
