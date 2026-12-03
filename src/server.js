@@ -125,6 +125,16 @@ app.use('/sdk', express.static(path.join(__dirname, '../public/sdk'), {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   },
 }));
+// Shared decoration for public authentication and invitation screens. Served
+// outside any auth guard so the illustration loads before login. Bounded cache
+// suits these unversioned filenames (no `immutable` until they are
+// content-versioned). Keeps Helmet's default same-origin resource policy — the
+// SDK's cross-origin override above is unrelated and must not be copied here.
+app.use('/entry-art', express.static(path.join(__dirname, '../public/entry-art'), {
+  index: false,
+  dotfiles: 'deny',
+  maxAge: '1h',
+}));
 app.use('/p', deliveryRouter);
 app.use('/review', reviewRouter);
 // Canonical thread pages (plan §3): /prototypes/:prototypeId/threads/:threadId

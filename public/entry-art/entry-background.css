@@ -1,0 +1,122 @@
+/* DraftKite entry scene — ready-to-integrate design reference, 2026-12-02.
+ * Load after _base.css and the screen's existing inline styles.
+ * Keep this stylesheet beside assets/ so its relative URLs work in both the
+ * standalone preview and /entry-art/ after integration.
+ * The host supplies --sky through _base.css. SVG fills preserve the original
+ * hero's paper palette; external SVGs cannot inherit host CSS properties.
+ */
+body.entry-page {
+  --entry-header-height: 0px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  padding: 48px 24px;
+  padding: max(48px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background: var(--sky, #faf7ee);
+}
+
+/* Auto margins center short cards and collapse for taller content. The page
+ * can grow and scroll normally; no fixed-height or overflow-hidden body. */
+.entry-page > .card {
+  flex: 0 0 auto;
+  margin-block: auto;
+  position: relative;
+  z-index: 1;
+  overflow-wrap: anywhere;
+}
+
+.entry-page .entry-scene {
+  position: fixed;
+  inset: var(--entry-header-height) 0 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.entry-scene > span {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.entry-scene__meadow {
+  inset: auto auto 0 50%;
+  width: max(100%, 1100px);
+  height: clamp(150px, 26vh, 240px);
+  height: clamp(150px, 26svh, 240px);
+  transform: translateX(-50%);
+  background-image: url("assets/entry-meadow.svg");
+  background-size: 100% 100%;
+}
+.entry-scene__left, .entry-scene__right {
+  bottom: 24px;
+  width: clamp(260px, 29vw, 440px);
+  height: calc(100% - 48px);
+  background-size: contain;
+  background-position: center bottom;
+}
+.entry-scene__left {
+  right: calc(50% + 240px);
+  background-image: url("assets/entry-left.svg");
+}
+.entry-scene__right {
+  left: calc(50% + 240px);
+  background-image: url("assets/entry-right.svg");
+}
+.entry-scene > .entry-scene__compact { display: none; }
+
+/* The password-upgrade page retains its 52px topbar and existing .page/card
+ * layout. Only the shared scene starts beneath that bar. */
+body.entry-page.entry-page--header {
+  --entry-header-height: 52px;
+  display: block;
+  padding: 0;
+}
+.entry-page--header > .page {
+  position: relative;
+  z-index: 1;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  body.entry-page {
+    padding: 164px 16px 88px;
+    padding: max(164px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(88px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .entry-scene > .entry-scene__left,
+  .entry-scene > .entry-scene__right { display: none; }
+  .entry-scene > .entry-scene__compact {
+    display: block;
+    left: 50%;
+    top: 8px;
+    transform: translateX(-50%);
+    width: min(100%, 520px);
+    height: 144px;
+    background: url("assets/entry-compact.svg") center top / contain no-repeat;
+  }
+  .entry-scene__meadow { height: 150px; }
+  .entry-page--header > .page { padding-top: 164px; padding-bottom: 88px; }
+}
+
+/* Short landscape / keyboard-sized viewports put content first. Some mobile
+ * keyboards shrink only visualViewport; normal document scrolling still
+ * works in that case. Confirm real keyboard behavior on a phone. */
+@media (max-height: 560px) {
+  body.entry-page { padding-block: 24px; }
+  .entry-scene > .entry-scene__left,
+  .entry-scene > .entry-scene__right,
+  .entry-scene > .entry-scene__compact { display: none; }
+  .entry-scene__meadow { height: 100px; }
+  body.entry-page.entry-page--header { padding: 0; }
+  .entry-page--header > .page { padding-top: 24px; padding-bottom: 32px; }
+}
+
+@media (forced-colors: active), print {
+  .entry-page .entry-scene { display: none; }
+}

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 760" width="440" height="760" fill="none">
+<title>Blue paper-plane and green comment kites above the meadow</title>
+<!-- Adapted from the current DraftKite landing hero, 2026-12-02. Static, local SVG; original colors. -->
+<defs>
+<path id="cloud-shape" d="M5 47C-1 34 14 22 28 26C23 10 42 3 57 16C65-1 94-3 104 16C123 6 141 20 139 35C159 24 182 44 168 54C125 60 72 55 20 58C12 59 5 54 5 47Z" />
+            
+<clipPath id="cloud-boundary"><use href="#cloud-shape" /></clipPath>
+            
+<g id="scene-cloud">
+              <use href="#cloud-shape" fill="#fffdf5" />
+              <path d="M-3 44C42 62 121 39 184 48V67H-3Z" fill="#e6ece0" opacity=".7" clip-path="url(#cloud-boundary)" />
+              <use href="#cloud-shape" fill="none" stroke="#b0c1ae" stroke-width="1.1" stroke-linejoin="round" />
+            </g>
+            
+            
+<g id="share-sail">
+              <path d="M0-140Q-48-8-112 125Q-49 84 0 60Q-8-33 0-140Z" fill="#659bc8" />
+              <path d="M0-140Q54-13 123 112Q57 82 0 60Q-8-33 0-140Z" fill="#bdd8e7" />
+              <path d="M0-140Q-8-33 0 60Q9 63 18 67Q3-36 0-140Z" fill="#4b7ea7" />
+              <path d="M0-140Q54-13 123 112Q57 82 0 60Q-49 84-112 125Q-48-8 0-140Z" fill="none" stroke="#2d4035" stroke-width="2.1" stroke-linejoin="round" />
+              <path d="M0-140Q-8-33 0 60" fill="none" stroke="#35483a" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M4-130Q0-38 4 52M-7-116Q-46-6-101 110" fill="none" stroke="#fff5da" stroke-width="1" opacity=".65" />
+              <path d="M-2-135l3 1M-109 119l-1 4M119 106l2 4" stroke="#2d4035" stroke-width="2.2" stroke-linecap="round" />
+              <circle cy="60" r="3" fill="#32493a" />
+            </g>
+            
+            
+<path id="comment-outline" d="M-89-99Q-3-113 91-99Q122-96 125-66Q130-4 121 65Q118 93 88 100Q35 109-8 104L-57 149L-52 100Q-76 100-94 94Q-117 88-120 62Q-127 1-120-66Q-118-94-89-99Z" />
+            
+<clipPath id="comment-boundary"><use href="#comment-outline" /></clipPath>
+            
+<g id="comment-sail">
+              <use href="#comment-outline" fill="#79b2a0" />
+              <g clip-path="url(#comment-boundary)">
+                <path d="M-133-119H137V-62Q24-84-131-52Z" fill="#a0ccba" />
+                <path d="M-130 49Q-14 83 132 52V157H-130Z" fill="#4b8f7c" />
+                <path d="M-114-61Q0-88 116-64" fill="none" stroke="#fff5da" stroke-width="1.2" opacity=".65" />
+                <path d="M-111 66Q-68 84-47 85L-57 149M21 87Q71 89 105 73" fill="none" stroke="#2e6858" stroke-width="1.1" opacity=".65" />
+              </g>
+              <use href="#comment-outline" fill="none" stroke="#2d4035" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+              <g fill="#244d40">
+                <circle cx="-46" cy="-1" r="11" />
+                <circle cy="-1" r="11" />
+                <circle cx="46" cy="-1" r="11" />
+              </g>
+              <path d="M-119-69l7 2m229-1-7 3M-115 69l7-1m222 3-7-1" fill="none" stroke="#35483a" stroke-width="1.8" stroke-linecap="round" />
+              <circle cx="-57" cy="149" r="3" fill="#32493a" />
+            </g>
+            
+<g id="tail-bow"><path d="m0 0-12-8 2 15Zm0 0 13-6-3 14Z" fill="currentColor" /><path d="m-2-1 4 2" stroke="#425340" stroke-width="1" /></g>
+            
+</defs>
+<g transform="translate(44 110) scale(.74)"><use href="#scene-cloud"/></g>
+<g transform="translate(244 469) scale(.65)"><use href="#scene-cloud"/></g>
+<path d="M54 383c-15 0-22 12-14 16s17-8 7-10m-15 20h28M324 356l3 9m-8-4 13-1" stroke="#cdc9b6" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M136.404 353.115C103 471 182 579 203 698" fill="none" stroke="#253d34" stroke-width="1.05" opacity=".64"/><path d="M274.511 260.524C267 441 181 583 208 700" fill="none" stroke="#253d34" stroke-width="1.05" opacity=".64"/><g id="kite-low" transform="translate(145 325) rotate(17) scale(0.49)">
+            <g transform="translate(0 -100)">
+              <g>
+                <path d="M0 158C-19 195 14 211 63 217S145 238 109 290 167 342 196 334C149 355 110 321 114 302S176 218 69 212 4 177 5 158Z" fill="#86b3d2" />
+                <path d="M-2 158C-39 189-6 221 41 237S124 253 115 317" fill="none" stroke="#608cb6" stroke-width="3" />
+                <path d="M5 158C16 184 27 190 74 196S149 216 155 247" fill="none" stroke="#e8b95c" stroke-width="2.4" />
+              </g>
+            </g>
+            <use href="#share-sail" />
+          </g>
+
+          <g id="kite-far" transform="translate(304 215) rotate(12) scale(0.34)">
+            <g transform="translate(-57 -10)">
+              <g>
+                <path d="M0 159C-50 197 25 233-14 279S-55 343-19 386" fill="none" stroke="#455b48" stroke-width="2.2" />
+                <use href="#tail-bow" x="-11" y="192" style="color:#efba54" transform="rotate(-24 -11 192)" />
+                <use href="#tail-bow" x="-7" y="225" style="color:#e7988b" transform="rotate(15 -7 225)" />
+                <use href="#tail-bow" x="-5" y="261" style="color:#9fc7ac" transform="rotate(-17 -5 261)" />
+                <use href="#tail-bow" x="-29" y="298" style="color:#efba54" transform="rotate(25 -29 298)" />
+                <use href="#tail-bow" x="-35" y="335" style="color:#e7988b" transform="rotate(-18 -35 335)" />
+                <use href="#tail-bow" x="-26" y="373" style="color:#9fc7ac" transform="rotate(-28 -26 373)" />
+              </g>
+            </g>
+            <use href="#comment-sail" />
+          </g>
+
+          <ellipse cx="211" cy="732.2" rx="34.2" ry="4.5" fill="#627957" opacity=".13"/><g transform="translate(207 707) rotate(-24) scale(0.9)" stroke="#3e4e3b" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M-21-16h8v11h27v-11h8v35h-8V8h-27v11h-8Z" fill="#d8b784" stroke-width="1.3" />
+            <path d="M-17-12v25M18-12v25" fill="none" stroke="#fff2ca" stroke-width="1" />
+            <path d="M-13-4h27M-13-1h27M-13 2h27M-13 5h27" stroke="#788e7b" stroke-width="1.2" />
+            <path id="winder-loose-end" d="M-18 19C-16 46 31 34 29 21S0 17 15 40" fill="none" stroke-width="1" />
+          </g>
+        
+</svg>

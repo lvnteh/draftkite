@@ -60,6 +60,53 @@ describe('helmet security headers (task 3)', () => {
   });
 });
 
+describe('entry-art public assets — shared auth/invitation decoration', () => {
+  // The /entry-art mount decorates the public login/invitation/review screens.
+  // It must serve anonymously (no auth guard), with a bounded public cache and
+  // Helmet's DEFAULT same-origin resource policy — NOT the /sdk cross-origin
+  // override. Build the mount exactly as src/server.js does, DB-free.
+  const helmet = require('helmet');
+  const path = require('path');
+  const buildApp = () => {
+    const app = express();
+    app.use(helmet({ contentSecurityPolicy: false }));
+    app.use('/entry-art', express.static(path.join(__dirname, '../public/entry-art'), {
+      index: false,
+      dotfiles: 'deny',
+      maxAge: '1h',
+    }));
+    return app;
+  };
+
+  test('serves the stylesheet with the bounded public cache header', async () => {
+    const res = await request(buildApp()).get('/entry-art/entry-background.css');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/text\/css/);
+    expect(res.headers['cache-control']).toMatch(/public/);
+    expect(res.headers['cache-control']).toMatch(/max-age=3600/);
+    // Unversioned filenames: must not be immutable.
+    expect(res.headers['cache-control']).not.toMatch(/immutable/);
+  });
+
+  test.each([
+    'entry-left.svg', 'entry-right.svg', 'entry-compact.svg', 'entry-meadow.svg',
+  ])('serves %s as image/svg+xml', async (file) => {
+    const res = await request(buildApp()).get(`/entry-art/assets/${file}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/image\/svg\+xml/);
+  });
+
+  test('keeps Helmet default same-origin CORP (not the /sdk cross-origin override)', async () => {
+    const res = await request(buildApp()).get('/entry-art/assets/entry-right.svg');
+    expect(res.headers['cross-origin-resource-policy']).toBe('same-origin');
+  });
+
+  test('does not expose a directory index', async () => {
+    const res = await request(buildApp()).get('/entry-art/');
+    expect(res.status).toBe(404);
+  });
+});
+
 describe('rate limiting (task 4) — layered login throttles', () => {
   // The old single 5-per-IP bottleneck was REPLACED (2026-11-30 security plan §8)
   // with layered limiters: a broad IP ceiling (100/15min, all attempts) plus a

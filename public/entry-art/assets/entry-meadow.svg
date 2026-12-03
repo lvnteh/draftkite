@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 200" width="1440" height="200" preserveAspectRatio="none" fill="none">
+<title>Layered sage hills with fine grass and wildflowers</title>
+<!-- Adapted from the current DraftKite landing hero, 2026-12-02. Static, local SVG; original colors. -->
+<defs>
+            <path id="near-hill" d="M-30 182C180 165 344 187 550 180S854 109 1036 115 1320 169 1470 147V205H-30Z" />
+            <clipPath id="grass-boundary"><use href="#near-hill" /></clipPath>
+            <g id="grass-tuft" fill="none" stroke="#627957" stroke-width="1.25" stroke-linecap="round">
+              <path d="M0 0Q-1-9-7-13M0 0Q3-9 8-11M0 0 1-17" />
+            </g>
+            <g id="field-flower" stroke="#627957" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M0 0Q3-12 0-24M1-7Q-9-10-7-15Q0-13 1-7" fill="#d6e4bb" stroke-width="1.1" />
+              <g stroke-width=".8" fill="currentColor">
+                <path d="M0-25C-7-20-11-30-4-30C-9-37 2-39 3-32C9-37 15-28 7-26C13-21 3-16 0-25Z" />
+                <circle cx="2" cy="-27" r="2.1" fill="#edd18a" />
+              </g>
+            </g>
+          </defs>
+          <path d="M-30 173C150 125 280 170 452 167S790 62 975 69 1280 65 1470 113V205H-30Z" fill="#d7e2bd" />
+          <path d="M-30 173C150 125 280 170 452 167S790 62 975 69 1280 65 1470 113" fill="none" stroke="#627957" stroke-width="1.15" opacity=".55" />
+          <use href="#near-hill" fill="#b9cfa0" />
+          <path d="M-20 197C334 176 550 206 783 163S1206 137 1480 195V218H-20Z" fill="#d6e4bb" opacity=".65" clip-path="url(#grass-boundary)" />
+          <path d="M-30 182C180 165 344 187 550 180S854 109 1036 115 1320 169 1470 147" fill="none" stroke="#627957" stroke-width="1.25" opacity=".8" />
+          <g><use href="#grass-tuft" transform="translate(236 185) scale(.7)" /></g>
+          <g><use href="#grass-tuft" transform="translate(531 188) scale(.65)" /></g>
+          <g><use href="#grass-tuft" transform="translate(849 150) scale(.8)" /></g>
+          <g><use href="#grass-tuft" transform="translate(1172 144) scale(.85)" /></g>
+          <g><use href="#grass-tuft" transform="translate(1341 171) scale(.65)" /></g>
+          <g><use href="#field-flower" transform="translate(912 145) rotate(-9)" style="color:#edc578" /></g>
+          <g><use href="#field-flower" transform="translate(1111 139) rotate(8) scale(.85)" style="color:#e5a088" /></g>
+          <g><use href="#field-flower" transform="translate(1286 174) scale(.65)" style="color:#fff6db" /></g>
+          <path d="M729 190q43-5 71-1m323-24q36-2 62 6" fill="none" stroke="#627957" stroke-width=".8" opacity=".3" stroke-linecap="round" />
+        <g style="color:#edc578"><use href="#field-flower" transform="translate(187 180) rotate(-8) scale(.72)"/></g><g style="color:#e5a088"><use href="#field-flower" transform="translate(389 183) rotate(7) scale(.60)"/></g>
+</svg>

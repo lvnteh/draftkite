@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 760" width="440" height="760" fill="none">
+<title>Orange and gold kite, attached ribbons, sun and clouds</title>
+<!-- Adapted from the current DraftKite landing hero, 2026-12-02. Static, local SVG; original colors. -->
+<defs>
+<path id="cloud-shape" d="M5 47C-1 34 14 22 28 26C23 10 42 3 57 16C65-1 94-3 104 16C123 6 141 20 139 35C159 24 182 44 168 54C125 60 72 55 20 58C12 59 5 54 5 47Z" />
+            
+<clipPath id="cloud-boundary"><use href="#cloud-shape" /></clipPath>
+            
+<g id="scene-cloud">
+              <use href="#cloud-shape" fill="#fffdf5" />
+              <path d="M-3 44C42 62 121 39 184 48V67H-3Z" fill="#e6ece0" opacity=".7" clip-path="url(#cloud-boundary)" />
+              <use href="#cloud-shape" fill="none" stroke="#b0c1ae" stroke-width="1.1" stroke-linejoin="round" />
+            </g>
+            
+            
+<g id="sail">
+              <path d="M-102-18Q-22-48 0-140Q-6-84 0-12Q-50-30-102-18Z" fill="#ed7546" />
+              <path d="M0-140Q45-66 118-18Q50-30 0-12Q-6-84 0-140Z" fill="#f5c951" />
+              <path d="M-102-18Q-50-30 0-12Q10 49 0 160Q-29 47-102-18Z" fill="#f3b847" />
+              <path d="M0-12Q50-30 118-18Q32 18 0 160Q10 49 0-12Z" fill="#e6663e" />
+              <path d="M0-140Q-6-84 0-12L15-29Q7-90 0-140Z" fill="#fff8d8" opacity=".22" />
+              <path d="M0-12Q10 49 0 160L13 113Q21 48 0-12Z" fill="#943f27" opacity=".11" />
+              <path d="M0-140Q45-66 118-18Q32 18 0 160Q-29 47-102-18Q-22-48 0-140Z" fill="none" stroke="#2d4035" stroke-width="2.1" stroke-linejoin="round" />
+              <path d="M0-140Q-6-84 0-12T0 160M-102-18Q-50-30 0-12Q50-30 118-18" fill="none" stroke="#35483a" stroke-width="1.35" stroke-linecap="round" />
+              <path d="M-96-19Q-49-35 0-17Q51-35 112-19" fill="none" stroke="#fff5da" stroke-width="1" opacity=".75" />
+              <circle cy="-12" r="2.9" fill="#32493a" />
+              <path d="M-4-136 3-134M111-21l1 6M-99-20l2 5M-3 154l5 1" stroke="#2d4035" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+            
+            
+</defs>
+<circle cx="337" cy="103" r="34" fill="#efd082" stroke="#dbbf7e" stroke-width=".8" opacity=".65"/>
+<g transform="translate(264 71) scale(.68)"><use href="#scene-cloud"/></g>
+<g transform="translate(15 463) scale(.68)"><use href="#scene-cloud"/></g>
+<path d="M353 444c22-3 28-17 13-20-11-2-22 16 7 19m-24 8h38M106 128l3 8m-8-3 12-2" stroke="#cdc9b6" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M223.088 245.475C130 431 130 586 205 699" fill="none" stroke="#253d34" stroke-width="1.05" opacity=".64"/><g id="kite-main" transform="translate(226 255) rotate(-17) scale(0.83)">
+            
+            <g>
+              <path d="M0 160C-7 203 63 223 62 272S15 361 124 395C40 355 69 320 72 280S53 218 25 194 9 170 0 160Z" fill="#efb643" />
+              <path d="M0 160C31 198 10 231 69 251S163 280 153 329C164 301 164 272 107 257S54 239 40 205 8 163 0 160Z" fill="#e56d43" />
+              <path d="M0 160C-31 226 57 241 36 305S53 389 103 409" fill="none" stroke="#3b8b80" stroke-width="2.3" stroke-linecap="round" />
+              <path d="M0 160C27 177 15 213 61 227S144 248 157 278" fill="none" stroke="#df9a9c" stroke-width="3.7" stroke-linecap="round" />
+              <path d="M0 160C-14 195 16 237 48 263S11 349 90 391" fill="none" stroke="#efc753" stroke-width="1.7" stroke-linecap="round" />
+            </g>
+            <use href="#sail" />
+          </g>
+
+          
+          <ellipse cx="211" cy="732.2" rx="34.2" ry="4.5" fill="#627957" opacity=".13"/><g transform="translate(207 707) rotate(-24) scale(0.9)" stroke="#3e4e3b" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M-21-16h8v11h27v-11h8v35h-8V8h-27v11h-8Z" fill="#d8b784" stroke-width="1.3" />
+            <path d="M-17-12v25M18-12v25" fill="none" stroke="#fff2ca" stroke-width="1" />
+            <path d="M-13-4h27M-13-1h27M-13 2h27M-13 5h27" stroke="#788e7b" stroke-width="1.2" />
+            <path id="winder-loose-end" d="M-18 19C-16 46 31 34 29 21S0 17 15 40" fill="none" stroke-width="1" />
+          </g>
+        
+</svg>
