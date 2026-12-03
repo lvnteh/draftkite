@@ -1,716 +1,1218 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="paper">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DraftKite — Turn ideas into forward motion</title>
-<meta name="description" content="DraftKite takes you from early feedback to a better product — one shared workspace for your plans, prototypes, and docs. Share, review in context, and ship the next version.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-/* ============================================================
-   DraftKite · Hero concept — "Kite field"
-   A living scene, not a figure in a box: the sky is the page.
-   Colorfigures *flavour* (hand-inked edges, flat warm fills,
-   tomato/mustard kite) but freed from the skill's frame + engine.
-   Everything drifts on a gentle breeze; cobalt stays the brand accent.
-   ============================================================ */
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7ee">
+  <meta name="description" content="A little feedback. A better next version. Share prototypes, plans, and docs with DraftKite, and keep the conversation close to the work.">
+  <title>DraftKite — Give your ideas a little lift</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&display=swap" rel="stylesheet">
+  <!-- Design system: shared tokens + primitives, single source of truth (_base.css). -->
+  <link rel="stylesheet" href="/_base.css">
+  <script>
+    // Remember the visitor's light/dusk preference between visits.
+    try {
+      if (localStorage.getItem('draftkite-landing-theme') === 'dusk') {
+        document.documentElement.dataset.theme = 'dusk';
+      }
+    } catch (_) { /* The page also works with storage disabled. */ }
+  </script>
+  <style>
+    /* ============================================================
+       DraftKite landing page.
+       Chrome colors, actions, surfaces, borders and semantic states
+       come from the design system (_base.css). Only the LANDING-SPECIFIC
+       atmosphere lives here: the sky, meadow, clouds, drawn ink, section
+       washes, and the independently-branded review sample. A living
+       landscape with original SVG artwork; no engine or build step.
+       ============================================================ */
+    :root {
+      color-scheme: light;
+      --header-height: clamp(68px, 11vh, 98px);
+      /* Paper/sky atmosphere + the drawn illustration palette are defined in
+         the design system (_base.css): --sky, --drawing-ink, --accent, the
+         --hill-*/--grass-ink/--cloud-*/--art-line tokens. Only page-local
+         aliases and computed washes live here. */
+      --paper: var(--sky);
+      --paper-alt: var(--surface-2);
+      --muted: var(--ink-soft);
+      --line: var(--border);
+      --button: var(--primary);
+      --button-ink: var(--primary-ink);
+      --workflow: color-mix(in srgb, var(--bg) 86%, var(--hill-back));
+      --workflow-line: var(--border);
+      --workflow-wash: color-mix(in srgb, var(--surface-2) 64%, var(--hill-front));
+      --closing: color-mix(in srgb, var(--paper) 62%, var(--hill-back));
+      --shadow: #2825200f;
+      /* The review overlay stays light on the independently branded sample. */
+      --review-surface: #ffffff;
+      --review-chrome: #fbfaf8;
+      --review-ink: #282520;
+      --review-muted: #625d54;
+      --review-border: #e6e3dd;
+      --review-outline: #d6d2ca;
+      --display: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --link: var(--primary);
+      --step-fill: var(--primary-tint);
+      --step-ink: var(--primary-active);
+      --step-border: var(--primary-ring);
+      --border-strong: #d6d2ca;
+    }
+    /* Dusk extends the original green atmosphere; the design-system action
+       colors and the light review overlay retain their roles in both themes. */
+    [data-theme="dusk"] {
+      color-scheme: dark;
+      --sky: #202c27;
+      --bg: #252e28;
+      --surface: #303b32;
+      --surface-2: #29352e;
+      --border: #465447;
+      --border-strong: #647260;
+      --ink: #f3efdf;
+      --ink-strong: #faf7ee;
+      --ink-soft: #c1c7b9;
+      --ink-faint: #a9b3a2;
+      --ink-faintest: #73816f;
+      --accent: #f6a078;
+      --link: #a5beff;
+      --workflow: #27362d;
+      --workflow-line: var(--border);
+      --workflow-wash: #34483a;
+      --closing: #2c3e31;
+      --art-line: #62725d;
+      --cloud: #354b40;
+      --cloud-shadow: #2b3f34;
+      --cloud-ink: #647b67;
+      --hill-back: #415a42;
+      --hill-front: #354f39;
+      --hill-light: #4e6847;
+      --grass-ink: #8aa17a;
+      --drawing-ink: #f3efdf;
+      --step-fill: #324358;
+      --step-ink: #c6dbff;
+      --step-border: #486489;
+      --shadow: #00000020;
+    }
+    /* _base.css resets margins to 0 on everything; the landing re-establishes
+       the border-box model and its own typographic rhythm. */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 32px; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--display); font-size: 14px; -webkit-font-smoothing: antialiased; }
+    body::after {
+      content: ''; position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: .018;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.6' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+    }
+    h1, h2, h3, p, figure { margin: 0; }
+    a { color: inherit; text-decoration: none; }
+    a:hover { text-decoration: none; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button:disabled { cursor: default; }
+    svg { display: block; }
+    button svg, a svg { flex-shrink: 0; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--link); outline-offset: 5px; }
+    ::selection { color: var(--primary-active); background: var(--primary-ring); }
+    .wrap { width: min(1248px, calc(100% - 112px)); margin-inline: auto; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .skip-link { position: fixed; top: 12px; left: 12px; padding: 12px 18px; background: var(--ink); color: var(--paper); z-index: 30; transform: translateY(-180%); }
+    .skip-link:focus { transform: none; }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .eyebrow { font-size: 11px; line-height: 1.5; font-weight: 650; letter-spacing: .15em; text-transform: uppercase; }
+    .accent { color: var(--accent); }
+    /* Landing hero/CTA button — a taller, drawn take on the design-system button.
+       Named .lp-button to avoid colliding with _base.css's .btn chrome button. */
+    .lp-button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 21px; border: 1px solid var(--button); border-radius: 8px; padding: 12px 21px; font-size: 14px; font-weight: 600; transition: background .18s, transform .18s, box-shadow .18s; }
+    .lp-button:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--shadow); }
+    .lp-button-primary { background: var(--button); color: var(--button-ink); }
+    .lp-button-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .lp-button-primary:active { background: var(--primary-active); border-color: var(--primary-active); }
+    h1, h2, .brand-name, .surface h3 { color: var(--ink-strong); }
+    .text-link { color: var(--link); }
+    .lp-button-outline { background: transparent; color: var(--ink); border-color: var(--ink); }
+    .text-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; font-weight: 550; }
+    .text-link span { border-bottom: 1px solid var(--line); padding-block: 3px; }
+    .text-link:hover span { border-color: currentColor; }
 
-:root {
-  --radius: 0.5rem;
+    /* A quiet header lets the illustration and headline lead. */
+    .site-header { height: var(--header-height); display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .brand-mark { color: var(--drawing-ink); width: 35px; height: 43px; }
+    .brand-name { font-size: 25px; font-weight: 650; letter-spacing: -.065em; }
+    .beta { align-self: flex-start; margin-top: 5px; margin-left: 1px; font-size: 8px; font-weight: 650; letter-spacing: .06em; color: var(--muted); }
+    .login { font-size: 13px; font-weight: 500; }
+    .login:hover { color: var(--link); }
+    .nav-actions { display: flex; align-items: center; gap: 22px; }
+    .theme-toggle { width: 38px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; }
+    .theme-toggle:hover { background: var(--paper-alt); }
+    .theme-toggle .sun, [data-theme="dusk"] .theme-toggle .moon { display: none; }
+    [data-theme="dusk"] .theme-toggle .sun { display: block; }
 
-  /* paper (sections below the hero) */
-  --paper:      #f6efe2;
-  --paper-line: #e4d8c0;
+    /* One loose cord winds through the page, above the section colors and
+       behind the content. Its route follows the actual layout below. */
+    main { position: relative; isolation: isolate; }
+    .page-thread { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: hidden; }
+    .page-thread path { fill: none; stroke: var(--drawing-ink); stroke-width: 1.5; stroke-dasharray: 10 17; stroke-linecap: round; stroke-linejoin: round; opacity: .52; }
+    .workflow > .wrap, .surfaces > *, .closing > :not(svg) { position: relative; z-index: 2; }
 
-  /* warm day sky */
-  --sky-top:    #cdebf4;
-  --sky-mid:    #e4f2f3;
-  --sky-low:    #fbf3e2;      /* warm haze where sky meets land */
-  --cloud:      #ffffff;
-  --cloud-sh:   #dcecf0;
+    /* Header, hero, and format strip make up the first viewport. The strip
+       keeps its natural height; the hero takes the remaining space. */
+    .opening {
+      background: var(--sky);
+      --hero-room: calc(100vh - var(--header-height) - 80px);
+      --hero-room: calc(100dvh - var(--header-height) - 80px);
+      display: grid; grid-template-rows: minmax(min-content, 1fr) auto;
+      min-height: calc(100vh - var(--header-height));
+      min-height: calc(100dvh - var(--header-height));
+    }
+    .hero { display: grid; grid-template-columns: 1fr 1.12fr; align-items: center; min-height: 0; position: relative; isolation: isolate; }
+    .hero-landscape { position: absolute; inset: 0 auto 0 50%; width: 100vw; transform: translateX(-50%); overflow: hidden; pointer-events: none; z-index: 0; }
+    .hero-hills { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(120px, calc(var(--hero-room) * .265), 190px); }
+    .hero-copy { padding: clamp(18px, calc(var(--hero-room) * .084), 60px) 0 clamp(25px, calc(var(--hero-room) * .094), 67px); position: relative; z-index: 2; }
+    .hero-eyebrow { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+    .hero-eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #dc754a; }
+    h1 { font-weight: 500; font-size: clamp(48px, min(6.35vw, calc(var(--hero-room) * .1285)), 92px); line-height: 1.035; letter-spacing: -.067em; margin: clamp(14px, calc(var(--hero-room) * .0335), 24px) 0 clamp(14px, calc(var(--hero-room) * .032), 23px); }
+    .hero-description { max-width: 387px; color: var(--muted); font-size: clamp(14px, calc(var(--hero-room) * .0224), 16px); line-height: 1.8; }
+    .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 22px; margin-top: clamp(16px, calc(var(--hero-room) * .039), 28px); }
+    .hero-art { position: relative; z-index: 1; align-self: stretch; min-width: 0; min-height: 0; display: flex; align-items: flex-end; margin-right: -28px; }
+    .kite-scene { --ink: var(--drawing-ink); position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .kite-string { fill: none; stroke: var(--ink); stroke-width: 1.2; opacity: .75; }
+    .drone-string { stroke-width: .95; opacity: .5; }
+    .motion-toggle { position: absolute; bottom: clamp(84px, calc(var(--hero-room) * .17), 122px); right: 8px; display: flex; align-items: center; gap: 8px; padding: 7px 8px; min-height: 36px; border: 0; border-radius: 3px; background: transparent; color: var(--ink); font-size: 10px; letter-spacing: .04em; }
+    .motion-toggle:hover { background: var(--paper-alt); }
+    .motion-toggle svg { width: 14px; height: 14px; }
+    .motion-toggle .play, .motion-toggle[aria-pressed="false"] .pause { display: none; }
+    .motion-toggle[aria-pressed="false"] .play { display: block; }
+    .ribbon { transform-box: view-box; transform-origin: 0 160px; animation: ribbon-wave 6s ease-in-out infinite alternate; }
+    .ribbon-slow { animation-duration: 8s; animation-delay: -2s; }
+    .cloud-drift { animation: cloud-drift 26s ease-in-out infinite alternate; }
+    .cloud-drift-slow { animation-duration: 34s; animation-delay: -13s; }
+    .cloud-drift-near { animation-duration: 22s; animation-delay: -7s; }
+    .grass-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: grass-sway 5s ease-in-out infinite alternate; }
+    .grass-sway-late { animation-duration: 6.5s; animation-delay: -2s; }
+    .drone-rotor { transform-box: view-box; transform-origin: 0 0; animation: rotor-turn 1.15s linear infinite; }
+    .drone-rotor-reverse { animation-direction: reverse; animation-delay: -.3s; }
+    .scene-paused .ribbon, .scene-paused .cloud-drift, .scene-paused .grass-sway, .scene-paused .drone-rotor { animation-play-state: paused; }
+    @keyframes ribbon-wave { from { transform: skewX(-2deg) rotate(-1deg); } to { transform: skewX(2deg) rotate(2deg); } }
+    @keyframes cloud-drift { from { transform: translate(-12px, 1px); } to { transform: translate(15px, -2px); } }
+    @keyframes grass-sway { from { transform: skewX(-2deg); } to { transform: skewX(4deg); } }
+    @keyframes rotor-turn { to { transform: rotate(360deg); } }
 
-  /* field */
-  --grass-l:    #a9d884;
-  --grass-m:    #8bc466;
-  --grass-d:    #5f9b45;
-  --hill-far:   #b9dd98;
-  --grass-ink:  #2f5a28;
+    .format-strip { position: relative; z-index: 2; background: var(--paper); display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 27px 0; border-block: 1px solid var(--line); }
+    .format-strip > p { font-size: 18px; font-weight: 500; letter-spacing: -.025em; }
+    .formats { display: flex; align-items: center; gap: 47px; }
+    .format { display: flex; align-items: center; gap: 11px; font-size: 12px; font-weight: 500; }
+    .format .icon { width: 19px; height: 19px; color: var(--muted); }
 
-  /* ink + text */
-  --ink:        #2b2622;
-  --ink-soft:   #525b55;
-  --ink-faint:  #7d857f;
+    /* A small, working review example grounds the metaphor in the product. */
+    .workflow { --line: var(--workflow-line); --wash: var(--workflow-wash); padding-block: 103px 105px; background: var(--workflow); border-block: 1px solid var(--line); }
+    .section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 44px; margin-bottom: 45px; }
+    .section-heading .eyebrow { color: var(--muted); margin-bottom: 19px; }
+    .section-heading h2 { font-size: clamp(34px, 3.6vw, 50px); font-weight: 500; line-height: 1.1; letter-spacing: -.052em; }
+    .workflow-grid { display: grid; grid-template-columns: .64fr 1.5fr; gap: 48px; align-items: center; }
+    .steps { display: grid; }
+    .step { text-align: left; display: grid; grid-template-columns: 31px 1fr 20px; gap: 15px; padding: 24px 0; background: transparent; border: 0; border-bottom: 1px solid var(--line); }
+    .step:first-child { border-top: 1px solid var(--line); }
+    .step-number { width: 29px; height: 29px; display: grid; place-items: center; font-size: 11px; border: 1px solid transparent; border-radius: 50%; color: var(--muted); transition: background .2s; }
+    .step[aria-selected="true"] .step-number { background: var(--step-fill); color: var(--step-ink); border-color: var(--step-border); }
+    .step[aria-selected="true"] > .icon { color: var(--link); }
+    .step-title { display: block; font-size: 18px; font-weight: 550; letter-spacing: -.035em; margin-bottom: 7px; }
+    .step-description { display: block; color: var(--muted); font-size: 12px; line-height: 1.8; max-width: 230px; }
+    .step > .icon { margin-top: 5px; opacity: 0; transform: translateX(-5px); transition: opacity .2s, transform .2s; }
+    .step:hover > .icon, .step[aria-selected="true"] > .icon { opacity: 1; transform: none; }
+    .demo { min-width: 0; container-type: inline-size; }
+    .demo-ground { background: var(--wash); border: 1px solid var(--line); border-radius: 12px; padding: 25px; position: relative; }
+    .browser { border: 1px solid var(--review-outline); border-radius: 8px; background: #fcf0e6; box-shadow: 0 10px 24px #28252009; color: #473a48; overflow: hidden; color-scheme: light; }
+    .browser-bar { height: 35px; display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--review-border); padding: 0 12px; background: var(--review-chrome); }
+    .browser-dot { width: 6px; height: 6px; border: 1px solid var(--review-outline); border-radius: 50%; }
+    .browser-file { flex: 1; text-align: center; font-size: 9px; color: var(--review-muted); padding-right: 24px; }
+    .version { color: var(--review-muted); font-size: 9px; padding: 3px 6px; border: 1px solid var(--review-outline); border-radius: 3px; }
+    .sample-page { padding: 22px 25px 18px; min-height: 510px; position: relative; background: #fcf0e6; }
+    .sample-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 70px; padding-bottom: 13px; border-bottom: 1px solid #e2cec7; }
+    .sample-brand { font-family: Georgia, 'Times New Roman', serif; font-size: 27px; font-weight: 600; font-style: italic; letter-spacing: -.06em; color: #914b3c; }
+    .sample-nav > span:last-child { font-size: 7px; text-transform: uppercase; letter-spacing: .12em; color: #796371; }
+    .sample-hero { display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: 25px; }
+    .sample-copy { min-width: 0; }
+    .sample-overline { text-transform: uppercase; font-size: 7px; letter-spacing: .14em; color: #8b6359; margin-bottom: 12px; }
+    .sample-heading { position: relative; width: fit-content; max-width: 100%; }
+    .sample-title { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: clamp(25px, 4.7cqw, 35px); letter-spacing: -.045em; line-height: 1.03; }
+    .sample-description { margin-top: 12px; font-size: 9px; line-height: 1.65; max-width: 180px; color: #796571; }
+    .sample-action { position: relative; width: fit-content; margin-top: 20px; }
+    .sample-cta { display: inline-flex; align-items: center; gap: 10px; font-size: 9px; font-weight: 600; color: #97513f; padding-block: 7px; border-bottom: 1px solid #c99783; }
+    .sample-cta .icon { width: 13px; height: 13px; }
+    .sample-art { position: relative; min-width: 0; }
+    .sample-illustration { width: 100%; height: 230px; border-radius: 46% 46% 3px 3px; background: #e9d9e0; }
+    .sample-landscape-wide { display: none; }
+    .sample-location { position: absolute; bottom: 12px; left: 15px; right: 15px; color: #fff5e8; font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
+    .sample-bottom { position: absolute; bottom: 18px; left: 25px; right: 25px; display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #e2cec7; margin-top: 20px; padding-top: 11px; font-size: 7px; text-transform: uppercase; letter-spacing: .08em; color: #806a76; }
+    /* The review is an illustration: notes float over the draft, then
+       become checkmarks in the next version. Only the stage tabs interact. */
+    .feedback-pin { position: absolute; z-index: 1; top: -10px; right: -17px; border: 3px solid var(--review-surface); width: 30px; height: 30px; display: grid; place-items: center; background: var(--primary); color: var(--primary-ink); border-radius: 50% 50% 50% 3px; box-shadow: 0 2px 4px #28252020; font-size: 11px; font-weight: 600; transform: rotate(-8deg); }
+    .sample-action .feedback-pin { top: -11px; right: -22px; }
+    .sample-art .feedback-pin { top: 37%; right: 15px; }
+    .pin-check { display: none; width: 16px; height: 16px; stroke-width: 2; }
+    .demo[data-stage="share"] .feedback-pin { display: none; }
+    .demo[data-stage="iterate"] .feedback-pin { background: var(--success); border-radius: 50%; transform: none; }
+    .demo[data-stage="iterate"] .pin-number { display: none; }
+    .demo[data-stage="iterate"] .pin-check { display: block; }
+    .feedback-notes { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    .demo:not([data-stage="feedback"]) .feedback-notes { display: none; }
+    .comment { position: absolute; width: clamp(180px, 29cqw, 238px); border: 1px solid var(--review-border); border-radius: 8px; background: var(--review-surface); color: var(--review-ink); padding: 13px 15px; box-shadow: 3px 5px 0 #2825200b, 0 8px 20px #2825200b; }
+    .comment:nth-child(1) { top: 87px; left: 39%; transform: rotate(-3deg); }
+    .comment:nth-child(2) { bottom: 52px; left: 30px; transform: rotate(2deg); }
+    .comment:nth-child(3) { bottom: 86px; right: 25px; transform: rotate(-2deg); }
+    .comment-person { display: flex; align-items: center; gap: 7px; font-size: 10px; }
+    .avatar { display: grid; place-items: center; flex-shrink: 0; width: 23px; height: 23px; border-radius: 50%; background: var(--warning-bg); color: var(--warning); font-size: 9px; font-weight: 600; }
+    .avatar-maya { background: var(--tag-explanation-bg); color: var(--tag-explanation); }
+    .avatar-theo { background: var(--info-bg); color: var(--info); }
+    .comment-person strong { font-weight: 600; }
+    .comment-number { margin-left: auto; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--primary-tint); color: var(--primary-active); font-size: 9px; }
+    .comment-body { font-size: 12px; line-height: 1.6; margin-top: 9px; }
+    .share-note { position: absolute; right: 25px; bottom: 56px; width: 270px; max-width: calc(100% - 50px); padding: 16px 18px; background: var(--review-surface); color: var(--review-ink); border: 1px solid var(--review-border); border-radius: 8px; box-shadow: 3px 5px 0 #2825200a; transform: rotate(2deg); }
+    .share-note-top { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; }
+    .share-note-top .icon { width: 19px; height: 19px; color: var(--success); }
+    .share-note p { margin-top: 9px; font-size: 10px; color: var(--review-muted); line-height: 1.6; }
+    .demo[data-stage="iterate"] .sample-page { background: #f9e7dc; }
+    .demo[data-stage="iterate"] .sample-nav { margin-bottom: 22px; }
+    .demo[data-stage="iterate"] .sample-hero { grid-template-columns: 1fr; gap: 22px; }
+    .demo[data-stage="iterate"] .sample-copy { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0 24px; align-items: start; }
+    .demo[data-stage="iterate"] .sample-overline { grid-column: 1 / -1; }
+    .demo[data-stage="iterate"] .sample-heading { grid-column: 1; grid-row: 2 / 4; }
+    .demo[data-stage="iterate"] .sample-title { font-size: clamp(31px, 6.3cqw, 46px); line-height: 1.08; letter-spacing: -.05em; }
+    .demo[data-stage="iterate"] .sample-title em { color: #a65a45; font-weight: 400; }
+    .demo[data-stage="iterate"] .sample-description { grid-column: 2; margin-top: 3px; max-width: 190px; font-size: 10px; }
+    .demo[data-stage="iterate"] .sample-action { grid-column: 2; margin-top: 13px; }
+    .demo[data-stage="iterate"] .sample-cta { color: #fff7ec; background: #a55740; border: 0; border-radius: 3px; padding: 11px 14px; font-size: 10px; }
+    .demo[data-stage="iterate"] .sample-illustration { height: 210px; border-radius: 4px; }
+    .demo[data-stage="iterate"] .sample-landscape-original { display: none; }
+    .demo[data-stage="iterate"] .sample-landscape-wide { display: block; }
+    .demo[data-stage="iterate"] .sample-art .feedback-pin { top: 16px; right: 16px; }
+    .demo[data-stage="iterate"] .sample-location { font-size: 9px; }
+    .demo[data-stage="iterate"] .version { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .demo-caption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-top: 15px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .demo-caption span:last-child { font-size: 10px; font-weight: 500; }
 
-  /* brand accent (cobalt, from the live landing) */
-  --primary:     oklch(0.572312 0.213257 258.1474);
-  --primary-ink: #ffffff;
+    .surfaces { padding-top: 73px; padding-bottom: 99px; }
+    .surfaces .section-heading { margin-bottom: 39px; }
+    .surface-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 42px; }
+    .surface-art { width: 76px; height: 68px; margin-bottom: 21px; }
+    .surface h3 { font-size: 19px; font-weight: 550; letter-spacing: -.04em; margin-bottom: 12px; }
+    .surface p { max-width: 310px; color: var(--muted); font-size: 13px; line-height: 1.85; }
+    .surface .text-link { margin-top: 13px; font-size: 11px; gap: 7px; }
+    .surface .text-link .icon { width: 15px; height: 15px; }
 
-  /* kite swatch */
-  --tomato:  #ef6a4c;  --tomato-d: #cf5038;
-  --mustard: #f4b829;  --mustard-d:#d49c1f;
-  --blush:   #f3a6bb;
-  --mint:    #4fb89a;
-  --spar:    #e9eaea;  --spar-d:  #b9c0c2;
-  --cord:    #fffbe0;
+    .closing { position: relative; background: var(--closing); text-align: center; overflow: hidden; padding: 77px 32px 75px; border-block: 1px solid var(--line); }
+    .closing .eyebrow { color: var(--muted); }
+    .closing h2 { margin: 19px auto 19px; font-size: clamp(38px, 4.2vw, 60px); font-weight: 500; line-height: 1.1; letter-spacing: -.05em; position: relative; z-index: 1; }
+    .closing p:not(.eyebrow) { color: var(--muted); font-size: 13px; line-height: 1.8; }
+    .closing .lp-button { margin-top: 26px; }
+    .closing-doodle { width: 240px; height: 310px; position: absolute; left: calc(50% - 590px); top: 33px; color: var(--drawing-ink); }
+    .closing-flight { width: 208px; height: 230px; position: absolute; right: calc(50% - 583px); bottom: -9px; color: var(--art-line); }
+    .site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 22px; padding-block: 30px; }
+    .footer-brand { display: flex; align-items: center; gap: 22px; }
+    .footer-brand .brand { gap: 7px; }
+    .footer-brand .brand-mark { width: 28px; height: 35px; }
+    .footer-brand .brand-name { font-size: 18px; }
+    .footer-brand p { font-size: 10px; color: var(--muted); }
+    .footer-links { display: flex; align-items: center; gap: 23px; color: var(--muted); font-size: 10px; }
+    .footer-links a { padding-block: 10px; color: inherit; }
+    .footer-links a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+    .art-credit { font-size: 9px; }
 
-  --card: #fffaf0;
-  --shadow-chip: 0 2px 0 color-mix(in oklab, var(--ink) 18%, transparent);
-}
-.dark {
-  --paper:     #201c18;
-  --paper-line:#35302a;
-  --sky-top:   #161a2e;
-  --sky-mid:   #20263f;
-  --sky-low:   #2a2336;
-  --cloud:     #37406a;
-  --cloud-sh:  #2a3155;
-  --grass-l:   #4a7f4a;
-  --grass-m:   #3c6b3f;
-  --grass-d:   #2a4f30;
-  --hill-far:  #3a5f3e;
-  --grass-ink: #16321a;
-  --ink:       #f3ece0;
-  --ink-soft:  #cdc6ba;
-  --ink-faint: #9a9488;
-  --primary:   oklch(0.735366 0.146438 245.3652);
-  --primary-ink:#161a2e;
-  --card:      #262033;
-  --spar:      #cfd6d8; --spar-d:#8b9396;
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0; min-height: 100vh;
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-  color: var(--ink);
-  /* the sky IS the page */
-  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 46%, var(--sky-low) 100%);
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-}
-h1, h2, h3, p { margin: 0; }
-svg { display: block; }
-a { color: inherit; text-decoration: none; }
-.font-display { font-family: "Space Grotesk", sans-serif; }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 5; }
-
-/* ---------- header ---------- */
-.bar { display: flex; height: 76px; align-items: center; justify-content: space-between; }
-.brand { display: flex; align-items: center; gap: 10px; }
-.logo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--primary); color: var(--primary-ink); box-shadow: var(--shadow-chip); }
-.brand .name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
-.tag { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; background: var(--mustard); color: #4e4a18; padding: 3px 7px; border-radius: 6px; box-shadow: var(--shadow-chip); }
-.nav-actions { display: flex; align-items: center; gap: 12px; }
-
-/* ---------- buttons ---------- */
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 999px; font-weight: 600; font-size: 15px; border: 1.5px solid transparent; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
-.btn svg { width: 18px; height: 18px; }
-.btn:hover { transform: translateY(-1px); }
-.btn-primary { background: var(--primary); color: var(--primary-ink); border-color: color-mix(in oklab, var(--ink) 28%, var(--primary)); box-shadow: 0 3px 0 color-mix(in oklab, var(--ink) 32%, transparent); }
-.btn-primary:hover { box-shadow: 0 5px 0 color-mix(in oklab, var(--ink) 32%, transparent); }
-.btn-ghost { background: color-mix(in oklab, var(--card) 80%, transparent); color: var(--ink); border-color: color-mix(in oklab, var(--ink) 24%, transparent); box-shadow: 0 3px 0 color-mix(in oklab, var(--ink) 14%, transparent); backdrop-filter: blur(3px); }
-.btn-lg { padding: 14px 24px; font-size: 16px; }
-.btn-icon { padding: 11px; border-radius: 999px; }
-
-/* ---------- hero copy (sits over the sky) ---------- */
-.hero { position: relative; padding: 40px 0 0; min-height: calc(100vh - 76px); }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
-.eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tomato); box-shadow: 0 0 0 3px color-mix(in oklab, var(--tomato) 25%, transparent); }
-h1.headline { font-family: "Space Grotesk", sans-serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.02; font-size: clamp(42px, 6vw, 72px); margin-top: 18px; max-width: 14ch; }
-h1.headline .accent { color: var(--primary); position: relative; }
-h1.headline .accent::after { content: ""; position: absolute; left: 0; right: -4px; bottom: -6px; height: 10px; background: var(--mustard); border-radius: 40% 60% 55% 45% / 90% 90% 100% 100%; opacity: .55; z-index: -1; transform: rotate(-1deg); }
-.sub { margin-top: 22px; font-size: clamp(16px, 2vw, 19px); line-height: 1.6; color: var(--ink-soft); max-width: 30rem; }
-.cta-row { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 14px; }
-
-/* ---------- the scene layer (full-bleed, behind copy) ---------- */
-.scene {
-  position: absolute; top: 0; left: 0; width: 100%; height: 100vh;
-  z-index: 1; pointer-events: none; overflow: hidden;
-}
-.scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-
-/* ======= AMBIENT MOTION ======= */
-@keyframes drift-x { from { transform: translateX(-12%); } to { transform: translateX(112%); } }
-@keyframes kite-bob {
-  0%,100% { transform: translate(0,0) rotate(0deg); }
-  25%     { transform: translate(6px,-10px) rotate(1.4deg); }
-  55%     { transform: translate(-5px,4px) rotate(-1.2deg); }
-  80%     { transform: translate(3px,-5px) rotate(0.6deg); }
-}
-@keyframes tail-wave-1 { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(7deg)} }
-@keyframes tail-wave-2 { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(-11deg)} }
-@keyframes tail-wave-3 { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(14deg)} }
-@keyframes grass-sway { 0%,100%{transform:skewX(0deg)} 50%{transform:skewX(-5deg)} }
-/* each line shares its kite's timing so its top end tracks the bobbing tow point;
-   transform-origin is the ground peg, so it rotates/stretches from there. */
-@keyframes line-follow {
-  0%,100% { transform: rotate(0deg) scaleY(1); }
-  25%     { transform: rotate(0.5deg) scaleY(1.012); }
-  55%     { transform: rotate(-0.42deg) scaleY(0.996); }
-  80%     { transform: rotate(0.26deg) scaleY(1.006); }
-}
-
-/* kites bob on the breeze, each pivoting about its own tow point (view-box coords)
-   so the tow point stays put under its line and only drifts gently. */
-#kite-fly { transform-box: view-box; transform-origin: 980px 300px; animation: kite-bob 7s ease-in-out infinite; }
-#kite2    { transform-box: view-box; transform-origin: 636px 486px; animation: kite-bob 6s ease-in-out infinite -1.3s; }
-#kite3    { transform-box: view-box; transform-origin: 1260px 470px; animation: kite-bob 8.2s ease-in-out infinite -3s; }
-
-/* every tail segment waves (classes, so all three kites inherit it) */
-.k-tail1 { transform-box: fill-box; transform-origin: 50% 0; animation: tail-wave-1 3.2s ease-in-out infinite; }
-.k-tail2 { transform-box: fill-box; transform-origin: 50% 0; animation: tail-wave-2 3.2s ease-in-out infinite .15s; }
-.k-tail3 { transform-box: fill-box; transform-origin: 50% 0; animation: tail-wave-3 3.2s ease-in-out infinite .3s; }
-
-/* each line pivots about its own peg, synced to its kite's bob period */
-#line  { transform-box: view-box; transform-origin: 749px 830px; animation: line-follow 7s ease-in-out infinite; }
-#line2 { transform-box: view-box; transform-origin: 746px 826px; animation: line-follow 6s ease-in-out infinite -1.3s; }
-#line3 { transform-box: view-box; transform-origin: 1094px 798px; animation: line-follow 8.2s ease-in-out infinite -3s; }
-
-.cloud { opacity: .95; }
-.cloud-a { animation: drift-x 48s linear infinite; }
-.cloud-b { animation: drift-x 72s linear infinite; animation-delay: -20s; }
-.cloud-c { animation: drift-x 60s linear infinite; animation-delay: -42s; }
-.cloud-d { animation: drift-x 90s linear infinite; animation-delay: -15s; }
-.cloud-e { animation: drift-x 110s linear infinite; animation-delay: -70s; }
-
-.blade { transform-box: fill-box; transform-origin: 50% 100%; }
-.blade.b1 { animation: grass-sway 4.5s ease-in-out infinite; }
-.blade.b2 { animation: grass-sway 5.2s ease-in-out infinite .4s; }
-.blade.b3 { animation: grass-sway 3.9s ease-in-out infinite .8s; }
-
-@media (prefers-reduced-motion: reduce) {
-  #kite-fly, #kite2, #kite3, .k-tail1, .k-tail2, .k-tail3, #line, #line2, #line3,
-  .cloud-a, .cloud-b, .cloud-c, .cloud-d, .cloud-e, .blade { animation: none !important; }
-}
-
-/* mobile: copy stacks above, scene drops a bit */
-@media (max-width: 760px) {
-  .hero { min-height: auto; padding-bottom: 46vh; }
-  h1.headline { max-width: 18ch; }
-}
-
-/* ======================================================================
-   SECTIONS BELOW THE HERO — same warm / hand-inked language as the scene.
-   The page leaves the sky and settles onto paper; cards are inked cut-outs.
-   ====================================================================== */
-.below { position: relative; z-index: 5; background: var(--paper); }
-/* a soft grassy seam so the hero scene hands off to the paper below */
-.seam { position: relative; z-index: 5; height: 0; }
-
-.section { padding: 88px 0; }
-.section-eyebrow {
-  display: block; text-align: center; font-size: 12px; font-weight: 800;
-  text-transform: uppercase; letter-spacing: .12em; color: var(--ink-soft);
-}
-.section-title {
-  margin: 14px auto 0; max-width: 20ch; text-align: center;
-  font-family: "Space Grotesk", sans-serif; font-weight: 700; letter-spacing: -0.02em;
-  font-size: clamp(30px, 4.2vw, 46px); line-height: 1.05;
-}
-
-/* ---- the loop band — soft grassy green (flat, no gradient) ---- */
-.loop-band {
-  position: relative; overflow: hidden;
-  background: color-mix(in oklab, var(--grass-l) 42%, var(--paper));
-  border-top: 2px solid var(--grass-ink);
-}
-.steps { margin: 48px auto 0; max-width: 1100px; display: grid; gap: 22px; grid-template-columns: repeat(4, 1fr); }
-@media (max-width: 860px) { .steps { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 480px) { .steps { grid-template-columns: 1fr; } }
-.step {
-  background: var(--card); border: 2px solid color-mix(in oklab, var(--ink) 22%, transparent);
-  border-radius: 16px; padding: 24px;
-  box-shadow: 0 4px 0 color-mix(in oklab, var(--ink) 16%, transparent);
-}
-.step .num {
-  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
-  background: color-mix(in oklab, var(--mustard) 32%, var(--card));
-  color: var(--ink); border: 2px solid color-mix(in oklab, var(--ink) 24%, transparent);
-}
-.step .num svg { width: 22px; height: 22px; }
-.step h3 { margin-top: 20px; font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 22px; }
-.step p { margin-top: 8px; font-size: 14.5px; line-height: 1.55; color: var(--ink-soft); }
-
-/* ---- surfaces: two inked cards ---- */
-.surfaces { margin: 0 auto; max-width: 1000px; display: grid; gap: 22px; grid-template-columns: repeat(2, 1fr); }
-@media (max-width: 760px) { .surfaces { grid-template-columns: 1fr; } }
-.surface {
-  background: var(--card); border: 2px solid color-mix(in oklab, var(--ink) 22%, transparent);
-  border-radius: 18px; padding: 34px;
-  box-shadow: 0 5px 0 color-mix(in oklab, var(--ink) 16%, transparent);
-}
-.surface .ic {
-  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
-  background: color-mix(in oklab, var(--mint) 30%, var(--card)); color: var(--ink);
-  border: 2px solid color-mix(in oklab, var(--ink) 22%, transparent);
-}
-.surface .ic svg { width: 20px; height: 20px; }
-.surface h3 { margin-top: 24px; font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 24px; }
-.surface p { margin-top: 12px; line-height: 1.6; color: var(--ink-soft); }
-.learn { margin-top: 24px; display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14.5px; color: var(--primary); }
-.learn svg { width: 17px; height: 17px; }
-
-/* ---- closing CTA on ink (a dusk panel) ---- */
-.closing {
-  position: relative; overflow: hidden; text-align: center;
-  max-width: 1000px; margin: 0 auto; padding: 64px 32px;
-  border-radius: 24px; color: #f3ece0;
-  background:
-    radial-gradient(90% 120% at 82% 14%, color-mix(in oklab, #fff6d8 20%, transparent), transparent 55%),
-    linear-gradient(180deg, #223 0%, #161a2e 100%);
-  border: 2px solid #0d0f1c;
-  box-shadow: 0 18px 50px -24px rgba(0,0,0,.6);
-}
-.closing .eyebrow-ink { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; color: #9fb0d8; }
-.closing h2 { margin: 14px auto 0; max-width: 20ch; font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: clamp(28px, 3.8vw, 42px); line-height: 1.08; }
-.closing p { margin: 16px auto 0; max-width: 42ch; line-height: 1.6; color: #c3cbe4; }
-.closing .cta-row { justify-content: center; }
-.btn-on-ink { background: transparent; color: #f3ece0; border-color: color-mix(in oklab, #fff 40%, transparent); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
-/* a tiny kite drifting in the closing panel's corner */
-.closing-kite { position: absolute; top: 22px; left: 28px; opacity: .9; }
-
-/* ---- footer ---- */
-.foot { border-top: 2px solid var(--grass-ink); background: color-mix(in oklab, var(--grass-l) 42%, var(--paper)); }
-.foot .row { max-width: 1180px; margin: 0 auto; padding: 26px 24px; display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--grass-ink); }
-</style>
+    @media (min-width: 1600px) {
+      .hero-art { margin-right: -50px; }
+    }
+    @media (max-width: 1100px) {
+      .wrap { width: calc(100% - 72px); }
+      .nav-actions { gap: 14px; }
+      .hero { grid-template-columns: 1fr 1fr; }
+      h1 { font-size: clamp(48px, min(7vw, calc(var(--hero-room) * .1285)), 72px); }
+      .hero-art { margin-right: -13px; }
+      .formats { gap: 26px; }
+      .workflow-grid { gap: 35px; grid-template-columns: .85fr 1.5fr; }
+      .closing-doodle { left: -28px; width: 200px; }
+      .closing-flight { right: -45px; }
+    }
+    @media (max-width: 820px) {
+      :root { --header-height: clamp(68px, 10.7vh, 82px); }
+      .wrap { width: calc(100% - 48px); }
+      .site-header { gap: 12px; }
+      .hero { grid-template-columns: 1fr .9fr; }
+      .hero-hills { height: 140px; }
+      h1 { font-size: clamp(45px, min(7.45vw, calc(var(--hero-room) * .1285)), 61px); }
+      .hero-copy { padding-block: clamp(18px, calc(var(--hero-room) * .061), 44px) clamp(25px, calc(var(--hero-room) * .0655), 47px); }
+      .hero-eyebrow { font-size: 9px; }
+      .hero-description { font-size: 14px; max-width: 320px; }
+      .hero-actions { gap: 8px 18px; margin-top: 24px; }
+      .hero-actions .lp-button { font-size: 12px; padding-inline: 16px; gap: 15px; }
+      .hero-art { margin-right: -10px; }
+      .motion-toggle { bottom: 100px; right: 0; }
+      .format-strip { gap: 18px; }
+      .format-strip > p { font-size: 16px; max-width: 250px; }
+      .formats { gap: 22px; }
+      .format { gap: 7px; font-size: 10px; }
+      .workflow { padding-block: 76px; }
+      .section-heading { gap: 30px; }
+      .workflow-grid { gap: 25px; grid-template-columns: .82fr 1.2fr; }
+      .step { grid-template-columns: 25px 1fr; gap: 9px; padding-block: 19px; }
+      .step > .icon { display: none; }
+      .step-title { font-size: 16px; }
+      .step-description { font-size: 11px; }
+      .step-number { width: 24px; height: 24px; font-size: 10px; }
+      .surfaces { padding-block: 61px 72px; }
+      .surface-grid { gap: 26px; }
+      .surface h3 { font-size: 17px; }
+      .surface p { font-size: 12px; }
+      .closing-doodle { left: -58px; width: 165px; opacity: .7; }
+      .closing-flight { width: 150px; right: -57px; }
+      .footer-brand { gap: 15px; }
+      .footer-links { gap: 16px; }
+    }
+    @media (max-width: 600px) {
+      :root { --header-height: 77px; }
+      html { scroll-padding-top: 20px; }
+      .wrap { width: calc(100% - 40px); }
+      .brand { gap: 7px; }
+      .brand-name { font-size: 23px; }
+      .brand-mark { width: 30px; height: 37px; }
+      .beta { font-size: 7px; margin-top: 3px; }
+      .nav-actions { gap: 8px; }
+      .theme-toggle { width: 30px; }
+      .theme-toggle .icon { width: 17px; height: 17px; }
+      .hero { display: flex; flex-direction: column; min-height: auto; }
+      .hero-copy { padding: 42px 0 0; width: 100%; flex-shrink: 0; }
+      .hero-eyebrow { font-size: 9px; }
+      h1 { font-size: clamp(59px, 13.8vw, 80px); margin-block: 22px 24px; line-height: 1.015; }
+      h1 .last-break { display: none; }
+      .hero-description { max-width: 370px; font-size: 14px; line-height: 1.8; }
+      .hero-actions { gap: 13px 20px; margin-top: 24px; }
+      .hero-actions .lp-button { min-height: 48px; font-size: 12px; padding-inline: 17px; }
+      .hero-art { width: min(100%, 460px); align-self: center; flex-shrink: 0; margin: auto 0 0; padding-top: 44px; min-height: 0; }
+      .kite-scene { position: static; height: auto; margin-top: -8px; margin-bottom: 18px; }
+      .motion-toggle { top: 6px; bottom: auto; right: 0; font-size: 9px; }
+      .page-thread path { stroke-width: 1.25; stroke-dasharray: 7 13; opacity: .42; }
+      .format-strip { display: block; padding-block: 23px; }
+      .format-strip > p { max-width: none; font-size: 16px; margin-bottom: 17px; }
+      .formats { justify-content: space-between; gap: 15px; flex-wrap: wrap; }
+      .format { font-size: 10px; gap: 6px; }
+      .format .icon { width: 16px; height: 16px; }
+      .workflow { padding-block: 59px 57px; }
+      .section-heading { display: block; margin-bottom: 28px; }
+      .section-heading .eyebrow { font-size: 10px; margin-bottom: 15px; }
+      .section-heading h2 { font-size: 39px; }
+      .workflow-grid { display: flex; flex-direction: column; gap: 25px; align-items: stretch; }
+      .steps { grid-template-columns: repeat(3, 1fr); gap: 13px; }
+      .step { border-top: 0 !important; border-bottom: 2px solid var(--line); display: flex; align-items: center; gap: 7px; padding-block: 10px 14px; }
+      .step[aria-selected="true"] { border-bottom-color: var(--ink); }
+      .step-number { width: 21px; height: 21px; font-size: 9px; flex-shrink: 0; }
+      .step-title { font-size: 13px; margin: 0; }
+      .step-description { display: none; }
+      .step-title .desktop-word { display: none; }
+      .surfaces { padding-block: 52px 51px; }
+      .surfaces .section-heading { margin-bottom: 32px; }
+      .surface-grid { grid-template-columns: 1fr; gap: 29px; }
+      .surface { position: relative; padding-left: 84px; }
+      .surface-art { position: absolute; top: 0; left: 0; width: 65px; height: 62px; }
+      .surface h3 { font-size: 18px; }
+      .surface p { max-width: 350px; font-size: 12px; }
+      .surface .text-link { margin-top: 8px; }
+      .closing { padding: 53px 22px 155px; }
+      .closing .eyebrow { font-size: 10px; }
+      .closing h2 { font-size: clamp(35px, 9vw, 47px); margin-block: 19px 18px; }
+      .closing p:not(.eyebrow) { font-size: 12px; max-width: 260px; margin-inline: auto; }
+      .closing-doodle { width: 110px; height: auto; top: auto; bottom: 9px; left: 8px; opacity: 1; }
+      .closing-flight { display: none; }
+      .closing .lp-button { font-size: 13px; margin-top: 24px; }
+      .site-footer { padding-block: 27px; gap: 16px; }
+      .footer-brand { width: 100%; justify-content: space-between; }
+      .footer-brand p { font-size: 9px; }
+      .footer-links { width: 100%; gap: 22px; flex-wrap: wrap; }
+      .art-credit { margin-left: auto; font-size: 8px; }
+    }
+    @media (max-width: 360px) {
+      .wrap { width: calc(100% - 32px); }
+      .beta { display: none; }
+      .nav-actions { gap: 3px; }
+      .hero-actions { gap: 8px; }
+      .hero-actions .lp-button { font-size: 11px; padding-inline: 12px; gap: 10px; }
+      .formats { gap: 15px 10px; }
+      .format { font-size: 9px; }
+      .format .icon { width: 14px; }
+      .section-heading h2 { font-size: 35px; }
+      .step { gap: 5px; }
+      .step-title { font-size: 12px; }
+      .surface { padding-left: 74px; }
+    }
+    @media (min-width: 601px) and (max-width: 1100px) {
+      .workflow-grid { grid-template-columns: 1fr; gap: 28px; }
+      .steps { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+      .step { grid-template-columns: 29px 1fr; gap: 10px; border-top: 0 !important; border-bottom-width: 2px; padding-block: 12px 18px; }
+      .step[aria-selected="true"] { border-bottom-color: var(--ink); }
+      .step > .icon { display: none; }
+      .step-title { font-size: 16px; }
+      .step-description { font-size: 11px; }
+    }
+    @container (max-width: 600px) {
+      .demo-ground { padding: 18px; }
+      .sample-page { padding: 19px; }
+      .sample-hero { gap: 18px; }
+      .sample-illustration { height: 200px; }
+      .comment { padding: 12px; }
+      .comment-body { font-size: 11px; }
+    }
+    @container (max-width: 440px) {
+      .demo-ground { padding: 16px 13px; }
+      .sample-page { padding: 17px 14px 14px; min-height: 0; }
+      .sample-nav { margin-bottom: 22px; gap: 8px; }
+      .sample-brand { font-size: 23px; }
+      .sample-nav > span:last-child { font-size: 6px; max-width: 100px; text-align: right; line-height: 1.5; }
+      .sample-hero { gap: 16px; grid-template-columns: 1.1fr .9fr; }
+      .sample-overline { font-size: 6px; line-height: 1.5; margin-bottom: 8px; }
+      .sample-title { font-size: 26px; }
+      .sample-description { font-size: 8px; }
+      .sample-action { margin-top: 13px; }
+      .sample-cta { font-size: 8px; gap: 5px; }
+      .sample-illustration { height: 205px; }
+      .sample-location { font-size: 6px; left: 9px; right: 9px; line-height: 1.5; }
+      .sample-bottom { position: static; font-size: 6px; gap: 8px; line-height: 1.6; margin-top: 25px; }
+      .feedback-pin { width: 27px; height: 27px; font-size: 10px; border-width: 2px; right: -9px; }
+      .sample-action .feedback-pin { right: -20px; top: -14px; }
+      .sample-art .feedback-pin { right: 10px; }
+      .feedback-notes { position: relative; display: grid; gap: 15px; margin: 27px 3px 6px; }
+      .comment { position: relative; width: 86%; max-width: 240px; padding: 11px 12px; }
+      .comment:nth-child(1), .comment:nth-child(2), .comment:nth-child(3) { inset: auto; }
+      .comment:nth-child(2) { justify-self: end; }
+      .comment-person { font-size: 10px; }
+      .comment-body { font-size: 11px; line-height: 1.55; margin-top: 7px; }
+      .share-note { position: relative; inset: auto; margin: 24px 3px 8px; width: auto; max-width: none; padding: 13px; }
+      .demo[data-stage="iterate"] .sample-copy { grid-template-columns: 1fr; }
+      .demo[data-stage="iterate"] .sample-heading { grid-column: 1; grid-row: auto; width: fit-content; }
+      .demo[data-stage="iterate"] .sample-title { font-size: 37px; }
+      .demo[data-stage="iterate"] .sample-description { grid-column: 1; font-size: 9px; max-width: 230px; margin-top: 13px; }
+      .demo[data-stage="iterate"] .sample-action { grid-column: 1; margin-top: 14px; }
+      .demo[data-stage="iterate"] .sample-illustration { height: 135px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
 </head>
 <body>
-
-<!-- ===================== THE SCENE (full-bleed) ===================== -->
-<div class="scene" aria-hidden="true">
-  <!-- clouds: a wide canvas so they can drift across -->
-  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-    <!-- soft sun glow + three fluffy cloud shapes (single outline each, no inner seams) -->
+  <a class="skip-link" href="#main">Skip to content</a>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden">
     <defs>
-      <radialGradient id="sun" cx="78%" cy="16%" r="40%">
-        <stop offset="0%" stop-color="#fff6d8" stop-opacity="0.9"/>
-        <stop offset="100%" stop-color="#fff6d8" stop-opacity="0"/>
-      </radialGradient>
-      <!-- cloud 1 — wide, low, three big bumps -->
-      <path id="cloud1" fill="var(--cloud)"
-        d="M44 84
-           a26 26 0 0 1 -6 -50
-           a30 30 0 0 1 48 -18
-           a32 32 0 0 1 54 2
-           a28 28 0 0 1 46 20
-           a24 24 0 0 1 2 46
-           a18 18 0 0 1 -14 6
-           H58
-           a18 18 0 0 1 -14 -6 Z"/>
-      <!-- cloud 2 — tall and round, two tall bumps -->
-      <path id="cloud2" fill="var(--cloud)"
-        d="M46 86
-           a30 30 0 0 1 -2 -56
-           a34 34 0 0 1 58 -6
-           a26 26 0 0 1 40 18
-           a24 24 0 0 1 -2 44
-           a18 18 0 0 1 -14 6
-           H60
-           a16 16 0 0 1 -14 -6 Z"/>
-      <!-- cloud 3 — small, lumpy, four little bumps -->
-      <path id="cloud3" fill="var(--cloud)"
-        d="M40 70
-           a20 20 0 0 1 -2 -40
-           a22 22 0 0 1 36 -8
-           a20 20 0 0 1 34 0
-           a22 22 0 0 1 36 6
-           a18 18 0 0 1 0 36
-           a14 14 0 0 1 -12 6
-           H52
-           a14 14 0 0 1 -12 -6 Z"/>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+      <symbol id="arrow-up" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="code" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 8h18m-12 4-3 3 3 3m6-6 3 3-3 3"/></symbol>
+      <symbol id="document" viewBox="0 0 24 24"><path d="M13 3H5v18h14V9zm0 0v6h6M8 13h8m-8 4h6"/></symbol>
+      <symbol id="branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="19" r="2.5"/><path d="M6 7.5v9m0-3c7 0 12-1 12-5"/></symbol>
+      <symbol id="brand-kite" viewBox="0 0 38 48">
+        <path d="M20 2Q25 12 35 16Q23 22 16 33Q14 21 3 17Q16 12 20 2Z" fill="#f1bd53"/>
+        <path d="M20 2Q25 12 35 16L18 17Z" fill="#e8784c"/>
+        <path d="m18 17 17-1Q23 22 16 33Z" fill="#83b5a0"/>
+        <path d="M20 2Q25 12 35 16Q23 22 16 33Q14 21 3 17Q16 12 20 2ZM20 2 16 33M3 17l32-1M16 33c-7 8 8 7 1 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
     </defs>
-    <rect x="0" y="0" width="1440" height="900" fill="url(#sun)"/>
-
-    <!-- drifting clouds. Size scales with altitude: high = large (near),
-         low near the grass = small (far), to read as depth. -->
-    <!-- high, large -->
-    <g class="cloud cloud-a"><use href="#cloud1" x="40" y="80" transform="scale(1.25)" transform-origin="40 80"/></g>
-    <!-- high, large, different shape -->
-    <g class="cloud cloud-c" opacity="0.95"><use href="#cloud2" x="540" y="60" transform="scale(1.1)" transform-origin="540 60"/></g>
-    <!-- mid, medium -->
-    <g class="cloud cloud-b" opacity="0.95"><use href="#cloud3" x="300" y="250" transform="scale(0.85)" transform-origin="300 250"/></g>
-    <!-- low, small (far) -->
-    <g class="cloud cloud-d" opacity="0.9"><use href="#cloud1" x="140" y="640" transform="scale(0.5)" transform-origin="140 640"/></g>
-    <!-- lower, smallest (farthest) -->
-    <g class="cloud cloud-e" opacity="0.82"><use href="#cloud2" x="780" y="700" transform="scale(0.4)" transform-origin="780 700"/></g>
   </svg>
 
-  <!-- the field + kite: anchored to the bottom, centred under the viewport -->
-  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice">
-    <!-- round grassy field (a little knoll poking up at the bottom) -->
-    <g>
-      <!-- solid grass fills the whole bottom edge so it meets the page below flatly -->
-      <rect x="-20" y="840" width="1480" height="120" fill="var(--grass-m)"/>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="DraftKite home">
+      <svg class="brand-mark" aria-hidden="true"><use href="#brand-kite"/></svg>
+      <span class="brand-name">DraftKite</span><span class="beta">BETA</span>
+    </a>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dusk colors" aria-pressed="false" title="Switch to dusk colors">
+        <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 15.6A8.4 8.4 0 0 1 8.4 4 8.4 8.4 0 1 0 20 15.6Z"/></svg>
+        <svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
+      <a class="login" href="/admin/login">Log in</a>
+    </div>
+  </header>
 
-      <!-- clip so the sunlit crown can never spill past the ridge outline -->
-      <defs>
-        <clipPath id="knoll-clip">
-          <path d="M -40 884 C 150 850 300 866 470 830 C 600 802 690 772 760 774 C 900 778 1050 816 1190 802 C 1330 788 1430 834 1520 874 L 1520 1240 L -40 1240 Z"/>
-        </clipPath>
-      </defs>
-
-      <!-- a broad, low distant hill on the left, sweeping up to meet the main ridge (far & small) -->
-      <path d="M -60 892 C 120 806 280 802 430 858 L 430 1000 L -60 1000 Z"
-            fill="var(--grass-m)" stroke="var(--grass-ink)" stroke-width="3" stroke-linejoin="round"/>
-
-      <!-- field shadow / far side (kept smooth, sits lower & behind) -->
-      <ellipse cx="760" cy="1120" rx="820" ry="300" fill="var(--grass-d)" stroke="var(--grass-ink)" stroke-width="3"/>
-      <!-- top of the knoll: a gently bumpy ridge rolling across the width -->
-      <path d="M -40 884 C 150 850 300 866 470 830 C 600 802 690 772 760 774 C 900 778 1050 816 1190 802 C 1330 788 1430 834 1520 874 L 1520 1240 L -40 1240 Z"
-            fill="var(--grass-m)"/>
-      <!-- sunlit crown, clipped to the knoll so it never crosses the ridge.
-           Tapers off to the left (no hard vertical edge). -->
-      <path d="M -80 980 C 160 900 420 838 760 820 C 760 930 400 940 -80 1010 Z" fill="var(--grass-l)" opacity="0.6" clip-path="url(#knoll-clip)"/>
-      <!-- inked ridge line (same bumpy curve) -->
-      <path d="M -40 884 C 150 850 300 866 470 830 C 600 802 690 772 760 774 C 900 778 1050 816 1190 802 C 1330 788 1430 834 1520 874"
-            fill="none" stroke="var(--grass-ink)" stroke-width="3" stroke-linecap="round"/>
-
-      <!-- little grass tufts along the crown -->
-      <!-- a few small wildflowers dotted along the crown (they nod in the breeze) -->
-      <g stroke-linecap="round" stroke-linejoin="round">
-        <!-- flower 1 — mustard, left -->
-        <g class="blade b1">
-          <path d="M470 876 q -3 -20 1 -34" fill="none" stroke="var(--grass-ink)" stroke-width="3"/>
-          <path d="M471 858 q -11 -3 -14 -12 q 11 0 14 7" fill="var(--grass-l)" stroke="var(--grass-ink)" stroke-width="2"/>
-          <g stroke="var(--ink)" stroke-width="2.4">
-            <circle cx="471" cy="836" r="6" fill="var(--mustard)"/>
-            <circle cx="483" cy="840" r="6" fill="var(--mustard)"/>
-            <circle cx="479" cy="828" r="6" fill="var(--mustard)"/>
-            <circle cx="465" cy="828" r="6" fill="var(--mustard)"/>
-            <circle cx="461" cy="840" r="6" fill="var(--mustard)"/>
-          </g>
-          <circle cx="472" cy="834" r="4.5" fill="var(--tomato-d)" stroke="var(--ink)" stroke-width="2"/>
-        </g>
-        <!-- flower 2 — tomato, center-ish (taller) -->
-        <g class="blade b2">
-          <path d="M702 846 q -4 -26 1 -44" fill="none" stroke="var(--grass-ink)" stroke-width="3"/>
-          <path d="M704 822 q 13 -4 17 -14 q -12 -1 -17 8" fill="var(--grass-l)" stroke="var(--grass-ink)" stroke-width="2"/>
-          <g stroke="var(--ink)" stroke-width="2.4">
-            <circle cx="703" cy="800" r="6.5" fill="var(--tomato)"/>
-            <circle cx="716" cy="804" r="6.5" fill="var(--tomato)"/>
-            <circle cx="712" cy="791" r="6.5" fill="var(--tomato)"/>
-            <circle cx="696" cy="791" r="6.5" fill="var(--tomato)"/>
-            <circle cx="691" cy="804" r="6.5" fill="var(--tomato)"/>
-          </g>
-          <circle cx="703" cy="798" r="5" fill="var(--mustard)" stroke="var(--ink)" stroke-width="2"/>
-        </g>
-        <!-- flower 3 — white/cobalt, right -->
-        <g class="blade b3">
-          <path d="M932 872 q -3 -20 2 -34" fill="none" stroke="var(--grass-ink)" stroke-width="3"/>
-          <path d="M932 856 q -11 -3 -14 -12 q 11 0 14 7" fill="var(--grass-l)" stroke="var(--grass-ink)" stroke-width="2"/>
-          <g stroke="var(--ink)" stroke-width="2.4">
-            <circle cx="934" cy="834" r="6" fill="var(--cloud)"/>
-            <circle cx="946" cy="838" r="6" fill="var(--cloud)"/>
-            <circle cx="942" cy="826" r="6" fill="var(--cloud)"/>
-            <circle cx="926" cy="826" r="6" fill="var(--cloud)"/>
-            <circle cx="922" cy="838" r="6" fill="var(--cloud)"/>
-          </g>
-          <circle cx="934" cy="832" r="4.5" fill="var(--primary)" stroke="var(--ink)" stroke-width="2"/>
-        </g>
-        <!-- a couple of tiny buds for balance -->
-        <g class="blade b1">
-          <path d="M572 880 q -2 -14 1 -24" fill="none" stroke="var(--grass-ink)" stroke-width="3"/>
-          <circle cx="573" cy="852" r="5" fill="var(--mustard)" stroke="var(--ink)" stroke-width="2.4"/>
-        </g>
-        <g class="blade b3">
-          <path d="M832 852 q -2 -14 2 -24" fill="none" stroke="var(--grass-ink)" stroke-width="3"/>
-          <circle cx="834" cy="824" r="5" fill="var(--tomato)" stroke="var(--ink)" stroke-width="2.4"/>
-        </g>
-      </g>
-    </g>
-
-    <!-- ===== reusable kite art (tow point at local 0,0; diamond rises upward) =====
-         Colours come from --sail-a / --sail-b set per instance. Tail + bow-ties
-         live inside #k-tail* groups so they wave; animation is applied per use. -->
-    <defs>
-      <g id="kite-art">
-        <!-- tail: three waving segments hanging from the bottom tip (local 0,0) -->
-        <g fill="none" stroke-linecap="round">
-          <g class="k-tail1">
-            <path d="M0 0 q 10 44 -2 86" stroke="var(--ink)" stroke-width="7"/>
-            <path d="M0 0 q 10 44 -2 86" stroke="var(--sail-a)" stroke-width="4"/>
-            <g class="k-tail2">
-              <path d="M-2 86 q -16 42 4 84" stroke="var(--ink)" stroke-width="7"/>
-              <path d="M-2 86 q -16 42 4 84" stroke="var(--sail-b)" stroke-width="4"/>
-              <path d="M-11 88 l20 -4 M-11 84 l20 4" stroke="var(--ink)" stroke-width="2.5"/>
-              <g class="k-tail3">
-                <path d="M2 170 q 18 40 -4 82" stroke="var(--ink)" stroke-width="7"/>
-                <path d="M2 170 q 18 40 -4 82" stroke="var(--sail-a)" stroke-width="4"/>
-                <path d="M-9 172 l20 -4 M-9 168 l20 4" stroke="var(--ink)" stroke-width="2.5"/>
+  <main id="main">
+    <svg class="page-thread" id="page-thread" aria-hidden="true" focusable="false" hidden><path id="page-thread-path"/></svg>
+    <div class="opening">
+      <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-landscape" aria-hidden="true">
+        <svg class="hero-hills" viewBox="0 0 1440 200" preserveAspectRatio="none">
+          <defs>
+            <path id="near-hill" d="M-30 182C180 165 344 187 550 180S854 109 1036 115 1320 169 1470 147V205H-30Z"/>
+            <clipPath id="grass-boundary"><use href="#near-hill"/></clipPath>
+            <g id="grass-tuft" fill="none" stroke="var(--grass-ink)" stroke-width="1.25" stroke-linecap="round">
+              <path d="M0 0Q-1-9-7-13M0 0Q3-9 8-11M0 0 1-17"/>
+            </g>
+            <g id="field-flower" stroke="var(--grass-ink)" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M0 0Q3-12 0-24M1-7Q-9-10-7-15Q0-13 1-7" fill="var(--hill-light)" stroke-width="1.1"/>
+              <g stroke-width=".8" fill="currentColor">
+                <path d="M0-25C-7-20-11-30-4-30C-9-37 2-39 3-32C9-37 15-28 7-26C13-21 3-16 0-25Z"/>
+                <circle cx="2" cy="-27" r="2.1" fill="#edd18a"/>
               </g>
             </g>
-          </g>
-        </g>
-        <!-- sail: 4 triangles. tips: top(0,-204) left(-68,-86) right(76,-94) bottom(0,0) centre(0,-90) -->
-        <polygon points="0,-204 -68,-86 0,-90" fill="var(--sail-a)"/>
-        <polygon points="0,-204 76,-94 0,-90" fill="var(--sail-b)"/>
-        <polygon points="-68,-86 0,0 0,-90" fill="var(--sail-b)"/>
-        <polygon points="76,-94 0,0 0,-90" fill="var(--sail-a)"/>
-        <!-- spars -->
-        <line x1="0" y1="-208" x2="0" y2="4" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
-        <line x1="0" y1="-208" x2="0" y2="4" stroke="var(--spar)" stroke-width="2.4" stroke-linecap="round"/>
-        <line x1="-72" y1="-86" x2="80" y2="-94" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
-        <line x1="-72" y1="-86" x2="80" y2="-94" stroke="var(--spar)" stroke-width="2.4" stroke-linecap="round"/>
-        <!-- silhouette ink -->
-        <polygon points="0,-204 76,-94 0,0 -68,-86" fill="none" stroke="var(--ink)" stroke-width="4.5" stroke-linejoin="round"/>
-        <!-- tip caps + boss -->
-        <circle cx="0" cy="-204" r="7" fill="var(--primary)" stroke="var(--ink)" stroke-width="3"/>
-        <circle cx="-68" cy="-86" r="6.5" fill="var(--primary)" stroke="var(--ink)" stroke-width="3"/>
-        <circle cx="76" cy="-94" r="6.5" fill="var(--primary)" stroke="var(--ink)" stroke-width="3"/>
-        <circle cx="0" cy="0" r="7" fill="var(--primary)" stroke="var(--ink)" stroke-width="3"/>
-        <circle cx="0" cy="-90" r="6" fill="var(--ink)"/>
-      </g>
-
-      <!-- ===== kite shaped like the SEND / paper-plane icon ===== -->
-      <!-- tow point at local 0,0; body is a send glyph rising above it -->
-      <g id="kite-send">
-        <!-- tail -->
-        <g fill="none" stroke-linecap="round">
-          <g class="k-tail1">
-            <path d="M0 0 q 10 40 -2 78" stroke="var(--ink)" stroke-width="6"/>
-            <path d="M0 0 q 10 40 -2 78" stroke="var(--sail-a)" stroke-width="3.4"/>
-            <g class="k-tail2">
-              <path d="M-2 78 q -14 38 4 76" stroke="var(--ink)" stroke-width="6"/>
-              <path d="M-2 78 q -14 38 4 76" stroke="var(--sail-b)" stroke-width="3.4"/>
-              <path d="M-10 80 l18 -4 M-10 76 l18 4" stroke="var(--ink)" stroke-width="2.2"/>
-            </g>
-          </g>
-        </g>
-        <!-- paper-plane body: bottom vertex meets the tow point (0,0) so the line connects there -->
-        <g transform="translate(0 -40)">
-          <!-- main triangle wing (sail-a) -->
-          <path d="M0 -92 L 78 70 L 4 40 Z" fill="var(--sail-a)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
-          <!-- near wing (sail-b) -->
-          <path d="M0 -92 L -78 70 L 4 40 Z" fill="var(--sail-b)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
-          <!-- centre crease -->
-          <path d="M0 -92 L 4 40" fill="none" stroke="var(--ink)" stroke-width="3"/>
-        </g>
-        <!-- tip caps (brand wink) at the three points -->
-        <circle cx="0" cy="-132" r="6.5" fill="var(--primary)" stroke="var(--ink)" stroke-width="3"/>
-        <circle cx="78" cy="30" r="6" fill="var(--primary)" stroke="var(--ink)" stroke-width="3"/>
-        <circle cx="-78" cy="30" r="6" fill="var(--primary)" stroke="var(--ink)" stroke-width="3"/>
-        <circle cx="0" cy="0" r="6.5" fill="var(--primary)" stroke="var(--ink)" stroke-width="3"/>
-      </g>
-
-      <!-- ===== kite shaped like the COMMENT / speech-bubble icon ===== -->
-      <g id="kite-bubble">
-        <!-- tail -->
-        <g fill="none" stroke-linecap="round">
-          <g class="k-tail1">
-            <path d="M0 0 q 10 40 -2 78" stroke="var(--ink)" stroke-width="6"/>
-            <path d="M0 0 q 10 40 -2 78" stroke="var(--sail-a)" stroke-width="3.4"/>
-            <g class="k-tail2">
-              <path d="M-2 78 q -14 38 4 76" stroke="var(--ink)" stroke-width="6"/>
-              <path d="M-2 78 q -14 38 4 76" stroke="var(--sail-b)" stroke-width="3.4"/>
-              <path d="M-10 80 l18 -4 M-10 76 l18 4" stroke="var(--ink)" stroke-width="2.2"/>
-            </g>
-          </g>
-        </g>
-        <!-- rounded speech bubble with a little tail-nub at the bottom (toward the line) -->
-        <g transform="translate(0 -96)">
-          <path d="M -72 -78
-                   H 72 a24 24 0 0 1 24 24
-                   V 40 a24 24 0 0 1 -24 24
-                   H 26 L 0 96 L -8 64
-                   H -72 a24 24 0 0 1 -24 -24
-                   V -54 a24 24 0 0 1 24 -24 Z"
-                fill="var(--sail-a)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
-          <!-- three dots (a thread) -->
-          <circle cx="-40" cy="-8" r="9" fill="var(--sail-b)" stroke="var(--ink)" stroke-width="3"/>
-          <circle cx="0"   cy="-8" r="9" fill="var(--sail-b)" stroke="var(--ink)" stroke-width="3"/>
-          <circle cx="40"  cy="-8" r="9" fill="var(--sail-b)" stroke="var(--ink)" stroke-width="3"/>
-        </g>
-        <!-- tow boss -->
-        <circle cx="0" cy="0" r="6.5" fill="var(--primary)" stroke="var(--ink)" stroke-width="3"/>
-      </g>
-
-      <!-- ===== a little "button" chip that rides a kite line (git-branch glyph) ===== -->
-      <!-- a small joint where the kite line changes direction slightly -->
-      <circle id="line-joint" r="6" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/>
-    </defs>
-
-    <!-- ===== KITE 2 (small, mint/cobalt) — shares the SAME peg, flies left-of-centre ===== -->
-    <g id="line2">
-      <path d="M636 486 L 684 622 L 712 731 L 746 826" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round" opacity="0.8"/>
-      <path d="M636 486 L 684 622 L 712 731 L 746 826" fill="none" stroke="#fffbe0" stroke-width="1" stroke-linejoin="round"/>
-      <use href="#line-joint" transform="translate(684 622)"/>
-      <use href="#line-joint" transform="translate(712 731)"/>
-    </g>
-    <g id="kite2" style="--sail-a:var(--mint);--sail-b:#bcd6f2">
-      <use href="#kite-send" transform="translate(636 486) scale(0.6)"/>
-    </g>
-
-    <!-- ===== KITE 3 (smallest, blush/mustard) — DIFFERENT peg further right ===== -->
-    <!-- its own winder peg on the knoll -->
-    <g>
-      <rect x="1086" y="792" width="6" height="22" rx="3" fill="var(--ink)"/>
-      <rect x="1098" y="792" width="6" height="22" rx="3" fill="var(--ink)"/>
-      <rect x="1083" y="799" width="24" height="6" rx="3" fill="var(--tomato)" stroke="var(--ink)" stroke-width="2"/>
-    </g>
-    <g id="line3">
-      <path d="M1260 470 L 1190 601 L 1144 706 L 1094 798" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" opacity="0.78"/>
-      <path d="M1260 470 L 1190 601 L 1144 706 L 1094 798" fill="none" stroke="#fffbe0" stroke-width="0.9" stroke-linejoin="round"/>
-      <use href="#line-joint" transform="translate(1190 601)"/>
-      <use href="#line-joint" transform="translate(1144 706)"/>
-    </g>
-    <g id="kite3" style="--sail-a:var(--blush);--sail-b:var(--mustard)">
-      <use href="#kite-bubble" transform="translate(1260 470) scale(0.5)"/>
-    </g>
-
-    <!-- ===== KITE 1 (main, tomato/mustard) — the hero kite ===== -->
-    <!-- flying line: from the tow point up on the kite down to a peg on the grass.
-         Gently bowed (catenary-ish) rather than ruler-straight; top meets the tow point. -->
-    <g id="line">
-      <path d="M980 302 L 884 513 L 818 682 L 749 830" fill="none" stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round" opacity="0.85"/>
-      <path d="M980 302 L 884 513 L 818 682 L 749 830" fill="none" stroke="#fffbe0" stroke-width="1.2" stroke-linejoin="round"/>
-      <use href="#line-joint" transform="translate(884 513)"/>
-      <use href="#line-joint" transform="translate(818 682)"/>
-    </g>
-    <!-- little winder peg where the lines meet the grass (shared by kite 1 & 2) -->
-    <g>
-      <rect x="738" y="826" width="7" height="26" rx="3" fill="var(--ink)"/>
-      <rect x="752" y="826" width="7" height="26" rx="3" fill="var(--ink)"/>
-      <rect x="735" y="834" width="27" height="7" rx="3" fill="var(--mustard)" stroke="var(--ink)" stroke-width="2"/>
-    </g>
-
-    <g id="kite-fly" style="--sail-a:var(--tomato);--sail-b:var(--mustard)">
-      <use href="#kite-art" transform="translate(980 300)"/>
-    </g>
-  </svg>
-</div>
-
-<!-- ===================== PAGE CONTENT (over the sky) ===================== -->
-<header class="wrap">
-  <div class="bar">
-    <div class="brand">
-      <span class="logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg></span>
-      <span class="name">DraftKite</span>
-      <span class="tag">Beta</span>
-    </div>
-    <div class="nav-actions">
-      <button type="button" id="theme-toggle" class="btn btn-ghost btn-icon" aria-label="Switch theme" title="Switch theme" aria-pressed="false">
-        <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-      </button>
-      <a href="/admin/login" class="btn btn-primary">Start sharing
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-      </a>
-    </div>
-  </div>
-</header>
-
-<main class="wrap hero">
-  <span class="eyebrow"><span class="dot"></span> Share · review · launch</span>
-  <h1 class="headline">Turn ideas into <span class="accent">forward motion.</span></h1>
-  <p class="sub">DraftKite takes you from early feedback to a better product — one shared workspace for your plans, prototypes, and docs. Give it a line and watch it fly.</p>
-  <div class="cta-row">
-    <a href="/admin/login" class="btn btn-primary btn-lg">Start sharing
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-    </a>
-    <a href="/docs" class="btn btn-ghost btn-lg">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-      Open a repository
-    </a>
-  </div>
-</main>
-
-<!-- ===================== BELOW THE HERO (same aesthetic) ===================== -->
-<div class="below">
-
-  <!-- One simple loop -->
-  <section class="section loop-band">
-    <div class="wrap">
-      <p class="section-eyebrow">One simple loop</p>
-      <h2 class="section-title">Feedback moves the work forward.</h2>
-      <div class="steps">
-        <article class="step">
-          <span class="num"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg></span>
-          <h3>Share</h3>
-          <p>Publish a plan or prototype to a private review group.</p>
-        </article>
-        <article class="step">
-          <span class="num"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>
-          <h3>Review</h3>
-          <p>Capture feedback directly beside the work it refers to.</p>
-        </article>
-        <article class="step">
-          <span class="num"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v6h6"/><path d="M21 12A9 9 0 0 0 6 5.3L3 8"/><path d="M21 22v-6h-6"/><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7"/></svg></span>
-          <h3>Iterate</h3>
-          <p>Upload a new version without losing the conversation.</p>
-        </article>
-        <article class="step">
-          <span class="num"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg></span>
-          <h3>Decide</h3>
-          <p>Resolve open threads and preserve the reasoning.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Surfaces -->
-  <section class="section">
-    <div class="wrap surfaces">
-      <article class="surface">
-        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg></span>
-        <h3>For prototypes and plans</h3>
-        <p>Invite a focused group, collect comments in place, and share a fresh version when it is ready.</p>
-        <span class="learn">Learn more <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-      </article>
-      <article class="surface">
-        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg></span>
-        <h3>For repository knowledge</h3>
-        <p>Open GitHub as a readable wiki, annotate documents, and send the discussion back to the files.</p>
-        <span class="learn">Learn more <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-      </article>
-    </div>
-  </section>
-
-  <!-- Closing CTA -->
-  <section class="section" style="padding-top:0">
-    <div class="wrap">
-      <div class="closing">
-        <!-- a tiny kite drifting in the corner, in brand accent -->
-        <svg class="closing-kite" width="54" height="80" viewBox="0 0 54 80" aria-hidden="true">
-          <line x1="27" y1="30" x2="20" y2="78" stroke="#fffbe0" stroke-width="1.4" opacity="0.6"/>
-          <polygon points="27,4 8,27 27,30" fill="#4fb89a"/>
-          <polygon points="27,4 46,25 27,30" fill="#f4b829"/>
-          <polygon points="8,27 27,50 27,30" fill="#f4b829"/>
-          <polygon points="46,25 27,50 27,30" fill="#4fb89a"/>
-          <polygon points="27,4 46,25 27,50 8,27" fill="none" stroke="#0d0f1c" stroke-width="2.4" stroke-linejoin="round"/>
+          </defs>
+          <path d="M-30 173C150 125 280 170 452 167S790 62 975 69 1280 65 1470 113V205H-30Z" fill="var(--hill-back)"/>
+          <path d="M-30 173C150 125 280 170 452 167S790 62 975 69 1280 65 1470 113" fill="none" stroke="var(--grass-ink)" stroke-width="1.15" opacity=".55"/>
+          <use href="#near-hill" fill="var(--hill-front)"/>
+          <path d="M-20 197C334 176 550 206 783 163S1206 137 1480 195V218H-20Z" fill="var(--hill-light)" opacity=".65" clip-path="url(#grass-boundary)"/>
+          <path d="M-30 182C180 165 344 187 550 180S854 109 1036 115 1320 169 1470 147" fill="none" stroke="var(--grass-ink)" stroke-width="1.25" opacity=".8"/>
+          <g class="grass-sway"><use href="#grass-tuft" transform="translate(236 185) scale(.7)"/></g>
+          <g class="grass-sway grass-sway-late"><use href="#grass-tuft" transform="translate(531 188) scale(.65)"/></g>
+          <g class="grass-sway"><use href="#grass-tuft" transform="translate(849 150) scale(.8)"/></g>
+          <g class="grass-sway grass-sway-late"><use href="#grass-tuft" transform="translate(1172 144) scale(.85)"/></g>
+          <g class="grass-sway"><use href="#grass-tuft" transform="translate(1341 171) scale(.65)"/></g>
+          <g class="grass-sway grass-sway-late"><use href="#field-flower" transform="translate(912 145) rotate(-9)" style="color:#edc578"/></g>
+          <g class="grass-sway"><use href="#field-flower" transform="translate(1111 139) rotate(8) scale(.85)" style="color:#e5a088"/></g>
+          <g class="grass-sway grass-sway-late"><use href="#field-flower" transform="translate(1286 174) scale(.65)" style="color:#fff6db"/></g>
+          <path d="M729 190q43-5 71-1m323-24q36-2 62 6" fill="none" stroke="var(--grass-ink)" stroke-width=".8" opacity=".3" stroke-linecap="round"/>
         </svg>
-        <p class="eyebrow-ink">Get started</p>
-        <h2>Your next version is one conversation away.</h2>
-        <p>Share your plans, prototypes, and docs, collect feedback in one place, and turn it into better products, faster.</p>
-        <div class="cta-row">
-          <a href="/admin/login" class="btn btn-primary btn-lg">Start sharing
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-          </a>
-          <a href="/docs" class="btn btn-on-ink btn-lg">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-            Open a repository
-          </a>
+      </div>
+      <div class="hero-copy">
+        <h1 id="hero-title">When ideas <br> need a little<br>lift.</h1>
+        <p class="hero-description">Space for your prototypes to take flight. <br> Bring people in early, gather real feedback,<br>turn signal into action. </p>
+        <div class="hero-actions">
+          <a class="lp-button lp-button-primary" href="/admin/signup">Share your first draft <svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></a>
+        </div>
+      </div>
+
+      <figure class="hero-art" aria-label="Three colorful kites and a little four-rotor drone fly above green hills and wildflowers, all tethered to a wooden winder. A blue paper-plane share icon flies on the left, a large orange kite in the middle, and a green comment bubble with three dots on the right.">
+        <svg class="kite-scene" id="kite-scene" viewBox="0 0 700 710" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+          <defs>
+            <path id="cloud-shape" d="M5 47C-1 34 14 22 28 26C23 10 42 3 57 16C65-1 94-3 104 16C123 6 141 20 139 35C159 24 182 44 168 54C125 60 72 55 20 58C12 59 5 54 5 47Z"/>
+            <clipPath id="cloud-boundary"><use href="#cloud-shape"/></clipPath>
+            <g id="scene-cloud">
+              <use href="#cloud-shape" fill="var(--cloud)"/>
+              <path d="M-3 44C42 62 121 39 184 48V67H-3Z" fill="var(--cloud-shadow)" opacity=".7" clip-path="url(#cloud-boundary)"/>
+              <use href="#cloud-shape" fill="none" stroke="var(--cloud-ink)" stroke-width="1.1" stroke-linejoin="round"/>
+            </g>
+            <!-- Each sail is four curved fabric panels, with a bowed spar.
+                 The fine outer ink and flat color follow the moodboard. -->
+            <g id="sail">
+              <path d="M-102-18Q-22-48 0-140Q-6-84 0-12Q-50-30-102-18Z" fill="var(--sail-a, #ed7546)"/>
+              <path d="M0-140Q45-66 118-18Q50-30 0-12Q-6-84 0-140Z" fill="var(--sail-b, #f5c951)"/>
+              <path d="M-102-18Q-50-30 0-12Q10 49 0 160Q-29 47-102-18Z" fill="var(--sail-c, #f3b847)"/>
+              <path d="M0-12Q50-30 118-18Q32 18 0 160Q10 49 0-12Z" fill="var(--sail-d, #e6663e)"/>
+              <path d="M0-140Q-6-84 0-12L15-29Q7-90 0-140Z" fill="#fff8d8" opacity=".22"/>
+              <path d="M0-12Q10 49 0 160L13 113Q21 48 0-12Z" fill="#943f27" opacity=".11"/>
+              <path d="M0-140Q45-66 118-18Q32 18 0 160Q-29 47-102-18Q-22-48 0-140Z" fill="none" stroke="#2d4035" stroke-width="2.1" stroke-linejoin="round"/>
+              <path d="M0-140Q-6-84 0-12T0 160M-102-18Q-50-30 0-12Q50-30 118-18" fill="none" stroke="#35483a" stroke-width="1.35" stroke-linecap="round"/>
+              <path d="M-96-19Q-49-35 0-17Q51-35 112-19" fill="none" stroke="#fff5da" stroke-width="1" opacity=".75"/>
+              <circle cy="-12" r="2.9" fill="#32493a"/>
+              <path d="M-4-136 3-134M111-21l1 6M-99-20l2 5M-3 154l5 1" stroke="#2d4035" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <!-- The left kite keeps the original share/send icon silhouette:
+                 two folded wings, an open notch, and a tow point at the fold. -->
+            <g id="share-sail">
+              <path d="M0-140Q-48-8-112 125Q-49 84 0 60Q-8-33 0-140Z" fill="var(--sail-a, #659bc8)"/>
+              <path d="M0-140Q54-13 123 112Q57 82 0 60Q-8-33 0-140Z" fill="var(--sail-b, #bdd8e7)"/>
+              <path d="M0-140Q-8-33 0 60Q9 63 18 67Q3-36 0-140Z" fill="var(--sail-fold, #4b7ea7)"/>
+              <path d="M0-140Q54-13 123 112Q57 82 0 60Q-49 84-112 125Q-48-8 0-140Z" fill="none" stroke="#2d4035" stroke-width="2.1" stroke-linejoin="round"/>
+              <path d="M0-140Q-8-33 0 60" fill="none" stroke="#35483a" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M4-130Q0-38 4 52M-7-116Q-46-6-101 110" fill="none" stroke="#fff5da" stroke-width="1" opacity=".65"/>
+              <path d="M-2-135l3 1M-109 119l-1 4M119 106l2 4" stroke="#2d4035" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cy="60" r="3" fill="#32493a"/>
+            </g>
+            <!-- A bowed comment-bubble sail. Its speech point is also the
+                 kite's tow point, with the ribbon attached beneath it. -->
+            <path id="comment-outline" d="M-89-99Q-3-113 91-99Q122-96 125-66Q130-4 121 65Q118 93 88 100Q35 109-8 104L-57 149L-52 100Q-76 100-94 94Q-117 88-120 62Q-127 1-120-66Q-118-94-89-99Z"/>
+            <clipPath id="comment-boundary"><use href="#comment-outline"/></clipPath>
+            <g id="comment-sail">
+              <use href="#comment-outline" fill="var(--sail-a, #79b2a0)"/>
+              <g clip-path="url(#comment-boundary)">
+                <path d="M-133-119H137V-62Q24-84-131-52Z" fill="var(--sail-b, #a0ccba)"/>
+                <path d="M-130 49Q-14 83 132 52V157H-130Z" fill="var(--sail-c, #4b8f7c)"/>
+                <path d="M-114-61Q0-88 116-64" fill="none" stroke="#fff5da" stroke-width="1.2" opacity=".65"/>
+                <path d="M-111 66Q-68 84-47 85L-57 149M21 87Q71 89 105 73" fill="none" stroke="#2e6858" stroke-width="1.1" opacity=".65"/>
+              </g>
+              <use href="#comment-outline" fill="none" stroke="#2d4035" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+              <g fill="#244d40">
+                <circle cx="-46" cy="-1" r="11"/>
+                <circle cy="-1" r="11"/>
+                <circle cx="46" cy="-1" r="11"/>
+              </g>
+              <path d="M-119-69l7 2m229-1-7 3M-115 69l7-1m222 3-7-1" fill="none" stroke="#35483a" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="-57" cy="149" r="3" fill="#32493a"/>
+            </g>
+            <g id="tail-bow"><path d="m0 0-12-8 2 15Zm0 0 13-6-3 14Z" fill="currentColor"/><path d="m-2-1 4 2" stroke="#425340" stroke-width="1"/></g>
+            <path id="drone-blades" d="M0-2C10-9 23-8 32-4Q37-1 30 2L3 3ZM0 2C-10 9-23 8-32 4Q-37 1-30-2L-3-3Z" fill="#96ac99" stroke="#40584a" stroke-width="1.4" stroke-linejoin="round"/>
+          </defs>
+
+          <circle cx="562" cy="96" r="41" fill="#efd082" stroke="#dbbf7e" stroke-width=".8" opacity=".65"/>
+          <g transform="translate(102 91) scale(.92)"><g class="cloud-drift"><use href="#scene-cloud"/></g></g>
+          <g transform="translate(537 35) scale(.52)"><g class="cloud-drift cloud-drift-slow"><use href="#scene-cloud"/></g></g>
+          <g transform="translate(494 299) scale(.92)"><g class="cloud-drift cloud-drift-near"><use href="#scene-cloud"/></g></g>
+          <g transform="translate(23 296) scale(.6)"><g class="cloud-drift cloud-drift-slow"><use href="#scene-cloud"/></g></g>
+          <path d="M125 244C97 187 172 151 226 173S286 238 251 251" fill="none" stroke="var(--art-line)" stroke-width="1" stroke-dasharray="3 7" stroke-linecap="round" opacity=".65"/>
+          <g fill="none" stroke="var(--art-line)" stroke-width="1.5" stroke-linecap="round">
+            <path d="M594 424c22-3 28-17 13-20-11-2-22 16 7 19m-24 8h38M84 449c-21 1-27 16-16 18s16-9 5-10m-16 17h31"/>
+            <path d="m266 76 3 8m-8-3 12-2M589 446l3 9m-8-4 13-1"/>
+          </g>
+
+          <!-- Strings are updated with the sails, so the tow points stay attached. -->
+          <path class="kite-string" id="string-far" d="M542.15 223.78C517 449 319 563 344 633"/>
+          <path class="kite-string" id="string-low" d="M159.55 421.99C128 525 254 571 337 641"/>
+          <path class="kite-string" id="string-main" d="M382 241C276 386 244 494 344 633"/>
+          <path class="kite-string drone-string" id="string-drone" d="M82.07 225.96C42.07 453.13 292 569 332 639"/>
+
+          <!-- A small quadcopter joins the kites. Each pair of propellers
+               turns in its own tilted plane, above a hand-inked frame. -->
+          <g id="kite-drone" transform="translate(78 197) rotate(-8) scale(.68)">
+            <g fill="#d6dfcb" stroke="#374e43" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M-16-13-57-34Q-64-39-66-32L-64-24-19-2Z"/>
+              <path d="M12-15 57-35Q65-39 67-31L63-24 22-3Z"/>
+              <path d="M-23 6-74 17Q-83 19-81 27L-74 31-11 19Z"/>
+              <path d="M22 5 75 16Q84 18 82 26L75 30 11 19Z"/>
+              <path d="M-16 14l-7 22q1 6 8 6h9M17 13l9 21q1 6-6 8H9" fill="none" stroke-width="2.1"/>
+              <path d="M-29-10Q-14-25 12-23Q23-22 30-9L27 8Q2 27-23 14L-33 5Q-36-2-29-10Z" fill="#f5ecd7"/>
+              <path d="M-32 2Q-3 20 29-1L27 8Q2 27-23 14L-33 5Z" fill="#d5ccb5" stroke="none"/>
+              <path d="M-32 3Q-4 21 27 5" fill="none" stroke="#8b9985" stroke-width="1"/>
+              <path d="M-7-22 4-23 17 11 8 16Z" fill="#d88966" stroke="none"/>
+              <path d="M-21-10l8-3m-7 7 8-3" fill="none" stroke="#a3ac98" stroke-width="1.3"/>
+              <path d="M-25-12Q-12-23 9-20" fill="none" stroke="#fffdf3" stroke-width="1.4"/>
+              <path d="M0 19v5m0 12v6" fill="none"/>
+              <rect x="-9" y="23" width="20" height="14" rx="4" fill="#e3ac83" stroke-width="1.4"/>
+              <circle cx="1" cy="30" r="4.3" fill="#405b50" stroke-width="1"/>
+              <circle cx="2" cy="29" r="1.3" fill="#c0d6c7" stroke="none"/>
+            </g>
+            <g transform="translate(-63 -34)">
+              <path d="M0-1v8" stroke="#40584a" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cy="-3" rx="31" ry="10" fill="none" stroke="var(--art-line)" stroke-width="1" opacity=".7"/>
+              <g transform="translate(0 -3) scale(.92 .34)"><g class="drone-rotor"><use href="#drone-blades"/></g></g>
+              <ellipse cy="-3" rx="4" ry="2.8" fill="#4c6858"/>
+            </g>
+            <g transform="translate(63 -34)">
+              <path d="M0-1v8" stroke="#40584a" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cy="-3" rx="31" ry="10" fill="none" stroke="var(--art-line)" stroke-width="1" opacity=".7"/>
+              <g transform="translate(0 -3) scale(.92 .34)"><g class="drone-rotor drone-rotor-reverse"><use href="#drone-blades"/></g></g>
+              <ellipse cy="-3" rx="4" ry="2.8" fill="#4c6858"/>
+            </g>
+            <g transform="translate(-78 23)">
+              <path d="M0-1v7" stroke="#40584a" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cy="-3" rx="34" ry="12" fill="none" stroke="var(--art-line)" stroke-width="1" opacity=".7"/>
+              <g transform="translate(0 -3) scale(1 .36)"><g class="drone-rotor drone-rotor-reverse"><use href="#drone-blades"/></g></g>
+              <ellipse cy="-3" rx="4.5" ry="3.1" fill="#4c6858"/>
+            </g>
+            <g transform="translate(78 23)">
+              <path d="M0-1v7" stroke="#40584a" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cy="-3" rx="34" ry="12" fill="none" stroke="var(--art-line)" stroke-width="1" opacity=".7"/>
+              <g transform="translate(0 -3) scale(1 .36)"><g class="drone-rotor"><use href="#drone-blades"/></g></g>
+              <ellipse cy="-3" rx="4.5" ry="3.1" fill="#4c6858"/>
+            </g>
+            <circle id="drone-tow" cy="43" r="2" fill="#374e43"/>
+          </g>
+
+          <g id="kite-far" transform="translate(586 161) rotate(14) scale(.48)" style="--sail-a:#79b2a0;--sail-b:#a0ccba;--sail-c:#4b8f7c">
+            <g transform="translate(-57 -10)">
+              <g class="ribbon ribbon-slow">
+                <path d="M0 159C-50 197 25 233-14 279S-55 343-19 386" fill="none" stroke="#455b48" stroke-width="2.2"/>
+                <use href="#tail-bow" x="-11" y="192" style="color:#efba54" transform="rotate(-24 -11 192)"/>
+                <use href="#tail-bow" x="-7" y="225" style="color:#e7988b" transform="rotate(15 -7 225)"/>
+                <use href="#tail-bow" x="-5" y="261" style="color:#9fc7ac" transform="rotate(-17 -5 261)"/>
+                <use href="#tail-bow" x="-29" y="298" style="color:#efba54" transform="rotate(25 -29 298)"/>
+                <use href="#tail-bow" x="-35" y="335" style="color:#e7988b" transform="rotate(-18 -35 335)"/>
+                <use href="#tail-bow" x="-26" y="373" style="color:#9fc7ac" transform="rotate(-28 -26 373)"/>
+              </g>
+            </g>
+            <use href="#comment-sail"/>
+          </g>
+
+          <g id="kite-low" transform="translate(174 391) rotate(25) scale(.57)" style="--sail-a:#659bc8;--sail-b:#bdd8e7;--sail-fold:#4b7ea7">
+            <g transform="translate(0 -100)">
+              <g class="ribbon ribbon-slow">
+                <path d="M0 158C-19 195 14 211 63 217S145 238 109 290 167 342 196 334C149 355 110 321 114 302S176 218 69 212 4 177 5 158Z" fill="#86b3d2"/>
+                <path d="M-2 158C-39 189-6 221 41 237S124 253 115 317" fill="none" stroke="#608cb6" stroke-width="3"/>
+                <path d="M5 158C16 184 27 190 74 196S149 216 155 247" fill="none" stroke="#e8b95c" stroke-width="2.4"/>
+              </g>
+            </g>
+            <use href="#share-sail"/>
+          </g>
+
+          <g id="kite-main" transform="translate(386 254) rotate(-17) scale(1.08)">
+            <!-- All ribbon roots share the sail tip and the animation pivot at (0, 160). -->
+            <g class="ribbon">
+              <path d="M0 160C-7 203 63 223 62 272S15 361 124 395C40 355 69 320 72 280S53 218 25 194 9 170 0 160Z" fill="#efb643"/>
+              <path d="M0 160C31 198 10 231 69 251S163 280 153 329C164 301 164 272 107 257S54 239 40 205 8 163 0 160Z" fill="#e56d43"/>
+              <path d="M0 160C-31 226 57 241 36 305S53 389 103 409" fill="none" stroke="#3b8b80" stroke-width="2.3" stroke-linecap="round"/>
+              <path d="M0 160C27 177 15 213 61 227S144 248 157 278" fill="none" stroke="#df9a9c" stroke-width="3.7" stroke-linecap="round"/>
+              <path d="M0 160C-14 195 16 237 48 263S11 349 90 391" fill="none" stroke="#efc753" stroke-width="1.7" stroke-linecap="round"/>
+            </g>
+            <use href="#sail"/>
+          </g>
+
+          <!-- A small wooden winder gathers all four lines. -->
+          <ellipse cx="346" cy="670" rx="38" ry="5" fill="var(--grass-ink)" opacity=".13"/>
+          <g transform="translate(342 642) rotate(-24)" stroke="#3e4e3b" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M-21-16h8v11h27v-11h8v35h-8V8h-27v11h-8Z" fill="#d8b784" stroke-width="1.3"/>
+            <path d="M-17-12v25M18-12v25" fill="none" stroke="#fff2ca" stroke-width="1"/>
+            <path d="M-13-4h27M-13-1h27M-13 2h27M-13 5h27" stroke="#788e7b" stroke-width="1.2"/>
+            <path id="winder-loose-end" d="M-18 19C-16 46 31 34 29 21S0 17 15 40" fill="none" stroke-width="1"/>
+          </g>
+        </svg>
+        <button class="motion-toggle" id="motion-toggle" type="button" aria-label="Pause scene animation" aria-pressed="true" hidden>
+          <svg class="icon pause" aria-hidden="true" viewBox="0 0 18 18"><path d="M6 4v10m6-10v10"/></svg>
+          <svg class="icon play" aria-hidden="true" viewBox="0 0 18 18"><path d="m6 3 8 6-8 6Z"/></svg>
+          <span id="motion-label">A gentle breeze</span>
+        </button>
+      </figure>
+      </section>
+
+      <div class="format-strip wrap">
+        <p>Any shape your idea takes.</p>
+        <div class="formats" aria-label="Supported work">
+          <span class="format"><svg class="icon" aria-hidden="true"><use href="#code"/></svg>Share Prototypes</span>
+          <span class="format"><svg class="icon" aria-hidden="true"><use href="#document"/></svg>Propose visual Plans &amp; documents</span>
+          <span class="format"><svg class="icon" aria-hidden="true"><use href="#branch"/></svg>Review markdown repositories</span>
         </div>
       </div>
     </div>
-  </section>
+    <section class="workflow" id="how-it-works" aria-labelledby="workflow-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Short loop. Big difference.</p>
+            <h2 id="workflow-title">Signal to Action faster
+            </h2>
+          </div>
+        </div>
+        <div class="workflow-grid">
+          <div class="steps" role="tablist" aria-label="Explore the review process" aria-orientation="vertical">
+            <button class="step" type="button" id="step-share" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1" data-step="share">
+              <span class="step-number">01</span>
+              <span><span class="step-title">Share<span class="desktop-word"> a draft.</span></span><span class="step-description">A prototype, a plan, a possibility. Upload your work and invite a few fresh eyes.</span></span>
+              <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+            <button class="step" type="button" id="step-feedback" role="tab" aria-selected="true" aria-controls="demo-panel" tabindex="0" data-step="feedback">
+              <span class="step-number">02</span>
+              <span><span class="step-title">Review<span class="desktop-word"> it together.</span></span><span class="step-description">Pin a thought to the thing you mean. Turn “somewhere on that screen” into a useful conversation.</span></span>
+              <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+            <button class="step" type="button" id="step-iterate" role="tab" aria-selected="false" aria-controls="demo-panel" tabindex="-1" data-step="iterate">
+              <span class="step-number">03</span>
+              <span><span class="step-title">Iterate.<span class="desktop-word"></span></span><span class="step-description">Share the next version, resolve the loose ends, and keep the thinking that got you there.</span></span>
+              <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+          </div>
 
-  <footer class="foot">
-    <div class="row">
-      <span>DraftKite</span>
-      <span>Next version · Same conversation.</span>
-    </div>
+          <div class="demo" id="demo-panel" role="tabpanel" aria-labelledby="step-feedback" tabindex="0" data-stage="feedback">
+            <div class="demo-ground">
+              <div class="browser">
+                <div class="browser-bar">
+                  <span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span>
+                  <span class="browser-file">weekend-escape.html</span><span class="version" id="demo-version">v.01</span>
+                </div>
+                <div class="sample-page">
+                  <div class="sample-nav"><span class="sample-brand">fieldnotes.</span><span>A journal for getting away.</span></div>
+                  <div class="sample-hero">
+                    <div class="sample-copy">
+                      <p class="sample-overline">Out of office. Into the open.</p>
+                      <div class="sample-heading">
+                        <p class="sample-title" id="sample-title">A little closer<br>to the outside.</p>
+                        <span class="feedback-pin" data-comment="1" aria-hidden="true"><span class="pin-number">1</span><svg class="icon pin-check"><use href="#check"/></svg></span>
+                      </div>
+                      <p class="sample-description" id="sample-description">Small escapes for people with a little curiosity and a free weekend.</p>
+                      <div class="sample-action">
+                        <span class="sample-cta"><span id="sample-cta-label">Explore the escapes</span><svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></span>
+                        <span class="feedback-pin" data-comment="2" aria-hidden="true"><span class="pin-number">2</span><svg class="icon pin-check"><use href="#check"/></svg></span>
+                      </div>
+                    </div>
+                    <div class="sample-art">
+                      <svg class="sample-illustration sample-landscape-original" viewBox="0 0 420 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="An apricot sun above lavender mountains and a winding terracotta trail">
+                        <rect width="420" height="260" fill="#e8d9df"/>
+                        <path d="M0 66Q104 41 210 71T420 55V0H0Z" fill="#f2e4dd"/>
+                        <circle cx="287" cy="105" r="29" fill="#e9af70"/>
+                        <path d="M-15 179 63 95 130 167 202 109 303 183 371 130 440 177V270H-15Z" fill="#b8a9c6"/>
+                        <path d="m63 95-22 43 24-12 20 12Zm139 14-23 37 25-10 20 14Z" fill="#e9dde6"/>
+                        <path d="M-15 198Q71 135 152 183T295 175 440 180V270H-15Z" fill="#8f89a8"/>
+                        <path d="M-10 240Q116 145 260 219T440 217V280H-10Z" fill="#696a83"/>
+                        <path d="M-10 268Q103 227 195 240T440 219V280H-10Z" fill="#a56856"/>
+                        <path d="M228 266C171 240 275 227 257 208S216 194 236 185" fill="none" stroke="#efc39c" stroke-width="5" stroke-linecap="round"/>
+                        <g fill="none" stroke="#f1e2d9" stroke-width="1" opacity=".4"><path d="M12 207q76-42 130-17m-106 20q54-27 88-14M284 220q52-15 105-3m-87 13q45-12 73-5"/></g>
+                        <path d="m140 77 5-3 5 3m16-17 5-3 5 3" fill="none" stroke="#70667c" stroke-width="1.3" stroke-linecap="round"/>
+                      </svg>
+                      <svg class="sample-illustration sample-landscape-wide" viewBox="0 0 700 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A wide view of lavender mountains, an apricot sun, and a winding trail across the valley">
+                        <rect width="700" height="180" fill="#e8d9df"/>
+                        <path d="M0 27Q139 4 300 29T700 18V0H0Z" fill="#f2e4dd"/>
+                        <circle cx="459" cy="49" r="24" fill="#e9af70"/>
+                        <path d="M-20 137 78 52 158 118 272 36 391 133 536 72 613 115 720 58V190H-20Z" fill="#b8a9c6"/>
+                        <path d="m78 52-28 44 29-13 26 16Zm194-16-39 49 40-20 36 20Z" fill="#e9dde6"/>
+                        <path d="M-20 156Q84 92 196 133T409 130 720 100V190H-20Z" fill="#8f89a8"/>
+                        <path d="M-20 182Q108 140 229 151T445 148 720 145V195H-20Z" fill="#696a83"/>
+                        <path d="M-10 199Q160 162 315 179T720 158V200H-10Z" fill="#a56856"/>
+                        <path d="M343 188C295 169 412 165 391 147S362 129 386 120" fill="none" stroke="#efc39c" stroke-width="4" stroke-linecap="round"/>
+                        <g fill="none" stroke="#f1e2d9" stroke-width=".8" opacity=".4"><path d="M12 152q96-32 166-10m-122 13q72-23 120-6M451 156q106-26 198-13m-163 19q72-18 137-9"/></g>
+                        <path d="m186 28 5-3 5 3m14-10 5-3 5 3" fill="none" stroke="#70667c" stroke-width="1.2" stroke-linecap="round"/>
+                      </svg>
+                      <span class="sample-location">The long way home · Est. 2026</span>
+                      <span class="feedback-pin" data-comment="3" aria-hidden="true"><span class="pin-number">3</span><svg class="icon pin-check"><use href="#check"/></svg></span>
+                    </div>
+                  </div>
+                  <div class="feedback-notes" aria-label="Three comments on the draft">
+                    <article class="comment" aria-label="Comment 1 from Jules about the headline">
+                      <div class="comment-person"><span class="avatar" aria-hidden="true">J</span><strong>Jules</strong><span class="comment-number" aria-hidden="true">1</span></div>
+                      <p class="comment-body">Give the headline a little more room to breathe.</p>
+                    </article>
+                    <article class="comment" aria-label="Comment 2 from Maya about the call to action">
+                      <div class="comment-person"><span class="avatar avatar-maya" aria-hidden="true">M</span><strong>Maya</strong><span class="comment-number" aria-hidden="true">2</span></div>
+                      <p class="comment-body">Could the next step stand out as a proper button?</p>
+                    </article>
+                    <article class="comment" aria-label="Comment 3 from Theo about the landscape">
+                      <div class="comment-person"><span class="avatar avatar-theo" aria-hidden="true">T</span><strong>Theo</strong><span class="comment-number" aria-hidden="true">3</span></div>
+                      <p class="comment-body">Open up the landscape. Make us want to go.</p>
+                    </article>
+                  </div>
+                  <div class="share-note" id="share-note" hidden>
+                    <div class="share-note-top"><svg class="icon" aria-hidden="true"><use href="#check"/></svg>A first draft, ready to share.</div>
+                    <p>One link. A few fresh eyes. A place to begin.</p>
+                  </div>
+                  <div class="sample-bottom"><span>01 / Find your somewhere</span><span>02 / Take the long way</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="demo-caption"><span></span><span id="demo-caption">Sometimes all you need is a pair of fresh eyes.</span></div>
+            <p class="sr-only" id="demo-status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="surfaces wrap" id="made-for" aria-labelledby="surfaces-title">
+      <div class="section-heading">
+        <h2 id="surfaces-title">Made for the work in progress</h2>
+      </div>
+      <div class="surface-grid">
+        <article class="surface">
+          <svg class="surface-art" viewBox="0 0 90 80" aria-hidden="true">
+            <path d="m13 14 59-5 5 49-59 6Z" fill="#f3d190" stroke="#3b4d3b" stroke-width="1.3"/>
+            <path d="m13 25 60-5" fill="none" stroke="#3b4d3b" stroke-width="1.2"/>
+            <circle cx="21" cy="20" r="1.3" fill="#3b4d3b"/><circle cx="27" cy="19.5" r="1.3" fill="#3b4d3b"/>
+            <path d="m27 39 27-2m-26 8 18-1m-18 8 23-2" fill="none" stroke="#93794b" stroke-width="1.2"/>
+            <path d="m55 43 19 13-10 3-5 10Z" fill="#faf7ee" stroke="#3b4d3b" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <h3>Something to try.</h3>
+          <p>Share a working HTML prototype. Let people explore and leave feedback exactly where the idea needs a little help.</p>
+          <a class="text-link" href="#how-it-works"><span>Explore the review flow</span><svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></a>
+        </article>
+        <article class="surface">
+          <svg class="surface-art" viewBox="0 0 90 80" aria-hidden="true">
+            <path d="m29 10 42 9-11 53-42-9Z" fill="#ead7ce" stroke="#3b4d3b" stroke-width="1.3"/>
+            <path d="m18 9 42-3 4 54-42 3Z" fill="#fff7e4" stroke="#3b4d3b" stroke-width="1.3"/>
+            <path d="m27 21 22-2m-21 9 27-2m-26 9 23-2m-23 9 17-1" stroke="#8b9179" stroke-width="1.2"/>
+            <path d="m50 42 25-3 2 18-11 1-6 8-1-7-8 1Z" fill="#e99a83" stroke="#3b4d3b" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="m56 48 14-2m-13 6 9-1" stroke="#835945" stroke-width="1"/>
+          </svg>
+          <h3>Something to think through.</h3>
+          <p>Bring a plan, a proposal, or an early specification. Make room for questions while there’s still room to change your mind.</p>
+          <a class="text-link" href="/admin/signup"><span>Start with a document</span><svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></a>
+        </article>
+        <article class="surface">
+          <svg class="surface-art" viewBox="0 0 90 80" aria-hidden="true">
+            <path d="m11 24 29-9 33 7 4 40-31-6-29 10Z" fill="#b4cbb5" stroke="#3b4d3b" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="m40 15 6 41m-27-25 15-5m-14 13 15-5m-14 13 15-5m12-14 16 3m-15 6 16 3m-14 6 15 3" fill="none" stroke="#617f64" stroke-width="1.1"/>
+            <path d="M61 12v24q0 9 13 9" fill="none" stroke="#3b4d3b" stroke-width="1.5"/>
+            <circle cx="61" cy="12" r="4" fill="#f3d190" stroke="#3b4d3b" stroke-width="1.2"/><circle cx="75" cy="45" r="4" fill="#f3d190" stroke="#3b4d3b" stroke-width="1.2"/>
+          </svg>
+          <h3>Something to build on.</h3>
+          <p>Open repository docs as a readable workspace. Keep the discussion close to the knowledge your team already maintains.</p>
+          <a class="text-link" href="/docs"><span>Open your repository docs</span><svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></a>
+        </article>
+      </div>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+      <svg class="closing-doodle" viewBox="0 0 240 310" fill="none" aria-hidden="true">
+        <path id="closing-kite-cord" d="M63 300C151 249 1 187 89 126" stroke="currentColor" stroke-width="1.2"/>
+        <g transform="translate(100 85) rotate(18)">
+          <path d="M0-58Q18-24 51-7Q12 16 0 74Q-12 21-46-7Q-13-29 0-58Z" fill="#e59872" stroke="#344b38" stroke-width="1.5"/>
+          <path d="M0-58Q18-24 51-7L0-2Z" fill="#f0c577"/>
+          <path d="M-46-7 0-2 0 74Q-12 21-46-7Z" fill="#e7b569"/>
+          <path d="M0-58V74M-46-7Q0-11 51-7" stroke="#344b38" stroke-width="1.2"/>
+          <path d="M0 74C39 95-2 123 45 146s43 59 64 66" stroke="#c9724c" stroke-width="3"/>
+          <path d="M1 74C13 107-15 121 28 152s23 46 50 58" stroke="#789c7a" stroke-width="2"/>
+        </g>
+      </svg>
+      <svg class="closing-flight" viewBox="0 0 208 230" fill="none" aria-hidden="true"><path d="M219 209C64 220-7 92 58 56s115 59 69 83S55 73 158 9" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 7" stroke-linecap="round"/></svg>
+      <p class="eyebrow">It doesn’t have to be perfect to take flight.</p>
+      <h2 id="closing-title">Your next version starts<br>with a <span class="accent">conversation.</span></h2>
+      <a class="lp-button lp-button-primary" href="/admin/signup">Give your idea a little lift <svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></a>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <div class="footer-brand"><a class="brand" href="/" aria-label="DraftKite home"><svg class="brand-mark" aria-hidden="true"><use href="#brand-kite"/></svg><span class="brand-name">DraftKite</span></a><p>Give your ideas a little lift.</p></div>
+    <nav class="footer-links" aria-label="Footer navigation">
+      <a href="#how-it-works">How it works</a><a href="/admin/login">Log in</a>
+    </nav>
   </footer>
 
-</div>
+  <script>
+    (function () {
+      'use strict';
 
-<script>
-(function () {
-  var root = document.documentElement, btn = document.getElementById('theme-toggle');
-  function apply(d){ root.classList.toggle('dark', d); btn.setAttribute('aria-pressed', String(d)); btn.title = d?'Switch to light mode':'Switch to dark mode'; }
-  btn.addEventListener('click', function(){ apply(!root.classList.contains('dark')); });
-})();
-</script>
+      const root = document.documentElement;
+      const themeToggle = document.getElementById('theme-toggle');
+      function applyTheme(theme) {
+        root.dataset.theme = theme;
+        const dusk = theme === 'dusk';
+        const label = dusk ? 'Switch to light colors' : 'Switch to dusk colors';
+        themeToggle.setAttribute('aria-pressed', String(dusk));
+        themeToggle.setAttribute('aria-label', label);
+        themeToggle.title = label;
+        document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--paper').trim();
+      }
+      applyTheme(root.dataset.theme || 'paper');
+      themeToggle.addEventListener('click', function () {
+        const theme = root.dataset.theme === 'dusk' ? 'paper' : 'dusk';
+        applyTheme(theme);
+        try { localStorage.setItem('draftkite-landing-theme', theme); } catch (_) { /* Optional. */ }
+      });
+
+      // A little breeze: move each entire kite, then calculate the same
+      // transform for its tow point. No independently drifting strings.
+      const scene = document.getElementById('kite-scene');
+      const heroScene = scene.closest('.hero');
+      const motionToggle = document.getElementById('motion-toggle');
+      const motionLabel = document.getElementById('motion-label');
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const compactScene = matchMedia('(max-width: 1100px)');
+      const kites = [
+        { id: 'main', x: 386, y: 254, angle: -17, scale: 1.08, phase: 0, speed: .00055, bend: -118, tow: { x: 0, y: -12 }, anchorX: 344, anchorY: 633 },
+        { id: 'far', x: 586, y: 161, angle: 14, scale: .48, phase: 1.9, speed: .00043, bend: -25, tow: { x: -57, y: 149 }, anchorX: 344, anchorY: 633 },
+        { id: 'low', x: 174, y: 391, angle: 25, scale: .57, phase: 3.4, speed: .00061, bend: -83, tow: { x: 0, y: 60 }, anchorX: 337, anchorY: 641 },
+        { id: 'drone', x: 78, y: 197, angle: -8, scale: .68, phase: 2.6, speed: .00085, bend: -40, tow: { x: 0, y: 43 }, anchorX: 332, anchorY: 639 }
+      ].map(function (kite) {
+        kite.element = document.getElementById('kite-' + kite.id);
+        kite.string = document.getElementById('string-' + kite.id);
+        return kite;
+      });
+      let motionEnabled = !reducedMotion.matches;
+      let sceneVisible = true;
+      let frame = null;
+      let previousTime = null;
+      let elapsed = 0;
+
+      function drawKites(time) {
+        kites.forEach(function (kite) {
+          const wave = time * kite.speed + kite.phase;
+          const x = kite.x + Math.sin(wave) * 8;
+          const y = kite.y + Math.sin(wave * 1.23) * 9;
+          const angle = kite.angle + Math.sin(wave * .87) * 2.7;
+          kite.element.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ') rotate(' + angle.toFixed(2) + ') scale(' + kite.scale + ')');
+          const radians = angle * Math.PI / 180;
+          const towX = x + (kite.tow.x * Math.cos(radians) - kite.tow.y * Math.sin(radians)) * kite.scale;
+          const towY = y + (kite.tow.x * Math.sin(radians) + kite.tow.y * Math.cos(radians)) * kite.scale;
+          const midY = towY + (kite.anchorY - towY) * .55;
+          kite.string.setAttribute('d', 'M' + towX.toFixed(2) + ' ' + towY.toFixed(2) + 'C' + (towX + kite.bend).toFixed(2) + ' ' + midY.toFixed(2) + ' ' + (kite.anchorX + kite.bend).toFixed(2) + ' ' + (kite.anchorY - 70) + ' ' + kite.anchorX + ' ' + kite.anchorY);
+        });
+      }
+      function tick(time) {
+        if (previousTime !== null) elapsed += Math.min(time - previousTime, 50);
+        previousTime = time;
+        drawKites(elapsed);
+        frame = requestAnimationFrame(tick);
+      }
+      function syncMotion() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null;
+        previousTime = null;
+        const running = motionEnabled && sceneVisible && !document.hidden && !reducedMotion.matches;
+        heroScene.classList.toggle('scene-paused', !running);
+        motionToggle.setAttribute('aria-pressed', String(motionEnabled));
+        motionToggle.setAttribute('aria-label', motionEnabled ? 'Pause scene animation' : 'Play scene animation');
+        motionLabel.textContent = motionEnabled ? 'A gentle breeze' : 'A quiet moment';
+        if (running) frame = requestAnimationFrame(tick);
+      }
+      // Keep the little drone in the open sky beside the headline on desktop,
+      // and bring it fully inside the illustration when the columns narrow.
+      function placeDrone() {
+        const drone = kites.find(function (kite) { return kite.id === 'drone'; });
+        drone.x = compactScene.matches ? 78 : -18;
+        drone.y = compactScene.matches ? 197 : 156;
+        drawKites(elapsed);
+      }
+      compactScene.addEventListener('change', placeDrone);
+      placeDrone();
+      motionToggle.hidden = reducedMotion.matches;
+      motionToggle.addEventListener('click', function () { motionEnabled = !motionEnabled; syncMotion(); });
+      reducedMotion.addEventListener('change', function () {
+        motionEnabled = !reducedMotion.matches;
+        motionToggle.hidden = reducedMotion.matches;
+        syncMotion();
+      });
+      document.addEventListener('visibilitychange', syncMotion);
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          sceneVisible = entries[0].isIntersecting;
+          syncMotion();
+        }, { threshold: 0 }).observe(scene);
+      }
+      syncMotion();
+
+      // The long dashed cord follows real section and illustration positions,
+      // so font loading, resizing, and the stacked mobile layout keep it tied.
+      const main = document.getElementById('main');
+      const pageThread = document.getElementById('page-thread');
+      const threadPath = document.getElementById('page-thread-path');
+      let threadFrame = null;
+
+      function drawPageThread() {
+        const origin = main.getBoundingClientRect();
+        function relative(rect) {
+          return { left: rect.left - origin.left, right: rect.right - origin.left, top: rect.top - origin.top, bottom: rect.bottom - origin.top, width: rect.width, height: rect.height };
+        }
+        function box(selector) { return relative(document.querySelector(selector).getBoundingClientRect()); }
+        function textBox(selector) {
+          const range = document.createRange();
+          range.selectNodeContents(document.querySelector(selector));
+          return relative(range.getBoundingClientRect());
+        }
+        function cordPoint(id, atEnd) {
+          const cord = document.getElementById(id);
+          const local = cord.getPointAtLength(atEnd ? cord.getTotalLength() : 0);
+          const point = local.matrixTransform(cord.getScreenCTM());
+          return { x: point.x - origin.left, y: point.y - origin.top };
+        }
+        const start = cordPoint('winder-loose-end', true);
+        const end = cordPoint('closing-kite-cord', false);
+        const workflow = box('.workflow');
+        const demo = box('#demo-panel');
+        const surfaces = box('.surfaces');
+        const title = textBox('#surfaces-title');
+        const cards = box('.surface-grid');
+        const closing = box('.closing');
+        const commands = [];
+        function command(type, values) { commands.push(type + values.map(function (value) { return value.toFixed(2); }).join(' ')); }
+        function curve(x1, y1, x2, y2, x, y) { command('C', [x1, y1, x2, y2, x, y]); }
+        command('M', [start.x, start.y]);
+
+        if (origin.width <= 600) {
+          // Use the margins beside stacked content, with loops in the spaces
+          // between sections and beneath the final call to action.
+          const left = 9;
+          const right = origin.width - 9;
+          curve(start.x + 65, start.y + 45, right, workflow.top + 12, right, workflow.top + 88);
+          curve(right - 5, workflow.top + 190, right + 3, demo.top - 85, right - 2, demo.top - 12);
+          curve(right - 4, demo.top + 25, right - 85, demo.top + 24, right - 110, demo.top + 90);
+          curve(right - 220, demo.top + 140, left + 10, demo.bottom - 190, left + 4, demo.bottom - 32);
+          curve(left + 2, demo.bottom - 13, left, demo.bottom + 9, left + 5, demo.bottom + 22);
+          curve(left + 8, workflow.bottom - 18, origin.width * .43, surfaces.top + 11, origin.width * .58, surfaces.top + 4);
+          curve(origin.width * .83, surfaces.top - 12, origin.width * .8, surfaces.top + 39, origin.width * .53, surfaces.top + 29);
+          curve(origin.width * .27, surfaces.top + 17, left, surfaces.top + 8, left, surfaces.top + 43);
+          curve(left - 3, title.top + 105, left + 5, cards.bottom - 90, left, cards.bottom + 15);
+          curve(left - 2, closing.top + 12, right - 12, closing.top + 3, right, closing.top + 46);
+          curve(right + 2, closing.top + 190, right - 4, closing.bottom - 45, right - 55, closing.bottom - 27);
+          curve(origin.width * .62, closing.bottom - 5, origin.width * .28, closing.bottom - 8, end.x, end.y);
+        } else {
+          const wrap = box('.workflow > .wrap');
+          const steps = box('.steps');
+          const second = box('.surface:nth-child(2)');
+          const third = box('.surface:nth-child(3)');
+          const gutter = (steps.right + demo.left) / 2;
+          const cardGutter = (second.right + third.left) / 2;
+          const outer = wrap.right - 18;
+
+          curve(start.x + 74, start.y + 78, outer - 35, workflow.top + 70, outer, workflow.top + 148);
+          curve(outer + 18, workflow.top + 223, demo.right - 50, demo.top - 25, demo.right - 95, demo.top + 55);
+          // The solid demo surface conceals this part of the cord before it
+          // emerges in the gutter beside the steps.
+          curve(demo.right - 160, demo.top + 165, gutter, demo.top + 110, gutter, demo.bottom - 60);
+          curve(gutter + 12, workflow.bottom - 84, gutter - 155, workflow.bottom - 56, gutter - 102, workflow.bottom - 18);
+
+          if (origin.width > 1000) {
+            const loopX = Math.max(cardGutter - 90, title.right + 44);
+            const loopY = title.top + 6;
+            curve(gutter - 65, surfaces.top + 34, loopX - 120, title.top - 18, loopX - 30, loopY - 10);
+            curve(loopX + 54, loopY - 67, loopX + 96, loopY + 72, loopX + 29, loopY + 55);
+            curve(loopX - 44, loopY + 39, loopX - 41, loopY - 1, loopX - 5, loopY + 6);
+            curve(loopX + 28, loopY + 15, cardGutter, cards.top - 34, cardGutter, cards.top + 12);
+          } else {
+            const edge = Math.min(origin.width - 12, wrap.right + 14);
+            curve(gutter - 65, surfaces.top + 20, edge - 115, surfaces.top + 16, edge, surfaces.top + 31);
+            curve(edge + 6, title.top - 3, edge + 6, title.bottom + 6, edge, title.bottom + 18);
+            curve(edge - 15, cards.top - 12, cardGutter + 18, cards.top - 12, cardGutter, cards.top + 12);
+          }
+          curve(cardGutter - 12, cards.top + 85, cardGutter + 12, cards.bottom - 45, cardGutter, cards.bottom + 17);
+          const closingTitle = textBox('#closing-title');
+          const side = Math.min(origin.width - 25, Math.max(cardGutter + 48, closingTitle.right + 48));
+          curve(cardGutter + 12, surfaces.bottom - 32, side + 10, closing.top + 26, side, closing.top + 101);
+          curve(side + 25, closing.top + 190, side + 20, closing.bottom - 66, side - 70, closing.bottom - 39);
+          curve(side - 190, closing.bottom + 3, end.x + 120, closing.bottom - 20, end.x, end.y);
+        }
+        pageThread.setAttribute('viewBox', '0 0 ' + origin.width + ' ' + origin.height);
+        threadPath.setAttribute('d', commands.join(' '));
+        pageThread.removeAttribute('hidden');
+      }
+      function queuePageThread() {
+        if (threadFrame !== null) return;
+        threadFrame = requestAnimationFrame(function () { threadFrame = null; drawPageThread(); });
+      }
+      if ('ResizeObserver' in window) {
+        const threadObserver = new ResizeObserver(queuePageThread);
+        ['#main', '#demo-panel', '.surface-grid', '.hero-art'].forEach(function (selector) { threadObserver.observe(document.querySelector(selector)); });
+      } else {
+        window.addEventListener('resize', queuePageThread);
+      }
+      if (document.fonts) document.fonts.ready.then(queuePageThread);
+      queuePageThread();
+
+      // Three illustrated moments, controlled by the stage tabs.
+      const tabs = Array.from(document.querySelectorAll('[data-step]'));
+      const tablist = document.querySelector('[role="tablist"]');
+      const demo = document.getElementById('demo-panel');
+      const version = document.getElementById('demo-version');
+      const caption = document.getElementById('demo-caption');
+      const status = document.getElementById('demo-status');
+      const mobileTabs = matchMedia('(max-width: 1100px)');
+
+      function selectStage(stage) {
+        const iterated = stage === 'iterate';
+        demo.dataset.stage = stage;
+        demo.setAttribute('aria-labelledby', 'step-' + stage);
+        tabs.forEach(function (tab) {
+          const active = tab.dataset.step === stage;
+          tab.setAttribute('aria-selected', String(active));
+          tab.tabIndex = active ? 0 : -1;
+        });
+        document.getElementById('share-note').hidden = stage !== 'share';
+        version.textContent = iterated ? 'v.02' : 'v.01';
+        document.getElementById('sample-title').innerHTML = iterated ? 'Your weekend,<br><em>wide open.</em>' : 'A little closer<br>to the outside.';
+        document.getElementById('sample-description').textContent = iterated ? 'Less planning. More fresh air. Find a small escape that feels a world away.' : 'Small escapes for people with a little curiosity and a free weekend.';
+        document.getElementById('sample-cta-label').textContent = iterated ? 'Find your escape' : 'Explore the escapes';
+        const descriptions = {
+          share: 'The first draft is ready to share.',
+          feedback: 'Three notes from Jules, Maya, and Theo float over the draft, with numbered pins on the headline, call to action, and landscape.',
+          iterate: 'The next version has a bigger headline, a clear button, and a panoramic landscape. Three green checkmarks replace the comments to show the feedback has been addressed.'
+        };
+        const captions = {
+          share: 'Every good loop starts somewhere.',
+          feedback: 'A few fresh eyes. Three useful thoughts.',
+          iterate: 'Feedback on board. Next version.'
+        };
+        caption.textContent = captions[stage];
+        status.textContent = descriptions[stage];
+        queuePageThread();
+      }
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener('click', function () { selectStage(tab.dataset.step); });
+        tab.addEventListener('keydown', function (event) {
+          const forward = mobileTabs.matches ? 'ArrowRight' : 'ArrowDown';
+          const back = mobileTabs.matches ? 'ArrowLeft' : 'ArrowUp';
+          let next = index;
+          if (event.key === forward) next = (index + 1) % tabs.length;
+          else if (event.key === back) next = (index + tabs.length - 1) % tabs.length;
+          else if (event.key === 'Home') next = 0;
+          else if (event.key === 'End') next = tabs.length - 1;
+          else return;
+          event.preventDefault();
+          tabs[next].focus();
+          selectStage(tabs[next].dataset.step);
+        });
+      });
+      function syncTabOrientation() { tablist.setAttribute('aria-orientation', mobileTabs.matches ? 'horizontal' : 'vertical'); }
+      mobileTabs.addEventListener('change', syncTabOrientation);
+      syncTabOrientation();
+    })();
+  </script>
 </body>
 </html>

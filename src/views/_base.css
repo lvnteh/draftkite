@@ -54,6 +54,23 @@
   --radius:8px;
   --shadow-sm:0 1px 4px rgba(40,37,32,.06);
   --shadow-card:0 1px 4px rgba(40,37,32,.05);
+
+  /* ------------------------------------------------------------
+     Landing-page atmosphere (public marketing site, / only).
+     The admin chrome never uses these; the landing page builds its
+     illustrated sky/meadow scene on them and re-maps a few core
+     tokens (bg/ink/border) under [data-theme="dusk"] for its own
+     light/dusk switch. Kept here so every color the product renders
+     traces back to this single source. The cobalt --primary, white
+     --surface, --border and semantic states above are shared with
+     the landing page as its actions, product surfaces, and states. */
+  --sky:#faf7ee;               /* landing page background ("paper") */
+  --drawing-ink:#253d34;       /* hand-drawn illustration ink */
+  --accent:#c45332;            /* warm terracotta highlight in copy */
+  --hill-back:#d7e2bd; --hill-front:#b9cfa0; --hill-light:#d6e4bb;
+  --grass-ink:#627957;         /* meadow stroke */
+  --cloud:#fffdf5; --cloud-shadow:#e6ece0; --cloud-ink:#b0c1ae;
+  --art-line:#cdc9b6;          /* faint drawn guide lines */
 }
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
