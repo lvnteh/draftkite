@@ -119,32 +119,46 @@ textarea.input{resize:vertical;line-height:1.5}
       </button>
     </div>
     <div class="panel__body">
-      <div class="upload-success" id="upload-success"></div>
       <div class="upload-error" id="upload-error"></div>
-      <div class="field">
-        <label for="proto-name">Name</label>
-        <input class="input" id="proto-name" name="name" type="text" placeholder="e.g. Onboarding v2">
-      </div>
-      <div class="field">
-        <label>HTML or Markdown File</label>
-        <div class="file-zone" id="file-zone">
-          <input type="file" name="file" id="proto-file" accept=".html,.md,.markdown">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-          <div class="file-zone__label" id="file-zone-label"><strong>Click to browse</strong> or drag &amp; drop<br><span style="color:var(--ink-faint);font-size:12px">.html or .md files</span></div>
-          <div class="file-zone__name" id="file-name"></div>
+      <!-- Step 1: upload the file -->
+      <div id="upload-step">
+        <div class="field">
+          <label for="proto-name">Name</label>
+          <input class="input" id="proto-name" name="name" type="text" placeholder="e.g. Onboarding v2">
         </div>
+        <div class="field">
+          <label>HTML or Markdown File</label>
+          <div class="file-zone" id="file-zone">
+            <input type="file" name="file" id="proto-file" accept=".html,.md,.markdown">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            <div class="file-zone__label" id="file-zone-label"><strong>Click to browse</strong> or drag &amp; drop<br><span style="color:var(--ink-faint);font-size:12px">.html or .md files</span></div>
+            <div class="file-zone__name" id="file-name"></div>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:-4px">After uploading, you'll be able to add reviewers and create their invitation links.</p>
       </div>
-      <div class="field">
-        <label for="proto-allowlist">Email Allowlist <span class="hint">(one per line)</span></label>
-        <textarea class="input" id="proto-allowlist" rows="5" placeholder="customer@company.com&#10;another@example.com"></textarea>
+      <!-- Step 2: uploaded — funnel to the reviewers / sharing workflow -->
+      <div id="reviewers-step" style="display:none">
+        <div class="upload-success" id="upload-success"></div>
+        <p style="color:var(--ink-soft);font-size:13px;line-height:1.6;margin-top:14px">
+          Next, add the people who should review it. On the prototype's
+          <strong>Settings</strong> you can add reviewers by email, set when each
+          link expires, and copy the personal invitation links to share.
+        </p>
       </div>
     </div>
     <div class="panel__foot">
       <button class="btn btn-primary btn-full" id="submit-btn" onclick="submitUpload()">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M10 3a1 1 0 01.707.293l4 4a1 1 0 01-1.414 1.414L11 6.414V13a1 1 0 11-2 0V6.414L6.707 8.707a1 1 0 01-1.414-1.414l4-4A1 1 0 0110 3z"/><path d="M3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"/></svg>
-        Upload &amp; Generate Link
+        Upload
       </button>
-      <button class="btn btn-secondary" onclick="closePanel()">Cancel</button>
+      <button class="btn btn-secondary" id="cancel-btn" onclick="closePanel()">Cancel</button>
+      <!-- Step 2 actions (shown after a successful upload) -->
+      <a class="btn btn-primary btn-full" id="add-reviewers-btn" href="#" style="display:none">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 00-6 6h12a6 6 0 00-6-6zM16 7a1 1 0 10-2 0v1h-1a1 1 0 100 2h1v1a1 1 0 102 0v-1h1a1 1 0 100-2h-1V7z"/></svg>
+        Add reviewers
+      </a>
+      <button class="btn btn-secondary" id="skip-btn" onclick="closePanel()" style="display:none">Skip for now</button>
     </div>
   </div>
 </div>
@@ -256,7 +270,6 @@ function render() {
       <td>
         <div class="actions-cell">
           <a class="copy-btn" href="${BASE}/prototypes/${r.id}/open" target="_blank" onclick="event.stopPropagation()">Open</a>
-          <button class="copy-btn" onclick="event.stopPropagation();copyLink('${esc(r.share_token)}')" title="Copy share link">Copy link</button>
           ${ORG_ROLE === 'admin' ? `<button class="btn btn-danger" onclick="event.stopPropagation();del('${r.id}','${esc(r.name)}')">Delete</button>` : ''}
         </div>
       </td>
@@ -264,15 +277,16 @@ function render() {
   `).join('');
 }
 
-function copyLink(token) {
-  navigator.clipboard.writeText(location.origin + '/p/' + token);
-  const btn = event.target;
-  btn.textContent = 'Copied!';
-  setTimeout(() => btn.textContent = 'Copy link', 1800);
-}
-
 // Upload panel
 function openPanel() {
+  // Always open on step 1 with a clean form (the panel is reused after an
+  // upload advanced it to the add-reviewers step).
+  document.getElementById('proto-name').value = '';
+  document.getElementById('proto-file').value = '';
+  document.getElementById('file-name').style.display = 'none';
+  document.getElementById('file-zone-label').style.display = '';
+  document.getElementById('upload-error').style.display = 'none';
+  showReviewersStep(false);
   const el = document.getElementById('panel-backdrop');
   el.style.display = 'flex';
   requestAnimationFrame(() => el.classList.add('open'));
@@ -306,12 +320,9 @@ fileZone.addEventListener('drop', e => { e.preventDefault(); fileZone.classList.
 async function submitUpload() {
   const name = document.getElementById('proto-name').value.trim();
   const file = document.getElementById('proto-file').files[0];
-  const allowlist = document.getElementById('proto-allowlist').value;
-  const successEl = document.getElementById('upload-success');
   const errorEl = document.getElementById('upload-error');
   const btn = document.getElementById('submit-btn');
 
-  successEl.style.display = 'none';
   errorEl.style.display = 'none';
 
   if (!file) { errorEl.textContent = 'Please select an .html or .md file.'; errorEl.style.display = 'block'; return; }
@@ -320,7 +331,6 @@ async function submitUpload() {
   const fd = new FormData();
   fd.append('name', name);
   fd.append('file', file);
-  fd.append('allowlist', allowlist);
   fd.append('expectedOrgId', ORG_ID);
 
   btn.disabled = true;
@@ -331,26 +341,34 @@ async function submitUpload() {
     if (!resp.ok) throw new Error('Upload failed');
     const { name: protoName, shareLink, id } = await resp.json();
 
-    // Reset form
-    document.getElementById('proto-name').value = '';
-    document.getElementById('proto-file').value = '';
-    document.getElementById('proto-allowlist').value = '';
-    document.getElementById('file-name').style.display = 'none';
-    document.getElementById('file-zone-label').style.display = '';
-
-    successEl.innerHTML = `<strong>${esc(protoName)}</strong> uploaded. Share link: <a href="${shareLink}" target="_blank">${shareLink}</a> — <a href="${BASE}/prototypes/${id}">Open</a>`;
-    successEl.style.display = 'block';
-
-    // Add row to table without reload
+    // Add row to the table without a reload.
     rows.unshift({ id, name: protoName, share_token: shareLink.split('/p/')[1], created_at: new Date().toISOString(), allowlist_count: 0, view_count: 0, comment_count: 0 });
     render();
+
+    // Advance to step 2: funnel the user to the Sharing/Reviewers workflow on
+    // the new prototype's Settings. They can add reviewers there, or skip.
+    document.getElementById('upload-success').innerHTML = `<strong>${esc(protoName)}</strong> uploaded.`;
+    document.getElementById('add-reviewers-btn').href = `${BASE}/prototypes/${id}#settings`;
+    showReviewersStep(true);
   } catch {
     errorEl.textContent = 'Upload failed. Please try again.';
     errorEl.style.display = 'block';
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M10 3a1 1 0 01.707.293l4 4a1 1 0 01-1.414 1.414L11 6.414V13a1 1 0 11-2 0V6.414L6.707 8.707a1 1 0 01-1.414-1.414l4-4A1 1 0 0110 3z"/><path d="M3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"/></svg> Upload &amp; Generate Link';
+    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M10 3a1 1 0 01.707.293l4 4a1 1 0 01-1.414 1.414L11 6.414V13a1 1 0 11-2 0V6.414L6.707 8.707a1 1 0 01-1.414-1.414l4-4A1 1 0 0110 3z"/><path d="M3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"/></svg> Upload';
   }
+}
+
+// Toggle the panel between step 1 (upload form) and step 2 (add-reviewers
+// funnel). Step 2 swaps the form + Upload/Cancel for the funnel + Add
+// reviewers/Skip actions.
+function showReviewersStep(on) {
+  document.getElementById('upload-step').style.display = on ? 'none' : '';
+  document.getElementById('reviewers-step').style.display = on ? 'block' : 'none';
+  document.getElementById('submit-btn').style.display = on ? 'none' : '';
+  document.getElementById('cancel-btn').style.display = on ? 'none' : '';
+  document.getElementById('add-reviewers-btn').style.display = on ? 'inline-flex' : 'none';
+  document.getElementById('skip-btn').style.display = on ? 'inline-flex' : 'none';
 }
 
 // Delete confirm modal

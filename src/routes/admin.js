@@ -764,13 +764,10 @@ async function createPrototypeHandler(req, res) {
     client.release();
   }
 
-  const emails = (req.body.allowlist || '').split(/\r?\n/).map(e => e.trim().toLowerCase()).filter(Boolean);
-  for (const email of emails) {
-    await getDb().query(
-      'INSERT INTO allowlist (prototype_id, email) VALUES ($1,$2) ON CONFLICT DO NOTHING',
-      [id, email]
-    );
-  }
+  // Reviewers are no longer added at upload time. Access is granted through the
+  // reviewer-invitation flow on the prototype's Settings (add reviewer → issues a
+  // personal invitation link), so a fresh prototype starts with an empty explicit
+  // allowlist and org members retain their automatic access.
 
   const shareLink = `${config.baseUrl}/p/${shareToken}`;
   if (req.headers.accept && req.headers.accept.includes('application/json')) {

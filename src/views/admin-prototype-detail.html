@@ -526,6 +526,24 @@ document.querySelectorAll('.tab').forEach(btn => {
   });
 });
 
+// Deep-link support: open a specific tab from the URL hash (e.g. #settings),
+// used by the upload flow to funnel a freshly uploaded prototype straight to
+// the Reviewers (sharing) controls. Falls back silently for unknown hashes.
+function openTabFromHash() {
+  const name = (location.hash || '').replace(/^#/, '');
+  if (!name) return;
+  const tab = document.querySelector(`.tab[data-tab="${name}"]`);
+  if (!tab) return;
+  tab.click();
+  // Bring the Reviewers section into view when landing on Settings.
+  if (name === 'settings') {
+    const anchor = document.getElementById('reviewer-invites');
+    if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+openTabFromHash();
+window.addEventListener('hashchange', openTabFromHash);
+
 if (location.search.includes('saved=1')) {
   document.getElementById('save-alert').style.display = 'flex';
   setTimeout(() => document.getElementById('save-alert').style.display = 'none', 3000);
