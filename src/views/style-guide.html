@@ -105,6 +105,7 @@ html[data-theme="Bplus"]{
     <a href="#tables">Tables</a>
     <a href="#stats">Stats</a>
     <a href="#alerts">Alerts</a>
+    <a href="#shell">Reviewer shell</a>
   </nav>
 
   <!-- PALETTE -->
@@ -324,6 +325,57 @@ html[data-theme="Bplus"]{
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
       Something went wrong. Please try again.
     </div>
+  </section>
+
+  <!-- REVIEWER SHELL -->
+  <section class="sg-section" id="shell">
+    <h2>Reviewer shell</h2>
+    <p class="sg-note" style="margin-bottom:14px">
+      The trusted DraftKite chrome injected by the review SDK (public/sdk/feedback.js)
+      around every shared prototype. It is NOT styled from this stylesheet — the SDK
+      runs on documents that may not load /_base.css (e.g. the thread page), so it
+      re-declares the same token <em>values</em> in its own scoped <code>:root</code>.
+      These are reference swatches of the intended appearance; keep them in step with
+      the SDK's <code>--fb-*</code> block and the <code>--tag-*</code> tokens above.
+    </p>
+    <div class="card"><div class="card__body">
+      <!-- Toolbar -->
+      <div style="height:44px;border-radius:8px;background:var(--primary);display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:#fff;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.12)">
+        <span style="font-weight:600">DraftKite</span>
+        <span style="display:inline-flex;gap:6px">
+          <span style="padding:4px 12px;border-radius:6px;background:#fff;color:var(--primary);font-weight:500">View</span>
+          <span style="padding:4px 12px;border-radius:6px;background:rgba(255,255,255,.15);color:rgba(255,255,255,.75);font-weight:500">Comment</span>
+        </span>
+      </div>
+      <p class="sg-note" style="margin:16px 0 10px">Comment pins — one hue per tag, sourced from the <code>--tag-*</code> ink tokens (white numerals, legible on each):</p>
+      <div class="sg-row" style="gap:12px">
+        <span style="width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 2px #fff;background:var(--tag-bug)" title="bug">1</span>
+        <span style="width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 2px #fff;background:var(--tag-copy)" title="copy">2</span>
+        <span style="width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 2px #fff;background:var(--tag-question)" title="question">3</span>
+        <span style="width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 2px #fff;background:var(--tag-idea)" title="idea">4</span>
+        <span style="width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 2px #fff;background:var(--tag-explanation)" title="explanation">5</span>
+        <span style="width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 2px #fff;background:var(--tag-other)" title="other">6</span>
+        <span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.25),0 0 0 2px #fff;background:var(--ink)" title="cluster">3</span>
+      </div>
+      <p class="sg-note" style="margin:16px 0 10px">Comment popover &amp; draft card — surface, border, ink and focus all from the shared tokens:</p>
+      <div class="sg-row" style="align-items:flex-start;gap:16px">
+        <div style="width:280px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;box-shadow:0 4px 16px rgba(0,0,0,.12);font-size:12px">
+          <span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#fff;margin-bottom:6px;background:var(--tag-bug)">Bug</span>
+          <div style="color:var(--ink);line-height:1.5">The submit button overlaps the footer at narrow widths.</div>
+          <div style="font-size:11px;color:var(--ink-soft);margin-top:4px">reviewer@example.com · 02 Dec</div>
+        </div>
+        <div style="width:296px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:13px">
+          <div style="font-weight:600;color:var(--ink);margin-bottom:10px">New comment</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+            <span style="padding:3px 10px;border-radius:20px;border:1.5px solid var(--tag-bug);color:var(--tag-bug);font-size:11px;font-weight:600">Bug</span>
+            <span style="padding:3px 10px;border-radius:20px;border:1.5px solid var(--tag-idea);color:var(--tag-idea);font-size:11px;font-weight:600">Idea</span>
+            <span style="padding:3px 10px;border-radius:20px;background:var(--tag-other);border:1.5px solid var(--tag-other);color:#fff;font-size:11px;font-weight:600">Other</span>
+          </div>
+          <textarea class="input" rows="2" placeholder="What's your feedback?" style="font-size:13px"></textarea>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:10px">Post comment</button>
+        </div>
+      </div>
+    </div></div>
   </section>
 
 </div>

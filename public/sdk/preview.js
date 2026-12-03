@@ -5,18 +5,25 @@
   let comments = [];
   try { comments = JSON.parse(script.getAttribute('data-comments') || '[]'); } catch (e) {}
 
+  // Pin/tag hues — the --tag-* INK values from the shared design system
+  // (src/views/_base.css). Mirrors feedback.js so a "bug" is the same red in the
+  // admin preview, the reviewer shell, and the admin badges. Keep in lockstep.
   const TAG_COLOR = {
-    bug:         'hsl(0,84%,60%)',
-    copy:        'hsl(38,92%,50%)',
-    question:    'hsl(217,91%,60%)',
-    idea:        'hsl(142,71%,45%)',
-    explanation: 'hsl(271,76%,53%)',
-    other:       'hsl(221,83%,57%)',
+    bug:         '#c0392b',
+    copy:        '#9a6511',
+    question:    '#1d5fd6',
+    idea:        '#1a7f4b',
+    explanation: '#7c3aed',
+    other:       '#2563eb',
   };
   const TAG_LABEL = { bug: 'Bug', copy: 'Copy', question: 'Question', idea: 'Idea', explanation: 'Explanation', other: 'Other' };
 
   function pinColor(tag) { return TAG_COLOR[tag] || TAG_COLOR.other; }
 
+  // Admin preview chrome (runs on the prototype detail page, which loads the
+  // shared /_base.css). Colors resolve through the design-system tokens so the
+  // preview pins/tooltips match the reviewer shell and admin screens. The
+  // --primary-ink (#fff) sits on the cobalt/tag pin surfaces.
   const STYLE = `
     #__fb-pins {
       position: fixed; top: 0; left: 0; width: 0; height: 0; pointer-events: none;
@@ -25,7 +32,7 @@
     .__fb-pin {
       position: absolute; width: 24px; height: 24px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
-      color: #fff; font-size: 11px; font-weight: 700;
+      color: var(--primary-ink, #fff); font-size: 11px; font-weight: 700;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 0 0 2px #fff;
       cursor: pointer; pointer-events: auto;
@@ -42,7 +49,7 @@
     }
     #__fb-tooltip {
       position: fixed; z-index: 2147483646;
-      background: #fff; border: 1px solid #e4d8c0; border-radius: 12px;
+      background: var(--surface, #fff); border: 1px solid var(--border, #e6e3dd); border-radius: 12px;
       padding: 14px 16px; width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       font-size: 13px; line-height: 1.55; pointer-events: none;
@@ -50,19 +57,19 @@
     .__fb-tooltip-tag {
       display: inline-block; padding: 2px 8px; border-radius: 20px;
       font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-      color: #fff; margin-bottom: 7px;
+      color: var(--primary-ink, #fff); margin-bottom: 7px;
     }
-    .__fb-tooltip-email { font-weight: 600; color: hsl(221,83%,50%); margin-bottom: 4px; }
-    .__fb-tooltip-comment { font-weight: 400; color: #2b2622; margin-bottom: 4px; white-space: pre-wrap; }
-    .__fb-tooltip-date { color: #6b6459; font-size: 12px; }
+    .__fb-tooltip-email { font-weight: 600; color: var(--primary-active, #1e40af); margin-bottom: 4px; }
+    .__fb-tooltip-comment { font-weight: 400; color: var(--ink, #282520); margin-bottom: 4px; white-space: pre-wrap; }
+    .__fb-tooltip-date { color: var(--ink-soft, #625d54); font-size: 12px; }
     .__fb-tooltip-replies {
       margin-top: 8px; padding-top: 8px;
-      border-top: 1px solid #e4d8c0;
+      border-top: 1px solid var(--border, #e6e3dd);
       display: flex; flex-direction: column; gap: 4px;
     }
-    .__fb-tooltip-reply { font-size: 12px; color: #2b2622; line-height: 1.4; }
-    .__fb-tooltip-reply-email { font-weight: 600; color: hsl(221,83%,50%); margin-right: 3px; }
-    .__fb-tooltip-reply-date { color: #6b6459; font-size: 11px; margin-left: 3px; }
+    .__fb-tooltip-reply { font-size: 12px; color: var(--ink, #282520); line-height: 1.4; }
+    .__fb-tooltip-reply-email { font-weight: 600; color: var(--primary-active, #1e40af); margin-right: 3px; }
+    .__fb-tooltip-reply-date { color: var(--ink-soft, #625d54); font-size: 11px; margin-left: 3px; }
   `;
 
   const styleEl = document.createElement('style');
@@ -183,13 +190,20 @@
       const range = window.FBAnchor && window.FBAnchor.resolveAnchor(anchor, document.body);
       if (!range) return;
       const color = pinColor(c.tag);
+      // Build a translucent fill from the design-system hex so the highlight
+      // tints the text without hiding it.
+      const fill = (() => {
+        const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(color).trim());
+        if (!m) return color;
+        return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},0.28)`;
+      })();
       // One <mark> per intersecting text node — a single surroundContents() throws
       // on any multi-text-node range (a word beside **bold**/`code`/a link), which
       // would leave the highlight invisible. Parity with feedback.js.
       const marks = (window.FBAnchor && window.FBAnchor.wrapRange(range, document.body, () => {
         const mark = document.createElement('mark');
         mark.className = '__fb-mark';
-        mark.style.cssText = `background:${color.replace('hsl(', 'hsla(').replace(')', ',0.28)')};border-radius:2px;cursor:pointer`;
+        mark.style.cssText = `background:${fill};border-radius:2px;cursor:pointer`;
         return mark;
       })) || [];
       marks.forEach(mark => mark.addEventListener('click', e => { e.stopPropagation(); showTooltip(c, mark); }));
