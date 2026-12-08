@@ -18,7 +18,7 @@ body.entry-page {
   margin: 0;
   padding: 48px 24px;
   padding: max(48px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
-  background: var(--sky, #faf7ee);
+  background: var(--sky);
 }
 
 /* Auto margins center short cards and collapse for taller content. The page

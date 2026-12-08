@@ -19,8 +19,6 @@ const reviewAccess = require('../services/reviewAccess');
 const threadQuery = require('../services/threadQuery');
 const reviewBriefs = require('../services/reviewBriefs');
 const reviewerInvitations = require('../services/reviewerInvitations');
-const reviewerSessions = require('../services/reviewerSessions');
-const orgs = require('../services/orgs');
 const config = require('../config');
 
 const router = express.Router({ mergeParams: true });
@@ -80,35 +78,33 @@ function renderEntryPage(res, { prototypeId, threadId, replyId, error } = {}) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Thread — Draftkite</title>
-  <link rel="stylesheet" href="/sdk/style.css">
+  <link rel="stylesheet" href="/_base.css">
+  <link rel="stylesheet" href="/entry-art/entry-background.css">
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 60px auto; padding: 0 16px; }
-    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 24px; }
-    h1 { font-size: 1.1rem; margin-bottom: 4px; }
-    p.sub { color: #6b7280; font-size: 0.875rem; margin-bottom: 20px; }
-    .divider { border: none; border-top: 1px solid #e5e7eb; margin: 20px 0; }
-    .btn { display: inline-block; padding: 8px 16px; border-radius: 6px; font-size: 0.875rem; text-decoration: none; }
-    .btn-primary { background: #2563eb; color: #fff; }
-    .btn-secondary { background: #f3f4f6; color: #374151; }
-    input[type=text] { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.875rem; margin-bottom: 8px; }
-    .alert { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 6px; padding: 10px 12px; font-size: 0.875rem; margin-bottom: 12px; }
+    /* Page layout only — card, btn, input, alert come from /_base.css. */
+    body { display: flex; align-items: center; justify-content: center; }
+    .card--entry { max-width: 480px; }
+    .card--entry h1 { font-size: 1.1rem; margin-bottom: 4px; }
+    .card--entry .sub { margin-bottom: 20px; }
+    .card--entry .section-divider { margin: 20px 0; padding-top: 0; border-width: 1px 0 0; }
+    .card--entry .input { margin-bottom: 8px; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   </style>
 </head>
-<body>
-<div class="card">
+<body class="entry-page">
+<div class="card card--entry">
   <h1>Sign in to view this thread</h1>
-  <p class="sub">This link opens a feedback thread. Access requires an org account or a personal review invitation.</p>
+  <p class="sub help-text">This link opens a feedback thread. Access requires an org account or a personal review invitation.</p>
   ${errorHtml}
   <div class="actions">
     <a href="${loginUrl}" class="btn btn-primary">Sign in</a>
     <a href="${signupUrl}" class="btn btn-secondary">Create account</a>
   </div>
-  <hr class="divider">
-  <p class="sub">Already have a personal invitation link? Paste it below to continue.</p>
+  <hr class="section-divider">
+  <p class="sub help-text">Already have a personal invitation link? Paste it below to continue.</p>
   <form method="POST" action="${entryAction}">
     <input type="hidden" name="next" value="${nextParam}">
-    <input type="text" name="invitationUrl" placeholder="Paste your invitation link" autocomplete="off" spellcheck="false">
+    <input class="input" type="text" name="invitationUrl" placeholder="Paste your invitation link" autocomplete="off" spellcheck="false">
     <button type="submit" class="btn btn-secondary">Continue with invitation</button>
   </form>
 </div>
@@ -145,7 +141,7 @@ function renderThreadPage(res, { prototypeId, threadId, replyId, actor, versionC
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Thread — Draftkite</title>
-  <link rel="stylesheet" href="/sdk/style.css">
+  <link rel="stylesheet" href="/_base.css">
 </head>
 <body
   data-thread='${attrEsc(threadJson)}'

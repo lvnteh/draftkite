@@ -6,319 +6,98 @@
 <meta name="csrf-token" content="{{csrfToken}}">
 <title>Settings — {{orgName}} — DraftKite (Beta!)</title>
 <link rel="stylesheet" href="/_base.css">
-<style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh}
-a{color:var(--primary);text-decoration:none}
-.topbar{background:var(--primary);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
-.topbar__title{font-weight:700;font-size:15px;color:var(--primary-ink)}
-.topbar a{color:rgba(255,255,255,.9);font-size:13px;font-weight:600}
-.page{max-width:1040px;margin:0 auto;padding:28px 24px}
-.org-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
-h1{font-size:22px}
-.org-id{font-size:11px;color:var(--ink-faint);font-family:monospace}
-/* Settings tab strip: underline-style tabs that link between the Organization
-   page (this one) and the org-wide Sharing overview. */
-.settings-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:16px 0 24px}
-.settings-tabs a{display:inline-flex;align-items:center;gap:7px;padding:10px 4px;margin-right:20px;font-size:14px;font-weight:600;color:var(--ink-soft);border-bottom:2px solid transparent;margin-bottom:-1px}
-.settings-tabs a:hover{color:var(--ink)}
-.settings-tabs a.active{color:var(--primary);border-bottom-color:var(--primary)}
-.card{background:var(--surface);border-radius:12px;border:1px solid var(--border);margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04);overflow:hidden}
-.card__head{padding:14px 18px;border-bottom:1px solid var(--border);font-weight:700;font-size:14px}
-.tbl{width:100%;border-collapse:collapse}
-.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);padding:10px 18px;border-bottom:1px solid var(--border)}
-.tbl td{padding:12px 18px;border-bottom:1px solid var(--bg);font-size:13px}
-.tbl tr:last-child td{border-bottom:none}
-.role{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--primary-tint);color:var(--primary-active)}
-.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px}
-.badge-pending{background:var(--warning-bg);color:var(--warning)}
-.badge-accepted{background:var(--success-bg);color:var(--success)}
-.badge-revoked,.badge-expired{background:var(--danger-bg);color:var(--danger)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;white-space:nowrap;line-height:1}
-.btn-primary{background:var(--primary);color:var(--primary-ink)}
-.btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border-strong)}
-.btn-danger{background:var(--surface);color:var(--danger);border:1px solid var(--danger-border-soft)}
-/* Small, dense buttons for in-table row actions (Reissue, Revoke, Copy,
-   Promote, Remove) so they don't tower over the row text. */
-.btn-sm{height:30px;padding:0 11px;font-size:12px}
-/* Row-action cluster: keeps buttons on one line and vertically centered within
-   the table row, without turning the <td> itself into a flex container. */
-.row-actions{display:inline-flex;gap:10px;align-items:center;white-space:nowrap}
-.form-pad{padding:16px 18px}
-.input{padding:8px 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;outline:none;height:38px;font-family:inherit}
-/* Select: match the text input's 38px box exactly. We draw our own chevron so
-   the gap between label and arrow is consistent across browsers (the native
-   chevron sits with inconsistent, often too-tight, padding). */
-.msg{font-size:12px;margin-left:8px}
-.msg.err{color:var(--danger)}.msg.ok{color:var(--success)}
-.danger-zone{border:1px solid var(--danger-zone-border);background:var(--danger-zone-bg)}
-.danger-zone .card__head{color:var(--danger)}
-/* Link cell: the URL truncates early on the same line as a compact icon Copy
-   button, so the actions column can never be pushed off the card by a long
-   invite URL. */
-.invite-link{display:flex;flex-direction:row;align-items:center;gap:10px;max-width:360px}
-.invite-link .link{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:11px}
-/* Icon-only copy button: square, sits inline with the link. */
-.icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;padding:0;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--ink-soft);cursor:pointer}
-.icon-btn:hover{background:var(--bg);color:var(--ink)}
-.icon-btn svg{width:15px;height:15px}
-.tbl td{vertical-align:middle}
-.mono{font-family:'SF Mono',Monaco,Consolas,monospace;font-size:12px}
-.ts{color:var(--ink-soft);font-size:12px}
-.token-reveal{background:var(--success-bg);border:1px solid var(--success-border);border-radius:10px;padding:16px;margin-bottom:16px;display:none}
-.token-reveal__label{font-size:12px;font-weight:700;color:var(--success);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
-.token-reveal__value{display:flex;gap:8px;align-items:center}
-.token-reveal code{flex:1;background:var(--surface);border:1px solid var(--success-border);border-radius:6px;padding:8px 10px;font-size:12px;word-break:break-all;font-family:'SF Mono',Monaco,Consolas,monospace}
-.token-reveal__warn{font-size:12px;color:var(--warning);margin-top:8px}
-.copy-btn{background:var(--surface);border:1px solid var(--success-border);cursor:pointer;color:var(--success);font-size:12px;padding:8px 12px;border-radius:6px;font-weight:600;white-space:nowrap}
-</style>
 </head>
-<body>
+<body class="admin-app">
 <div class="topbar">
-  <a href="/admin/orgs/{{orgId}}/prototypes">← Prototypes</a>
+  <a href="/admin/orgs/{{orgId}}/prototypes" class="topbar__link">← Prototypes</a>
   <span class="topbar__title">Settings</span>
-  <form method="post" action="/admin/logout" style="margin-left:auto">
+  <form method="post" action="/admin/logout" class="ml-auto">
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
-    <button type="submit" class="btn btn-secondary">Log out</button>
+    <button type="submit" class="btn btn-secondary btn-sm">Log out</button>
   </form>
 </div>
 <div class="page">
-  <div class="org-head"><h1>{{orgName}}</h1><span class="org-id">{{orgId}}</span></div>
+  <div class="org-head"><h1 class="page-title">{{orgName}}</h1><span class="org-id">{{orgId}}</span></div>
   <nav class="settings-tabs">
     <a href="/admin/orgs/{{orgId}}/members" class="active">Organization</a>
     <a href="/admin/orgs/{{orgId}}/reviewer-invitations">Sharing</a>
   </nav>
-  <p style="color:var(--ink-soft);margin-bottom:20px">Admins have full control: managing members, invitations, tokens, settings, and uploading/publishing prototypes. Viewers can read and comment only.</p>
+  <p class="page-lede">Admins have full control: managing members, invitations, tokens, settings, and uploading/publishing prototypes. Viewers can read and comment only.</p>
 
-  <div class="card">
-    <div class="card__head">Members</div>
-    <table class="tbl"><thead><tr><th>Email</th><th>Role</th><th>Joined</th><th></th></tr></thead>
+  <div class="card card--stacked">
+    <div class="card__head"><span class="card__title">Members</span></div>
+    <table class="tbl tbl--inset tbl--middle"><thead><tr><th>Email</th><th>Role</th><th>Joined</th><th></th></tr></thead>
       <tbody id="members-body"><tr><td colspan="4">Loading…</td></tr></tbody>
     </table>
   </div>
 
-  <div class="card">
-    <div class="card__head">Invite a person</div>
-    <div class="form-pad">
+  <div class="card card--stacked">
+    <div class="card__head"><span class="card__title">Invite a person</span></div>
+    <div class="card__body controls-md">
       <div class="invite-row">
         <input class="input invite-email" id="invite-email" type="email" placeholder="person@sap.com">
         <select class="input invite-role" id="invite-role"><option value="viewer">Viewer</option><option value="admin">Admin</option></select>
         <button class="btn btn-primary" id="invite-btn">Send invite</button>
-        <span class="msg" id="invite-msg"></span>
+        <span class="inline-msg" id="invite-msg"></span>
       </div>
-      <p style="color:var(--ink-soft);font-size:12px;margin-top:10px">Invites are per-email, single-use, and expire after seven days. Copy the generated link and share it.</p>
+      <p class="help-text help-text--below">Invites are per-email, single-use, and expire after seven days. Copy the generated link and share it.</p>
     </div>
   </div>
 
-  <div class="card">
-    <div class="card__head">Invitations</div>
-    <table class="tbl"><thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Link</th><th></th></tr></thead>
+  <div class="card card--stacked">
+    <div class="card__head"><span class="card__title">Invitations</span></div>
+    <table class="tbl tbl--inset tbl--middle"><thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Link</th><th></th></tr></thead>
       <tbody id="invites-body"><tr><td colspan="5">Loading…</td></tr></tbody>
     </table>
   </div>
 
-  <div class="card">
-    <div class="card__head">API tokens</div>
-    <div class="form-pad">
-      <p style="color:var(--ink-soft);font-size:12px;margin-bottom:14px;line-height:1.6">Tokens let the local-AI MCP client (and other machine callers) pull feedback and push versioned updates through the <code class="mono">/api/v1</code> API. A token is scoped to <strong>this organization</strong> and acts with your current admin role — if you are demoted or removed, it stops working. The secret is shown once at creation; store it in your <code class="mono">.env</code> as <code class="mono">DRAFTKITE_TOKEN</code>.</p>
-      <div class="token-reveal" id="reveal">
+  <div class="card card--stacked">
+    <div class="card__head"><span class="card__title">API tokens</span></div>
+    <div class="card__body controls-md">
+      <p class="help-text help-text--above">Tokens let a coding agent (via the DraftKite MCP server) <strong>read</strong> this organization's prototype comments and screenshots through the read-only <code class="text-mono">/api/v2</code> API. Tokens cannot upload, publish or change anything. A token acts with your admin role — if you are demoted or removed, or change your password, it stops working. The secret is shown once; set it as <code class="text-mono">DRAFTKITE_TOKEN</code> (see <code class="text-mono">mcp/README.md</code>).</p>
+      <div class="token-reveal" id="reveal" hidden>
         <div class="token-reveal__label">New token — copy it now</div>
         <div class="token-reveal__value">
           <code id="reveal-value"></code>
-          <button class="copy-btn" onclick="copyToken(event)">Copy</button>
+          <button class="copy-btn token-reveal__copy" onclick="copyToken(event)">Copy</button>
         </div>
         <div class="token-reveal__warn">⚠ This is the only time the full token is shown. It cannot be retrieved later.</div>
       </div>
-      <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-        <input class="input" id="token-name" type="text" placeholder="Token name (e.g. laptop-dev)" style="flex:1">
+      <div class="inline-form">
+        <input class="input" id="token-name" type="text" placeholder="Token name (e.g. laptop-dev)">
         <button class="btn btn-primary" id="token-gen-btn">Generate token</button>
       </div>
     </div>
-    <table class="tbl"><thead><tr><th>Name</th><th>Created</th><th>Last used</th><th></th></tr></thead>
+    <table class="tbl tbl--inset tbl--middle"><thead><tr><th>Name</th><th>Created</th><th>Last used</th><th></th></tr></thead>
       <tbody id="tokens-body"><tr><td colspan="4">Loading…</td></tr></tbody>
     </table>
   </div>
 
-  <div class="card">
-    <div class="card__head">Organization settings</div>
-    <div class="form-pad">
-      <div style="display:flex;gap:10px;align-items:center">
-        <input class="input" id="rename-name" type="text" value="{{orgName}}" style="flex:1">
+  <div class="card card--stacked">
+    <div class="card__head"><span class="card__title">Organization settings</span></div>
+    <div class="card__body controls-md">
+      <div class="inline-form">
+        <input class="input" id="rename-name" type="text" value="{{orgName}}">
         <button class="btn btn-secondary" id="rename-btn">Rename</button>
-        <span class="msg" id="rename-msg"></span>
+        <span class="inline-msg" id="rename-msg"></span>
       </div>
     </div>
   </div>
 
-  <div class="card danger-zone">
-    <div class="card__head">Danger zone — delete organization</div>
-    <div class="form-pad">
-      <p style="font-size:13px;margin-bottom:10px" id="delete-counts">Deleting removes every prototype, version, comment, token, and membership in this organization. This cannot be undone.</p>
-      <p style="font-size:13px;margin-bottom:8px">Type the organization name <strong>{{orgName}}</strong> to confirm:</p>
-      <div style="display:flex;gap:10px;align-items:center">
-        <input class="input" id="delete-confirm" type="text" placeholder="{{orgName}}" style="flex:1">
+  <div class="card card--stacked card--danger">
+    <div class="card__head"><span class="card__title">Danger zone — delete organization</span></div>
+    <div class="card__body controls-md">
+      <p class="card-copy" id="delete-counts">Deleting removes every prototype, version, comment, token, and membership in this organization. This cannot be undone.</p>
+      <p class="card-copy">Type the organization name <strong>{{orgName}}</strong> to confirm:</p>
+      <div class="inline-form">
+        <input class="input" id="delete-confirm" type="text" placeholder="{{orgName}}">
         <button class="btn btn-danger" id="delete-btn">Delete organization</button>
-        <span class="msg" id="delete-msg"></span>
+        <span class="inline-msg" id="delete-msg"></span>
       </div>
     </div>
   </div>
 </div>
-<script>
-const CSRF = document.querySelector('meta[name=csrf-token]').content || '';
-const ORG_ID = "{{orgId}}";
-const ORG_NAME = {{orgNameJson}};
-const SELF = "{{selfUserId}}";
-const MEMBERS = {{membersJson}};
-const INVITES = {{invitesJson}};
-const COUNTS = {{counts}};
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function fmt(iso){return iso?new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—';}
-
-document.getElementById('delete-counts').textContent =
-  `Deleting removes ${COUNTS.prototypes} prototype(s), ${COUNTS.tokens} API token(s), and ${COUNTS.members} membership(s), plus every version, comment, and screenshot. This cannot be undone.`;
-
-function renderMembers(list){
-  const b = document.getElementById('members-body');
-  if(!list.length){ b.innerHTML='<tr><td colspan="4">No members.</td></tr>'; return; }
-  b.innerHTML = list.map(m => {
-    const isSelf = m.user_id === SELF;
-    const toggle = m.role === 'admin'
-      ? `<button class="btn btn-secondary btn-sm" onclick="setRole('${esc(m.user_id)}','viewer')">Demote to viewer</button>`
-      : `<button class="btn btn-secondary btn-sm" onclick="setRole('${esc(m.user_id)}','admin')">Promote to admin</button>`;
-    return `<tr id="m-${esc(m.user_id)}">
-      <td>${esc(m.email)}${isSelf?' <span class="role">you</span>':''}</td>
-      <td><span class="role">${esc(m.role)}</span></td>
-      <td>${fmt(m.created_at)}</td>
-      <td><div class="row-actions">${toggle}
-        <button class="btn btn-danger btn-sm" onclick="removeMember('${esc(m.user_id)}')">Remove</button></div></td>
-    </tr>`;
-  }).join('');
-}
-function renderInvites(list){
-  const b = document.getElementById('invites-body');
-  if(!list.length){ b.innerHTML='<tr><td colspan="5">No invitations.</td></tr>'; return; }
-  b.innerHTML = list.map(i => {
-    const actions = i.status === 'pending' || i.status === 'expired'
-      ? `<button class="btn btn-secondary btn-sm" onclick="reissue('${esc(i.id)}')">Reissue</button>
-         <button class="btn btn-danger btn-sm" onclick="revoke('${esc(i.id)}')">Revoke</button>`
-      : '';
-    const link = i.link
-      ? `<div class="invite-link"><a class="link" href="${esc(i.link)}" title="${esc(i.link)}">${esc(i.link)}</a><button class="icon-btn" title="Copy link" aria-label="Copy link" onclick="copyLink('${esc(i.link)}',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>`
-      : '—';
-    return `<tr id="i-${esc(i.id)}">
-      <td>${esc(i.email)}</td><td><span class="role">${esc(i.role)}</span></td>
-      <td><span class="badge badge-${esc(i.status)}">${esc(i.status)}</span></td>
-      <td>${link}</td>
-      <td style="text-align:right"><div class="row-actions" style="justify-content:flex-end">${actions}</div></td>
-    </tr>`;
-  }).join('');
-}
-renderMembers(MEMBERS); renderInvites(INVITES);
-
-function copyLink(l, btn){
-  navigator.clipboard.writeText(l);
-  if(!btn) return;
-  const prev = btn.innerHTML;
-  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-  btn.style.color = 'var(--success)';
-  setTimeout(()=>{ btn.innerHTML = prev; btn.style.color=''; }, 1400);
-}
-async function post(url, body){
-  const r = await fetch(url, {method:'POST',headers:{'Content-Type':'application/json','x-csrf-token':CSRF},
-    body: JSON.stringify({ ...body, expectedOrgId: ORG_ID })});
-  return r;
-}
-async function setRole(userId, role){
-  const r = await post(`/admin/orgs/${ORG_ID}/members/${userId}/role`, { role });
-  if(r.ok){ location.reload(); }
-  else { const e = await r.json().catch(()=>({})); alert(e.error || ('HTTP '+r.status)); }
-}
-async function removeMember(userId){
-  if(!confirm('Remove this member? Their API tokens for this org are revoked.')) return;
-  const r = await post(`/admin/orgs/${ORG_ID}/members/${userId}/remove`, {});
-  if(r.ok){ const j = await r.json(); if(j.redirect){ location.href=j.redirect; return; } location.reload(); }
-  else { const e = await r.json().catch(()=>({})); alert(e.error || ('HTTP '+r.status)); }
-}
-document.getElementById('invite-btn').addEventListener('click', async () => {
-  const email = document.getElementById('invite-email').value.trim();
-  const role = document.getElementById('invite-role').value;
-  const msg = document.getElementById('invite-msg');
-  msg.className='msg'; msg.textContent='';
-  const r = await post(`/admin/orgs/${ORG_ID}/members/invite`, { email, role });
-  const j = await r.json().catch(()=>({}));
-  if(r.ok){ msg.className='msg ok'; msg.textContent='Invite created.'; setTimeout(()=>location.reload(), 700); }
-  else { msg.className='msg err'; msg.textContent = j.error || ('HTTP '+r.status); }
-});
-async function revoke(id){
-  const r = await post(`/admin/orgs/${ORG_ID}/members/invite/${id}/revoke`, {});
-  if(r.ok) location.reload(); else alert('Failed');
-}
-async function reissue(id){
-  const r = await post(`/admin/orgs/${ORG_ID}/members/invite/${id}/reissue`, {});
-  if(r.ok) location.reload(); else { const e = await r.json().catch(()=>({})); alert(e.error||'Failed'); }
-}
-document.getElementById('rename-btn').addEventListener('click', async () => {
-  const name = document.getElementById('rename-name').value.trim();
-  const msg = document.getElementById('rename-msg'); msg.className='msg'; msg.textContent='';
-  const r = await post(`/admin/orgs/${ORG_ID}/rename`, { name });
-  const j = await r.json().catch(()=>({}));
-  if(r.ok){ msg.className='msg ok'; msg.textContent='Saved.'; }
-  else { msg.className='msg err'; msg.textContent=j.error||('HTTP '+r.status); }
-});
-document.getElementById('delete-btn').addEventListener('click', async () => {
-  const confirmName = document.getElementById('delete-confirm').value;
-  const msg = document.getElementById('delete-msg'); msg.className='msg'; msg.textContent='';
-  const r = await fetch(`/admin/orgs/${ORG_ID}`, {method:'DELETE',headers:{'Content-Type':'application/json','x-csrf-token':CSRF},
-    body: JSON.stringify({ confirmName, expectedOrgId: ORG_ID })});
-  const j = await r.json().catch(()=>({}));
-  if(r.ok){ location.href = j.redirect || '/admin/home'; }
-  else { msg.className='msg err'; msg.textContent = j.error || ('HTTP '+r.status); }
-});
-
-// ── API tokens (moved here from the standalone tokens page) ──────────────────
-function fmtDateTime(iso){return iso?new Date(iso).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';}
-async function loadTokens(){
-  const resp = await fetch(`/admin/orgs/${ORG_ID}/tokens`, { credentials:'include' });
-  if(!resp.ok){ document.getElementById('tokens-body').innerHTML='<tr><td colspan="4">Unable to load tokens.</td></tr>'; return; }
-  const rows = await resp.json();
-  const b = document.getElementById('tokens-body');
-  if(!rows.length){ b.innerHTML='<tr><td colspan="4">No tokens yet. Generate one above.</td></tr>'; return; }
-  b.innerHTML = rows.map(t => `
-    <tr id="tok-${esc(t.id)}">
-      <td><strong>${esc(t.name)}</strong> <span class="mono ts">${esc(t.id)}</span></td>
-      <td class="ts">${fmtDateTime(t.created_at)}</td>
-      <td class="ts">${fmtDateTime(t.last_used_at)}</td>
-      <td style="text-align:right"><button class="btn btn-danger btn-sm" onclick="revokeToken('${esc(t.id)}','${esc(t.name)}')">Revoke</button></td>
-    </tr>`).join('');
-}
-document.getElementById('token-gen-btn').addEventListener('click', async () => {
-  const nameEl = document.getElementById('token-name');
-  const name = nameEl.value.trim() || 'token';
-  const resp = await fetch(`/admin/orgs/${ORG_ID}/tokens`, {
-    method:'POST',
-    headers:{'Content-Type':'application/x-www-form-urlencoded','x-csrf-token':CSRF,'x-expected-org':ORG_ID},
-    credentials:'include',
-    body:'name='+encodeURIComponent(name)+'&expectedOrgId='+encodeURIComponent(ORG_ID) });
-  if(!resp.ok){ alert('Failed to generate token.'); return; }
-  const { token } = await resp.json();
-  document.getElementById('reveal-value').textContent = token;
-  document.getElementById('reveal').style.display = 'block';
-  nameEl.value = '';
-  loadTokens();
-});
-function copyToken(ev){
-  navigator.clipboard.writeText(document.getElementById('reveal-value').textContent);
-  ev.target.textContent = 'Copied!';
-  setTimeout(()=>ev.target.textContent='Copy',1600);
-}
-async function revokeToken(id, name){
-  if(!confirm(`Revoke token "${name}"? Any client using it will stop working immediately.`)) return;
-  const resp = await fetch(`/admin/orgs/${ORG_ID}/tokens/`+encodeURIComponent(id), {
-    method:'DELETE', headers:{'x-csrf-token':CSRF,'x-expected-org':ORG_ID}, credentials:'include' });
-  if(resp.ok) document.getElementById('tok-'+id)?.remove();
-  loadTokens();
-}
-loadTokens();
-</script>
+<script type="application/json" id="page-data">{"orgId":"{{orgId}}","orgName":{{orgNameJson}},"selfUserId":"{{selfUserId}}","members":{{membersJson}},"invites":{{invitesJson}},"counts":{{counts}}}</script>
+<script src="/admin-assets/members.js"></script>
 </body>
 </html>

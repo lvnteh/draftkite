@@ -45,55 +45,56 @@
       --workflow-line: var(--border);
       --workflow-wash: color-mix(in srgb, var(--surface-2) 64%, var(--hill-front));
       --closing: color-mix(in srgb, var(--paper) 62%, var(--hill-back));
-      --shadow: #2825200f;
-      /* The review overlay stays light on the independently branded sample. */
-      --review-surface: #ffffff;
-      --review-chrome: #fbfaf8;
-      --review-ink: #282520;
-      --review-muted: #625d54;
-      --review-border: #e6e3dd;
-      --review-outline: #d6d2ca;
+      --shadow: var(--lp-shadow);
+      /* The review overlay stays light on the independently branded sample:
+         --demo-* are fixed light values in _base.css that dusk never re-maps. */
+      --review-surface: var(--demo-surface);
+      --review-chrome: var(--demo-chrome);
+      --review-ink: var(--demo-ink);
+      --review-muted: var(--demo-muted);
+      --review-border: var(--demo-border);
+      --review-outline: var(--demo-outline);
       --display: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       --link: var(--primary);
       --step-fill: var(--primary-tint);
       --step-ink: var(--primary-active);
       --step-border: var(--primary-ring);
-      --border-strong: #d6d2ca;
+      --border-strong: var(--review-outline);
     }
     /* Dusk extends the original green atmosphere; the design-system action
        colors and the light review overlay retain their roles in both themes. */
     [data-theme="dusk"] {
       color-scheme: dark;
-      --sky: #202c27;
-      --bg: #252e28;
-      --surface: #303b32;
-      --surface-2: #29352e;
-      --border: #465447;
-      --border-strong: #647260;
-      --ink: #f3efdf;
-      --ink-strong: #faf7ee;
-      --ink-soft: #c1c7b9;
-      --ink-faint: #a9b3a2;
-      --ink-faintest: #73816f;
-      --accent: #f6a078;
-      --link: #a5beff;
-      --workflow: #27362d;
+      --sky: var(--dusk-sky);
+      --bg: var(--dusk-bg);
+      --surface: var(--dusk-surface);
+      --surface-2: var(--dusk-surface-2);
+      --border: var(--dusk-border);
+      --border-strong: var(--dusk-border-strong);
+      --ink: var(--dusk-ink);
+      --ink-strong: var(--dusk-ink-strong);
+      --ink-soft: var(--dusk-ink-soft);
+      --ink-faint: var(--dusk-ink-faint);
+      --ink-faintest: var(--dusk-ink-faintest);
+      --accent: var(--dusk-accent);
+      --link: var(--dusk-link);
+      --workflow: var(--dusk-workflow);
       --workflow-line: var(--border);
-      --workflow-wash: #34483a;
-      --closing: #2c3e31;
-      --art-line: #62725d;
-      --cloud: #354b40;
-      --cloud-shadow: #2b3f34;
-      --cloud-ink: #647b67;
-      --hill-back: #415a42;
-      --hill-front: #354f39;
-      --hill-light: #4e6847;
-      --grass-ink: #8aa17a;
-      --drawing-ink: #f3efdf;
-      --step-fill: #324358;
-      --step-ink: #c6dbff;
-      --step-border: #486489;
-      --shadow: #00000020;
+      --workflow-wash: var(--dusk-workflow-wash);
+      --closing: var(--dusk-closing);
+      --art-line: var(--dusk-art-line);
+      --cloud: var(--dusk-cloud);
+      --cloud-shadow: var(--dusk-cloud-shadow);
+      --cloud-ink: var(--dusk-cloud-ink);
+      --hill-back: var(--dusk-hill-back);
+      --hill-front: var(--dusk-hill-front);
+      --hill-light: var(--dusk-hill-light);
+      --grass-ink: var(--dusk-grass-ink);
+      --drawing-ink: var(--dusk-ink);
+      --step-fill: var(--dusk-step-fill);
+      --step-ink: var(--primary-ring);
+      --step-border: var(--dusk-step-border);
+      --shadow: var(--dusk-shadow);
     }
     /* _base.css resets margins to 0 on everything; the landing re-establishes
        the border-box model and its own typographic rhythm. */
@@ -172,7 +173,7 @@
     .hero-hills { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(120px, calc(var(--hero-room) * .265), 190px); }
     .hero-copy { padding: clamp(18px, calc(var(--hero-room) * .084), 60px) 0 clamp(25px, calc(var(--hero-room) * .094), 67px); position: relative; z-index: 2; }
     .hero-eyebrow { display: flex; align-items: center; gap: 10px; color: var(--muted); }
-    .hero-eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #dc754a; }
+    .hero-eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--lp-eyebrow-dot); }
     h1 { font-weight: 500; font-size: clamp(48px, min(6.35vw, calc(var(--hero-room) * .1285)), 92px); line-height: 1.035; letter-spacing: -.067em; margin: clamp(14px, calc(var(--hero-room) * .0335), 24px) 0 clamp(14px, calc(var(--hero-room) * .032), 23px); }
     .hero-description { max-width: 387px; color: var(--muted); font-size: clamp(14px, calc(var(--hero-room) * .0224), 16px); line-height: 1.8; }
     .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 22px; margin-top: clamp(16px, calc(var(--hero-room) * .039), 28px); }
@@ -224,32 +225,32 @@
     .step:hover > .icon, .step[aria-selected="true"] > .icon { opacity: 1; transform: none; }
     .demo { min-width: 0; container-type: inline-size; }
     .demo-ground { background: var(--wash); border: 1px solid var(--line); border-radius: 12px; padding: 25px; position: relative; }
-    .browser { border: 1px solid var(--review-outline); border-radius: 8px; background: #fcf0e6; box-shadow: 0 10px 24px #28252009; color: #473a48; overflow: hidden; color-scheme: light; }
+    .browser { border: 1px solid var(--review-outline); border-radius: 8px; background: var(--sample-paper); box-shadow: 0 10px 24px var(--lp-shadow-demo); color: var(--sample-ink); overflow: hidden; color-scheme: light; }
     .browser-bar { height: 35px; display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--review-border); padding: 0 12px; background: var(--review-chrome); }
     .browser-dot { width: 6px; height: 6px; border: 1px solid var(--review-outline); border-radius: 50%; }
     .browser-file { flex: 1; text-align: center; font-size: 9px; color: var(--review-muted); padding-right: 24px; }
     .version { color: var(--review-muted); font-size: 9px; padding: 3px 6px; border: 1px solid var(--review-outline); border-radius: 3px; }
-    .sample-page { padding: 22px 25px 18px; min-height: 510px; position: relative; background: #fcf0e6; }
-    .sample-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 70px; padding-bottom: 13px; border-bottom: 1px solid #e2cec7; }
-    .sample-brand { font-family: Georgia, 'Times New Roman', serif; font-size: 27px; font-weight: 600; font-style: italic; letter-spacing: -.06em; color: #914b3c; }
-    .sample-nav > span:last-child { font-size: 7px; text-transform: uppercase; letter-spacing: .12em; color: #796371; }
+    .sample-page { padding: 22px 25px 18px; min-height: 510px; position: relative; background: var(--sample-paper); }
+    .sample-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 70px; padding-bottom: 13px; border-bottom: 1px solid var(--sample-rule); }
+    .sample-brand { font-family: Georgia, 'Times New Roman', serif; font-size: 27px; font-weight: 600; font-style: italic; letter-spacing: -.06em; color: var(--sample-brand); }
+    .sample-nav > span:last-child { font-size: 7px; text-transform: uppercase; letter-spacing: .12em; color: var(--sample-meta); }
     .sample-hero { display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: 25px; }
     .sample-copy { min-width: 0; }
-    .sample-overline { text-transform: uppercase; font-size: 7px; letter-spacing: .14em; color: #8b6359; margin-bottom: 12px; }
+    .sample-overline { text-transform: uppercase; font-size: 7px; letter-spacing: .14em; color: var(--sample-overline); margin-bottom: 12px; }
     .sample-heading { position: relative; width: fit-content; max-width: 100%; }
     .sample-title { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: clamp(25px, 4.7cqw, 35px); letter-spacing: -.045em; line-height: 1.03; }
-    .sample-description { margin-top: 12px; font-size: 9px; line-height: 1.65; max-width: 180px; color: #796571; }
+    .sample-description { margin-top: 12px; font-size: 9px; line-height: 1.65; max-width: 180px; color: var(--sample-muted); }
     .sample-action { position: relative; width: fit-content; margin-top: 20px; }
-    .sample-cta { display: inline-flex; align-items: center; gap: 10px; font-size: 9px; font-weight: 600; color: #97513f; padding-block: 7px; border-bottom: 1px solid #c99783; }
+    .sample-cta { display: inline-flex; align-items: center; gap: 10px; font-size: 9px; font-weight: 600; color: var(--sample-link); padding-block: 7px; border-bottom: 1px solid var(--sample-link-underline); }
     .sample-cta .icon { width: 13px; height: 13px; }
     .sample-art { position: relative; min-width: 0; }
-    .sample-illustration { width: 100%; height: 230px; border-radius: 46% 46% 3px 3px; background: #e9d9e0; }
+    .sample-illustration { width: 100%; height: 230px; border-radius: 46% 46% 3px 3px; background: var(--sample-art-bg); }
     .sample-landscape-wide { display: none; }
-    .sample-location { position: absolute; bottom: 12px; left: 15px; right: 15px; color: #fff5e8; font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
-    .sample-bottom { position: absolute; bottom: 18px; left: 25px; right: 25px; display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #e2cec7; margin-top: 20px; padding-top: 11px; font-size: 7px; text-transform: uppercase; letter-spacing: .08em; color: #806a76; }
+    .sample-location { position: absolute; bottom: 12px; left: 15px; right: 15px; color: var(--sample-caption); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
+    .sample-bottom { position: absolute; bottom: 18px; left: 25px; right: 25px; display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--sample-rule); margin-top: 20px; padding-top: 11px; font-size: 7px; text-transform: uppercase; letter-spacing: .08em; color: var(--sample-footer); }
     /* The review is an illustration: notes float over the draft, then
        become checkmarks in the next version. Only the stage tabs interact. */
-    .feedback-pin { position: absolute; z-index: 1; top: -10px; right: -17px; border: 3px solid var(--review-surface); width: 30px; height: 30px; display: grid; place-items: center; background: var(--primary); color: var(--primary-ink); border-radius: 50% 50% 50% 3px; box-shadow: 0 2px 4px #28252020; font-size: 11px; font-weight: 600; transform: rotate(-8deg); }
+    .feedback-pin { position: absolute; z-index: 1; top: -10px; right: -17px; border: 3px solid var(--review-surface); width: 30px; height: 30px; display: grid; place-items: center; background: var(--primary); color: var(--primary-ink); border-radius: 50% 50% 50% 3px; box-shadow: 0 2px 4px var(--lp-shadow-pin); font-size: 11px; font-weight: 600; transform: rotate(-8deg); }
     .sample-action .feedback-pin { top: -11px; right: -22px; }
     .sample-art .feedback-pin { top: 37%; right: 15px; }
     .pin-check { display: none; width: 16px; height: 16px; stroke-width: 2; }
@@ -259,7 +260,7 @@
     .demo[data-stage="iterate"] .pin-check { display: block; }
     .feedback-notes { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
     .demo:not([data-stage="feedback"]) .feedback-notes { display: none; }
-    .comment { position: absolute; width: clamp(180px, 29cqw, 238px); border: 1px solid var(--review-border); border-radius: 8px; background: var(--review-surface); color: var(--review-ink); padding: 13px 15px; box-shadow: 3px 5px 0 #2825200b, 0 8px 20px #2825200b; }
+    .comment { position: absolute; width: clamp(180px, 29cqw, 238px); border: 1px solid var(--review-border); border-radius: 8px; background: var(--review-surface); color: var(--review-ink); padding: 13px 15px; box-shadow: 3px 5px 0 var(--lp-shadow-note), 0 8px 20px var(--lp-shadow-note); }
     .comment:nth-child(1) { top: 87px; left: 39%; transform: rotate(-3deg); }
     .comment:nth-child(2) { bottom: 52px; left: 30px; transform: rotate(2deg); }
     .comment:nth-child(3) { bottom: 86px; right: 25px; transform: rotate(-2deg); }
@@ -270,21 +271,21 @@
     .comment-person strong { font-weight: 600; }
     .comment-number { margin-left: auto; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--primary-tint); color: var(--primary-active); font-size: 9px; }
     .comment-body { font-size: 12px; line-height: 1.6; margin-top: 9px; }
-    .share-note { position: absolute; right: 25px; bottom: 56px; width: 270px; max-width: calc(100% - 50px); padding: 16px 18px; background: var(--review-surface); color: var(--review-ink); border: 1px solid var(--review-border); border-radius: 8px; box-shadow: 3px 5px 0 #2825200a; transform: rotate(2deg); }
+    .share-note { position: absolute; right: 25px; bottom: 56px; width: 270px; max-width: calc(100% - 50px); padding: 16px 18px; background: var(--review-surface); color: var(--review-ink); border: 1px solid var(--review-border); border-radius: 8px; box-shadow: 3px 5px 0 var(--lp-shadow-share); transform: rotate(2deg); }
     .share-note-top { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; }
     .share-note-top .icon { width: 19px; height: 19px; color: var(--success); }
     .share-note p { margin-top: 9px; font-size: 10px; color: var(--review-muted); line-height: 1.6; }
-    .demo[data-stage="iterate"] .sample-page { background: #f9e7dc; }
+    .demo[data-stage="iterate"] .sample-page { background: var(--sample-paper-next); }
     .demo[data-stage="iterate"] .sample-nav { margin-bottom: 22px; }
     .demo[data-stage="iterate"] .sample-hero { grid-template-columns: 1fr; gap: 22px; }
     .demo[data-stage="iterate"] .sample-copy { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0 24px; align-items: start; }
     .demo[data-stage="iterate"] .sample-overline { grid-column: 1 / -1; }
     .demo[data-stage="iterate"] .sample-heading { grid-column: 1; grid-row: 2 / 4; }
     .demo[data-stage="iterate"] .sample-title { font-size: clamp(31px, 6.3cqw, 46px); line-height: 1.08; letter-spacing: -.05em; }
-    .demo[data-stage="iterate"] .sample-title em { color: #a65a45; font-weight: 400; }
+    .demo[data-stage="iterate"] .sample-title em { color: var(--sample-emphasis); font-weight: 400; }
     .demo[data-stage="iterate"] .sample-description { grid-column: 2; margin-top: 3px; max-width: 190px; font-size: 10px; }
     .demo[data-stage="iterate"] .sample-action { grid-column: 2; margin-top: 13px; }
-    .demo[data-stage="iterate"] .sample-cta { color: #fff7ec; background: #a55740; border: 0; border-radius: 3px; padding: 11px 14px; font-size: 10px; }
+    .demo[data-stage="iterate"] .sample-cta { color: var(--sample-button-ink); background: var(--sample-button); border: 0; border-radius: 3px; padding: 11px 14px; font-size: 10px; }
     .demo[data-stage="iterate"] .sample-illustration { height: 210px; border-radius: 4px; }
     .demo[data-stage="iterate"] .sample-landscape-original { display: none; }
     .demo[data-stage="iterate"] .sample-landscape-wide { display: block; }
@@ -296,7 +297,7 @@
 
     .surfaces { padding-top: 73px; padding-bottom: 99px; }
     .surfaces .section-heading { margin-bottom: 39px; }
-    .surface-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 42px; }
+    .surface-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 42px; }
     .surface-art { width: 76px; height: 68px; margin-bottom: 21px; }
     .surface h3 { font-size: 19px; font-weight: 550; letter-spacing: -.04em; margin-bottom: 12px; }
     .surface p { max-width: 310px; color: var(--muted); font-size: 13px; line-height: 1.85; }
@@ -498,11 +499,115 @@
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
+
+    /* Illustration paint. SVG presentation attributes cannot take var(), so
+       every drawn fill/stroke is a class bound to a design-system token
+       (--illus-* / --sample-* / landscape tokens in _base.css). */
+    .svg-sprite { position: absolute; overflow: hidden; }
+    .fill-cloud { fill: var(--cloud); }
+    .fill-cloud-shadow { fill: var(--cloud-shadow); }
+    .fill-grass-ink { fill: var(--grass-ink); }
+    .fill-hill-back { fill: var(--hill-back); }
+    .fill-hill-front { fill: var(--hill-front); }
+    .fill-hill-light { fill: var(--hill-light); }
+    .fill-illus-brand-kite-coral { fill: var(--illus-brand-kite-coral); }
+    .fill-illus-brand-kite-gold { fill: var(--illus-brand-kite-gold); }
+    .fill-illus-brand-kite-sage { fill: var(--illus-brand-kite-sage); }
+    .fill-illus-comment-sail-a { fill: var(--sail-a, var(--illus-comment-sail-a)); }
+    .fill-illus-comment-sail-b { fill: var(--sail-b, var(--illus-comment-sail-b)); }
+    .fill-illus-comment-sail-c { fill: var(--sail-c, var(--illus-comment-sail-c)); }
+    .fill-illus-comment-sail-dots { fill: var(--illus-comment-sail-dots); }
+    .fill-illus-doodle-sail { fill: var(--illus-doodle-sail); }
+    .fill-illus-doodle-sail-light { fill: var(--illus-doodle-sail-light); }
+    .fill-illus-doodle-sail-shade { fill: var(--illus-doodle-sail-shade); }
+    .fill-illus-drone-camera { fill: var(--illus-drone-camera); }
+    .fill-illus-drone-frame { fill: var(--illus-drone-frame); }
+    .fill-illus-drone-glint { fill: var(--illus-drone-glint); }
+    .fill-illus-drone-hub { fill: var(--illus-drone-hub); }
+    .fill-illus-drone-ink { fill: var(--illus-drone-ink); }
+    .fill-illus-drone-lens { fill: var(--illus-drone-lens); }
+    .fill-illus-drone-shell { fill: var(--illus-drone-shell); }
+    .fill-illus-drone-shell-shade { fill: var(--illus-drone-shell-shade); }
+    .fill-illus-drone-stripe { fill: var(--illus-drone-stripe); }
+    .fill-illus-flower-heart { fill: var(--illus-flower-heart); }
+    .fill-illus-icon-cursor { fill: var(--illus-icon-cursor); }
+    .fill-illus-icon-ink { fill: var(--illus-icon-ink); }
+    .fill-illus-icon-map { fill: var(--illus-icon-map); }
+    .fill-illus-icon-note { fill: var(--illus-icon-note); }
+    .fill-illus-icon-paper { fill: var(--illus-icon-paper); }
+    .fill-illus-icon-sheet { fill: var(--illus-icon-sheet); }
+    .fill-illus-icon-sheet-back { fill: var(--illus-icon-sheet-back); }
+    .fill-illus-kite-knot { fill: var(--illus-kite-knot); }
+    .fill-illus-kite-sail-a { fill: var(--sail-a, var(--illus-kite-sail-a)); }
+    .fill-illus-kite-sail-b { fill: var(--sail-b, var(--illus-kite-sail-b)); }
+    .fill-illus-kite-sail-c { fill: var(--sail-c, var(--illus-kite-sail-c)); }
+    .fill-illus-kite-sail-d { fill: var(--sail-d, var(--illus-kite-sail-d)); }
+    .fill-illus-low-tail { fill: var(--illus-low-tail); }
+    .fill-illus-main-tail-coral { fill: var(--illus-main-tail-coral); }
+    .fill-illus-main-tail-gold { fill: var(--illus-main-tail-gold); }
+    .fill-illus-rotor-blade { fill: var(--illus-rotor-blade); }
+    .fill-illus-sail-shade { fill: var(--illus-sail-shade); }
+    .fill-illus-sail-sheen { fill: var(--illus-sail-sheen); }
+    .fill-illus-share-sail-a { fill: var(--sail-a, var(--illus-share-sail-a)); }
+    .fill-illus-share-sail-b { fill: var(--sail-b, var(--illus-share-sail-b)); }
+    .fill-illus-share-sail-fold { fill: var(--sail-fold, var(--illus-share-sail-fold)); }
+    .fill-illus-sun { fill: var(--illus-sun); }
+    .fill-illus-winder-wood { fill: var(--illus-winder-wood); }
+    .fill-sample-ground { fill: var(--sample-ground); }
+    .fill-sample-haze { fill: var(--sample-haze); }
+    .fill-sample-ridge-far { fill: var(--sample-ridge-far); }
+    .fill-sample-ridge-mid { fill: var(--sample-ridge-mid); }
+    .fill-sample-ridge-near { fill: var(--sample-ridge-near); }
+    .fill-sample-sky { fill: var(--sample-sky); }
+    .fill-sample-snow { fill: var(--sample-snow); }
+    .fill-sample-sun { fill: var(--sample-sun); }
+    .stroke-art-line { stroke: var(--art-line); }
+    .stroke-cloud-ink { stroke: var(--cloud-ink); }
+    .stroke-grass-ink { stroke: var(--grass-ink); }
+    .stroke-illus-bow-knot { stroke: var(--illus-bow-knot); }
+    .stroke-illus-comment-sail-seam { stroke: var(--illus-comment-sail-seam); }
+    .stroke-illus-doodle-ink { stroke: var(--illus-doodle-ink); }
+    .stroke-illus-doodle-tail { stroke: var(--illus-doodle-tail); }
+    .stroke-illus-doodle-tail-green { stroke: var(--illus-doodle-tail-green); }
+    .stroke-illus-drone-ink { stroke: var(--illus-drone-ink); }
+    .stroke-illus-drone-mast { stroke: var(--illus-drone-mast); }
+    .stroke-illus-drone-seam { stroke: var(--illus-drone-seam); }
+    .stroke-illus-drone-shine { stroke: var(--illus-drone-shine); }
+    .stroke-illus-drone-vent { stroke: var(--illus-drone-vent); }
+    .stroke-illus-far-tail-line { stroke: var(--illus-far-tail-line); }
+    .stroke-illus-icon-ink { stroke: var(--illus-icon-ink); }
+    .stroke-illus-icon-map-line { stroke: var(--illus-icon-map-line); }
+    .stroke-illus-icon-note-text { stroke: var(--illus-icon-note-text); }
+    .stroke-illus-icon-sheet-text { stroke: var(--illus-icon-sheet-text); }
+    .stroke-illus-icon-text { stroke: var(--illus-icon-text); }
+    .stroke-illus-kite-highlight { stroke: var(--illus-kite-highlight); }
+    .stroke-illus-kite-outline { stroke: var(--illus-kite-outline); }
+    .stroke-illus-kite-spar { stroke: var(--illus-kite-spar); }
+    .stroke-illus-low-tail-gold { stroke: var(--illus-low-tail-gold); }
+    .stroke-illus-low-tail-line { stroke: var(--illus-low-tail-line); }
+    .stroke-illus-main-tail-rose { stroke: var(--illus-main-tail-rose); }
+    .stroke-illus-main-tail-teal { stroke: var(--illus-main-tail-teal); }
+    .stroke-illus-main-tail-yellow { stroke: var(--illus-main-tail-yellow); }
+    .stroke-illus-sun-rim { stroke: var(--illus-sun-rim); }
+    .stroke-illus-winder-grain { stroke: var(--illus-winder-grain); }
+    .stroke-illus-winder-ink { stroke: var(--illus-winder-ink); }
+    .stroke-illus-winder-line { stroke: var(--illus-winder-line); }
+    .stroke-sample-birds { stroke: var(--sample-birds); }
+    .stroke-sample-contour { stroke: var(--sample-contour); }
+    .stroke-sample-trail { stroke: var(--sample-trail); }
+    .color-illus-bow-gold { color: var(--illus-bow-gold); }
+    .color-illus-bow-mint { color: var(--illus-bow-mint); }
+    .color-illus-bow-pink { color: var(--illus-bow-pink); }
+    .color-illus-flower-coral { color: var(--illus-flower-coral); }
+    .color-illus-flower-cream { color: var(--illus-flower-cream); }
+    .color-illus-flower-gold { color: var(--illus-flower-gold); }
+    .sails-comment { --sail-a: var(--illus-comment-sail-a); --sail-b: var(--illus-comment-sail-b); --sail-c: var(--illus-comment-sail-c); }
+    .sails-share { --sail-a: var(--illus-share-sail-a); --sail-b: var(--illus-share-sail-b); --sail-fold: var(--illus-share-sail-fold); }
   </style>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden">
+  <svg class="svg-sprite" width="0" height="0" aria-hidden="true">
     <defs>
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
       <symbol id="arrow-up" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
@@ -511,9 +616,9 @@
       <symbol id="document" viewBox="0 0 24 24"><path d="M13 3H5v18h14V9zm0 0v6h6M8 13h8m-8 4h6"/></symbol>
       <symbol id="branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="19" r="2.5"/><path d="M6 7.5v9m0-3c7 0 12-1 12-5"/></symbol>
       <symbol id="brand-kite" viewBox="0 0 38 48">
-        <path d="M20 2Q25 12 35 16Q23 22 16 33Q14 21 3 17Q16 12 20 2Z" fill="#f1bd53"/>
-        <path d="M20 2Q25 12 35 16L18 17Z" fill="#e8784c"/>
-        <path d="m18 17 17-1Q23 22 16 33Z" fill="#83b5a0"/>
+        <path class="fill-illus-brand-kite-gold" d="M20 2Q25 12 35 16Q23 22 16 33Q14 21 3 17Q16 12 20 2Z"/>
+        <path class="fill-illus-brand-kite-coral" d="M20 2Q25 12 35 16L18 17Z"/>
+        <path class="fill-illus-brand-kite-sage" d="m18 17 17-1Q23 22 16 33Z"/>
         <path d="M20 2Q25 12 35 16Q23 22 16 33Q14 21 3 17Q16 12 20 2ZM20 2 16 33M3 17l32-1M16 33c-7 8 8 7 1 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
       </symbol>
     </defs>
@@ -542,31 +647,31 @@
           <defs>
             <path id="near-hill" d="M-30 182C180 165 344 187 550 180S854 109 1036 115 1320 169 1470 147V205H-30Z"/>
             <clipPath id="grass-boundary"><use href="#near-hill"/></clipPath>
-            <g id="grass-tuft" fill="none" stroke="var(--grass-ink)" stroke-width="1.25" stroke-linecap="round">
+            <g class="stroke-grass-ink" id="grass-tuft" fill="none" stroke-width="1.25" stroke-linecap="round">
               <path d="M0 0Q-1-9-7-13M0 0Q3-9 8-11M0 0 1-17"/>
             </g>
-            <g id="field-flower" stroke="var(--grass-ink)" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M0 0Q3-12 0-24M1-7Q-9-10-7-15Q0-13 1-7" fill="var(--hill-light)" stroke-width="1.1"/>
+            <g class="stroke-grass-ink" id="field-flower" stroke-linecap="round" stroke-linejoin="round">
+              <path class="fill-hill-light" d="M0 0Q3-12 0-24M1-7Q-9-10-7-15Q0-13 1-7" stroke-width="1.1"/>
               <g stroke-width=".8" fill="currentColor">
                 <path d="M0-25C-7-20-11-30-4-30C-9-37 2-39 3-32C9-37 15-28 7-26C13-21 3-16 0-25Z"/>
-                <circle cx="2" cy="-27" r="2.1" fill="#edd18a"/>
+                <circle class="fill-illus-flower-heart" cx="2" cy="-27" r="2.1"/>
               </g>
             </g>
           </defs>
-          <path d="M-30 173C150 125 280 170 452 167S790 62 975 69 1280 65 1470 113V205H-30Z" fill="var(--hill-back)"/>
-          <path d="M-30 173C150 125 280 170 452 167S790 62 975 69 1280 65 1470 113" fill="none" stroke="var(--grass-ink)" stroke-width="1.15" opacity=".55"/>
-          <use href="#near-hill" fill="var(--hill-front)"/>
-          <path d="M-20 197C334 176 550 206 783 163S1206 137 1480 195V218H-20Z" fill="var(--hill-light)" opacity=".65" clip-path="url(#grass-boundary)"/>
-          <path d="M-30 182C180 165 344 187 550 180S854 109 1036 115 1320 169 1470 147" fill="none" stroke="var(--grass-ink)" stroke-width="1.25" opacity=".8"/>
+          <path class="fill-hill-back" d="M-30 173C150 125 280 170 452 167S790 62 975 69 1280 65 1470 113V205H-30Z"/>
+          <path class="stroke-grass-ink" d="M-30 173C150 125 280 170 452 167S790 62 975 69 1280 65 1470 113" fill="none" stroke-width="1.15" opacity=".55"/>
+          <use class="fill-hill-front" href="#near-hill"/>
+          <path class="fill-hill-light" d="M-20 197C334 176 550 206 783 163S1206 137 1480 195V218H-20Z" opacity=".65" clip-path="url(#grass-boundary)"/>
+          <path class="stroke-grass-ink" d="M-30 182C180 165 344 187 550 180S854 109 1036 115 1320 169 1470 147" fill="none" stroke-width="1.25" opacity=".8"/>
           <g class="grass-sway"><use href="#grass-tuft" transform="translate(236 185) scale(.7)"/></g>
           <g class="grass-sway grass-sway-late"><use href="#grass-tuft" transform="translate(531 188) scale(.65)"/></g>
           <g class="grass-sway"><use href="#grass-tuft" transform="translate(849 150) scale(.8)"/></g>
           <g class="grass-sway grass-sway-late"><use href="#grass-tuft" transform="translate(1172 144) scale(.85)"/></g>
           <g class="grass-sway"><use href="#grass-tuft" transform="translate(1341 171) scale(.65)"/></g>
-          <g class="grass-sway grass-sway-late"><use href="#field-flower" transform="translate(912 145) rotate(-9)" style="color:#edc578"/></g>
-          <g class="grass-sway"><use href="#field-flower" transform="translate(1111 139) rotate(8) scale(.85)" style="color:#e5a088"/></g>
-          <g class="grass-sway grass-sway-late"><use href="#field-flower" transform="translate(1286 174) scale(.65)" style="color:#fff6db"/></g>
-          <path d="M729 190q43-5 71-1m323-24q36-2 62 6" fill="none" stroke="var(--grass-ink)" stroke-width=".8" opacity=".3" stroke-linecap="round"/>
+          <g class="grass-sway grass-sway-late"><use class="color-illus-flower-gold" href="#field-flower" transform="translate(912 145) rotate(-9)"/></g>
+          <g class="grass-sway"><use class="color-illus-flower-coral" href="#field-flower" transform="translate(1111 139) rotate(8) scale(.85)"/></g>
+          <g class="grass-sway grass-sway-late"><use class="color-illus-flower-cream" href="#field-flower" transform="translate(1286 174) scale(.65)"/></g>
+          <path class="stroke-grass-ink" d="M729 190q43-5 71-1m323-24q36-2 62 6" fill="none" stroke-width=".8" opacity=".3" stroke-linecap="round"/>
         </svg>
       </div>
       <div class="hero-copy">
@@ -583,69 +688,69 @@
             <path id="cloud-shape" d="M5 47C-1 34 14 22 28 26C23 10 42 3 57 16C65-1 94-3 104 16C123 6 141 20 139 35C159 24 182 44 168 54C125 60 72 55 20 58C12 59 5 54 5 47Z"/>
             <clipPath id="cloud-boundary"><use href="#cloud-shape"/></clipPath>
             <g id="scene-cloud">
-              <use href="#cloud-shape" fill="var(--cloud)"/>
-              <path d="M-3 44C42 62 121 39 184 48V67H-3Z" fill="var(--cloud-shadow)" opacity=".7" clip-path="url(#cloud-boundary)"/>
-              <use href="#cloud-shape" fill="none" stroke="var(--cloud-ink)" stroke-width="1.1" stroke-linejoin="round"/>
+              <use class="fill-cloud" href="#cloud-shape"/>
+              <path class="fill-cloud-shadow" d="M-3 44C42 62 121 39 184 48V67H-3Z" opacity=".7" clip-path="url(#cloud-boundary)"/>
+              <use class="stroke-cloud-ink" href="#cloud-shape" fill="none" stroke-width="1.1" stroke-linejoin="round"/>
             </g>
             <!-- Each sail is four curved fabric panels, with a bowed spar.
                  The fine outer ink and flat color follow the moodboard. -->
             <g id="sail">
-              <path d="M-102-18Q-22-48 0-140Q-6-84 0-12Q-50-30-102-18Z" fill="var(--sail-a, #ed7546)"/>
-              <path d="M0-140Q45-66 118-18Q50-30 0-12Q-6-84 0-140Z" fill="var(--sail-b, #f5c951)"/>
-              <path d="M-102-18Q-50-30 0-12Q10 49 0 160Q-29 47-102-18Z" fill="var(--sail-c, #f3b847)"/>
-              <path d="M0-12Q50-30 118-18Q32 18 0 160Q10 49 0-12Z" fill="var(--sail-d, #e6663e)"/>
-              <path d="M0-140Q-6-84 0-12L15-29Q7-90 0-140Z" fill="#fff8d8" opacity=".22"/>
-              <path d="M0-12Q10 49 0 160L13 113Q21 48 0-12Z" fill="#943f27" opacity=".11"/>
-              <path d="M0-140Q45-66 118-18Q32 18 0 160Q-29 47-102-18Q-22-48 0-140Z" fill="none" stroke="#2d4035" stroke-width="2.1" stroke-linejoin="round"/>
-              <path d="M0-140Q-6-84 0-12T0 160M-102-18Q-50-30 0-12Q50-30 118-18" fill="none" stroke="#35483a" stroke-width="1.35" stroke-linecap="round"/>
-              <path d="M-96-19Q-49-35 0-17Q51-35 112-19" fill="none" stroke="#fff5da" stroke-width="1" opacity=".75"/>
-              <circle cy="-12" r="2.9" fill="#32493a"/>
-              <path d="M-4-136 3-134M111-21l1 6M-99-20l2 5M-3 154l5 1" stroke="#2d4035" stroke-width="2.5" stroke-linecap="round"/>
+              <path class="fill-illus-kite-sail-a" d="M-102-18Q-22-48 0-140Q-6-84 0-12Q-50-30-102-18Z"/>
+              <path class="fill-illus-kite-sail-b" d="M0-140Q45-66 118-18Q50-30 0-12Q-6-84 0-140Z"/>
+              <path class="fill-illus-kite-sail-c" d="M-102-18Q-50-30 0-12Q10 49 0 160Q-29 47-102-18Z"/>
+              <path class="fill-illus-kite-sail-d" d="M0-12Q50-30 118-18Q32 18 0 160Q10 49 0-12Z"/>
+              <path class="fill-illus-sail-sheen" d="M0-140Q-6-84 0-12L15-29Q7-90 0-140Z" opacity=".22"/>
+              <path class="fill-illus-sail-shade" d="M0-12Q10 49 0 160L13 113Q21 48 0-12Z" opacity=".11"/>
+              <path class="stroke-illus-kite-outline" d="M0-140Q45-66 118-18Q32 18 0 160Q-29 47-102-18Q-22-48 0-140Z" fill="none" stroke-width="2.1" stroke-linejoin="round"/>
+              <path class="stroke-illus-kite-spar" d="M0-140Q-6-84 0-12T0 160M-102-18Q-50-30 0-12Q50-30 118-18" fill="none" stroke-width="1.35" stroke-linecap="round"/>
+              <path class="stroke-illus-kite-highlight" d="M-96-19Q-49-35 0-17Q51-35 112-19" fill="none" stroke-width="1" opacity=".75"/>
+              <circle class="fill-illus-kite-knot" cy="-12" r="2.9"/>
+              <path class="stroke-illus-kite-outline" d="M-4-136 3-134M111-21l1 6M-99-20l2 5M-3 154l5 1" stroke-width="2.5" stroke-linecap="round"/>
             </g>
             <!-- The left kite keeps the original share/send icon silhouette:
                  two folded wings, an open notch, and a tow point at the fold. -->
             <g id="share-sail">
-              <path d="M0-140Q-48-8-112 125Q-49 84 0 60Q-8-33 0-140Z" fill="var(--sail-a, #659bc8)"/>
-              <path d="M0-140Q54-13 123 112Q57 82 0 60Q-8-33 0-140Z" fill="var(--sail-b, #bdd8e7)"/>
-              <path d="M0-140Q-8-33 0 60Q9 63 18 67Q3-36 0-140Z" fill="var(--sail-fold, #4b7ea7)"/>
-              <path d="M0-140Q54-13 123 112Q57 82 0 60Q-49 84-112 125Q-48-8 0-140Z" fill="none" stroke="#2d4035" stroke-width="2.1" stroke-linejoin="round"/>
-              <path d="M0-140Q-8-33 0 60" fill="none" stroke="#35483a" stroke-width="1.5" stroke-linecap="round"/>
-              <path d="M4-130Q0-38 4 52M-7-116Q-46-6-101 110" fill="none" stroke="#fff5da" stroke-width="1" opacity=".65"/>
-              <path d="M-2-135l3 1M-109 119l-1 4M119 106l2 4" stroke="#2d4035" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cy="60" r="3" fill="#32493a"/>
+              <path class="fill-illus-share-sail-a" d="M0-140Q-48-8-112 125Q-49 84 0 60Q-8-33 0-140Z"/>
+              <path class="fill-illus-share-sail-b" d="M0-140Q54-13 123 112Q57 82 0 60Q-8-33 0-140Z"/>
+              <path class="fill-illus-share-sail-fold" d="M0-140Q-8-33 0 60Q9 63 18 67Q3-36 0-140Z"/>
+              <path class="stroke-illus-kite-outline" d="M0-140Q54-13 123 112Q57 82 0 60Q-49 84-112 125Q-48-8 0-140Z" fill="none" stroke-width="2.1" stroke-linejoin="round"/>
+              <path class="stroke-illus-kite-spar" d="M0-140Q-8-33 0 60" fill="none" stroke-width="1.5" stroke-linecap="round"/>
+              <path class="stroke-illus-kite-highlight" d="M4-130Q0-38 4 52M-7-116Q-46-6-101 110" fill="none" stroke-width="1" opacity=".65"/>
+              <path class="stroke-illus-kite-outline" d="M-2-135l3 1M-109 119l-1 4M119 106l2 4" stroke-width="2.2" stroke-linecap="round"/>
+              <circle class="fill-illus-kite-knot" cy="60" r="3"/>
             </g>
             <!-- A bowed comment-bubble sail. Its speech point is also the
                  kite's tow point, with the ribbon attached beneath it. -->
             <path id="comment-outline" d="M-89-99Q-3-113 91-99Q122-96 125-66Q130-4 121 65Q118 93 88 100Q35 109-8 104L-57 149L-52 100Q-76 100-94 94Q-117 88-120 62Q-127 1-120-66Q-118-94-89-99Z"/>
             <clipPath id="comment-boundary"><use href="#comment-outline"/></clipPath>
             <g id="comment-sail">
-              <use href="#comment-outline" fill="var(--sail-a, #79b2a0)"/>
+              <use class="fill-illus-comment-sail-a" href="#comment-outline"/>
               <g clip-path="url(#comment-boundary)">
-                <path d="M-133-119H137V-62Q24-84-131-52Z" fill="var(--sail-b, #a0ccba)"/>
-                <path d="M-130 49Q-14 83 132 52V157H-130Z" fill="var(--sail-c, #4b8f7c)"/>
-                <path d="M-114-61Q0-88 116-64" fill="none" stroke="#fff5da" stroke-width="1.2" opacity=".65"/>
-                <path d="M-111 66Q-68 84-47 85L-57 149M21 87Q71 89 105 73" fill="none" stroke="#2e6858" stroke-width="1.1" opacity=".65"/>
+                <path class="fill-illus-comment-sail-b" d="M-133-119H137V-62Q24-84-131-52Z"/>
+                <path class="fill-illus-comment-sail-c" d="M-130 49Q-14 83 132 52V157H-130Z"/>
+                <path class="stroke-illus-kite-highlight" d="M-114-61Q0-88 116-64" fill="none" stroke-width="1.2" opacity=".65"/>
+                <path class="stroke-illus-comment-sail-seam" d="M-111 66Q-68 84-47 85L-57 149M21 87Q71 89 105 73" fill="none" stroke-width="1.1" opacity=".65"/>
               </g>
-              <use href="#comment-outline" fill="none" stroke="#2d4035" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-              <g fill="#244d40">
+              <use class="stroke-illus-kite-outline" href="#comment-outline" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+              <g class="fill-illus-comment-sail-dots">
                 <circle cx="-46" cy="-1" r="11"/>
                 <circle cy="-1" r="11"/>
                 <circle cx="46" cy="-1" r="11"/>
               </g>
-              <path d="M-119-69l7 2m229-1-7 3M-115 69l7-1m222 3-7-1" fill="none" stroke="#35483a" stroke-width="1.8" stroke-linecap="round"/>
-              <circle cx="-57" cy="149" r="3" fill="#32493a"/>
+              <path class="stroke-illus-kite-spar" d="M-119-69l7 2m229-1-7 3M-115 69l7-1m222 3-7-1" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+              <circle class="fill-illus-kite-knot" cx="-57" cy="149" r="3"/>
             </g>
-            <g id="tail-bow"><path d="m0 0-12-8 2 15Zm0 0 13-6-3 14Z" fill="currentColor"/><path d="m-2-1 4 2" stroke="#425340" stroke-width="1"/></g>
-            <path id="drone-blades" d="M0-2C10-9 23-8 32-4Q37-1 30 2L3 3ZM0 2C-10 9-23 8-32 4Q-37 1-30-2L-3-3Z" fill="#96ac99" stroke="#40584a" stroke-width="1.4" stroke-linejoin="round"/>
+            <g id="tail-bow"><path d="m0 0-12-8 2 15Zm0 0 13-6-3 14Z" fill="currentColor"/><path class="stroke-illus-bow-knot" d="m-2-1 4 2" stroke-width="1"/></g>
+            <path class="fill-illus-rotor-blade stroke-illus-drone-mast" id="drone-blades" d="M0-2C10-9 23-8 32-4Q37-1 30 2L3 3ZM0 2C-10 9-23 8-32 4Q-37 1-30-2L-3-3Z" stroke-width="1.4" stroke-linejoin="round"/>
           </defs>
 
-          <circle cx="562" cy="96" r="41" fill="#efd082" stroke="#dbbf7e" stroke-width=".8" opacity=".65"/>
+          <circle class="fill-illus-sun stroke-illus-sun-rim" cx="562" cy="96" r="41" stroke-width=".8" opacity=".65"/>
           <g transform="translate(102 91) scale(.92)"><g class="cloud-drift"><use href="#scene-cloud"/></g></g>
           <g transform="translate(537 35) scale(.52)"><g class="cloud-drift cloud-drift-slow"><use href="#scene-cloud"/></g></g>
           <g transform="translate(494 299) scale(.92)"><g class="cloud-drift cloud-drift-near"><use href="#scene-cloud"/></g></g>
           <g transform="translate(23 296) scale(.6)"><g class="cloud-drift cloud-drift-slow"><use href="#scene-cloud"/></g></g>
-          <path d="M125 244C97 187 172 151 226 173S286 238 251 251" fill="none" stroke="var(--art-line)" stroke-width="1" stroke-dasharray="3 7" stroke-linecap="round" opacity=".65"/>
-          <g fill="none" stroke="var(--art-line)" stroke-width="1.5" stroke-linecap="round">
+          <path class="stroke-art-line" d="M125 244C97 187 172 151 226 173S286 238 251 251" fill="none" stroke-width="1" stroke-dasharray="3 7" stroke-linecap="round" opacity=".65"/>
+          <g class="stroke-art-line" fill="none" stroke-width="1.5" stroke-linecap="round">
             <path d="M594 424c22-3 28-17 13-20-11-2-22 16 7 19m-24 8h38M84 449c-21 1-27 16-16 18s16-9 5-10m-16 17h31"/>
             <path d="m266 76 3 8m-8-3 12-2M589 446l3 9m-8-4 13-1"/>
           </g>
@@ -659,71 +764,71 @@
           <!-- A small quadcopter joins the kites. Each pair of propellers
                turns in its own tilted plane, above a hand-inked frame. -->
           <g id="kite-drone" transform="translate(78 197) rotate(-8) scale(.68)">
-            <g fill="#d6dfcb" stroke="#374e43" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <g class="fill-illus-drone-frame stroke-illus-drone-ink" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
               <path d="M-16-13-57-34Q-64-39-66-32L-64-24-19-2Z"/>
               <path d="M12-15 57-35Q65-39 67-31L63-24 22-3Z"/>
               <path d="M-23 6-74 17Q-83 19-81 27L-74 31-11 19Z"/>
               <path d="M22 5 75 16Q84 18 82 26L75 30 11 19Z"/>
               <path d="M-16 14l-7 22q1 6 8 6h9M17 13l9 21q1 6-6 8H9" fill="none" stroke-width="2.1"/>
-              <path d="M-29-10Q-14-25 12-23Q23-22 30-9L27 8Q2 27-23 14L-33 5Q-36-2-29-10Z" fill="#f5ecd7"/>
-              <path d="M-32 2Q-3 20 29-1L27 8Q2 27-23 14L-33 5Z" fill="#d5ccb5" stroke="none"/>
-              <path d="M-32 3Q-4 21 27 5" fill="none" stroke="#8b9985" stroke-width="1"/>
-              <path d="M-7-22 4-23 17 11 8 16Z" fill="#d88966" stroke="none"/>
-              <path d="M-21-10l8-3m-7 7 8-3" fill="none" stroke="#a3ac98" stroke-width="1.3"/>
-              <path d="M-25-12Q-12-23 9-20" fill="none" stroke="#fffdf3" stroke-width="1.4"/>
+              <path class="fill-illus-drone-shell" d="M-29-10Q-14-25 12-23Q23-22 30-9L27 8Q2 27-23 14L-33 5Q-36-2-29-10Z"/>
+              <path class="fill-illus-drone-shell-shade" d="M-32 2Q-3 20 29-1L27 8Q2 27-23 14L-33 5Z" stroke="none"/>
+              <path class="stroke-illus-drone-seam" d="M-32 3Q-4 21 27 5" fill="none" stroke-width="1"/>
+              <path class="fill-illus-drone-stripe" d="M-7-22 4-23 17 11 8 16Z" stroke="none"/>
+              <path class="stroke-illus-drone-vent" d="M-21-10l8-3m-7 7 8-3" fill="none" stroke-width="1.3"/>
+              <path class="stroke-illus-drone-shine" d="M-25-12Q-12-23 9-20" fill="none" stroke-width="1.4"/>
               <path d="M0 19v5m0 12v6" fill="none"/>
-              <rect x="-9" y="23" width="20" height="14" rx="4" fill="#e3ac83" stroke-width="1.4"/>
-              <circle cx="1" cy="30" r="4.3" fill="#405b50" stroke-width="1"/>
-              <circle cx="2" cy="29" r="1.3" fill="#c0d6c7" stroke="none"/>
+              <rect class="fill-illus-drone-camera" x="-9" y="23" width="20" height="14" rx="4" stroke-width="1.4"/>
+              <circle class="fill-illus-drone-lens" cx="1" cy="30" r="4.3" stroke-width="1"/>
+              <circle class="fill-illus-drone-glint" cx="2" cy="29" r="1.3" stroke="none"/>
             </g>
             <g transform="translate(-63 -34)">
-              <path d="M0-1v8" stroke="#40584a" stroke-width="5" stroke-linecap="round"/>
-              <ellipse cy="-3" rx="31" ry="10" fill="none" stroke="var(--art-line)" stroke-width="1" opacity=".7"/>
+              <path class="stroke-illus-drone-mast" d="M0-1v8" stroke-width="5" stroke-linecap="round"/>
+              <ellipse class="stroke-art-line" cy="-3" rx="31" ry="10" fill="none" stroke-width="1" opacity=".7"/>
               <g transform="translate(0 -3) scale(.92 .34)"><g class="drone-rotor"><use href="#drone-blades"/></g></g>
-              <ellipse cy="-3" rx="4" ry="2.8" fill="#4c6858"/>
+              <ellipse class="fill-illus-drone-hub" cy="-3" rx="4" ry="2.8"/>
             </g>
             <g transform="translate(63 -34)">
-              <path d="M0-1v8" stroke="#40584a" stroke-width="5" stroke-linecap="round"/>
-              <ellipse cy="-3" rx="31" ry="10" fill="none" stroke="var(--art-line)" stroke-width="1" opacity=".7"/>
+              <path class="stroke-illus-drone-mast" d="M0-1v8" stroke-width="5" stroke-linecap="round"/>
+              <ellipse class="stroke-art-line" cy="-3" rx="31" ry="10" fill="none" stroke-width="1" opacity=".7"/>
               <g transform="translate(0 -3) scale(.92 .34)"><g class="drone-rotor drone-rotor-reverse"><use href="#drone-blades"/></g></g>
-              <ellipse cy="-3" rx="4" ry="2.8" fill="#4c6858"/>
+              <ellipse class="fill-illus-drone-hub" cy="-3" rx="4" ry="2.8"/>
             </g>
             <g transform="translate(-78 23)">
-              <path d="M0-1v7" stroke="#40584a" stroke-width="5" stroke-linecap="round"/>
-              <ellipse cy="-3" rx="34" ry="12" fill="none" stroke="var(--art-line)" stroke-width="1" opacity=".7"/>
+              <path class="stroke-illus-drone-mast" d="M0-1v7" stroke-width="5" stroke-linecap="round"/>
+              <ellipse class="stroke-art-line" cy="-3" rx="34" ry="12" fill="none" stroke-width="1" opacity=".7"/>
               <g transform="translate(0 -3) scale(1 .36)"><g class="drone-rotor drone-rotor-reverse"><use href="#drone-blades"/></g></g>
-              <ellipse cy="-3" rx="4.5" ry="3.1" fill="#4c6858"/>
+              <ellipse class="fill-illus-drone-hub" cy="-3" rx="4.5" ry="3.1"/>
             </g>
             <g transform="translate(78 23)">
-              <path d="M0-1v7" stroke="#40584a" stroke-width="5" stroke-linecap="round"/>
-              <ellipse cy="-3" rx="34" ry="12" fill="none" stroke="var(--art-line)" stroke-width="1" opacity=".7"/>
+              <path class="stroke-illus-drone-mast" d="M0-1v7" stroke-width="5" stroke-linecap="round"/>
+              <ellipse class="stroke-art-line" cy="-3" rx="34" ry="12" fill="none" stroke-width="1" opacity=".7"/>
               <g transform="translate(0 -3) scale(1 .36)"><g class="drone-rotor"><use href="#drone-blades"/></g></g>
-              <ellipse cy="-3" rx="4.5" ry="3.1" fill="#4c6858"/>
+              <ellipse class="fill-illus-drone-hub" cy="-3" rx="4.5" ry="3.1"/>
             </g>
-            <circle id="drone-tow" cy="43" r="2" fill="#374e43"/>
+            <circle class="fill-illus-drone-ink" id="drone-tow" cy="43" r="2"/>
           </g>
 
-          <g id="kite-far" transform="translate(586 161) rotate(14) scale(.48)" style="--sail-a:#79b2a0;--sail-b:#a0ccba;--sail-c:#4b8f7c">
+          <g class="sails-comment" id="kite-far" transform="translate(586 161) rotate(14) scale(.48)">
             <g transform="translate(-57 -10)">
               <g class="ribbon ribbon-slow">
-                <path d="M0 159C-50 197 25 233-14 279S-55 343-19 386" fill="none" stroke="#455b48" stroke-width="2.2"/>
-                <use href="#tail-bow" x="-11" y="192" style="color:#efba54" transform="rotate(-24 -11 192)"/>
-                <use href="#tail-bow" x="-7" y="225" style="color:#e7988b" transform="rotate(15 -7 225)"/>
-                <use href="#tail-bow" x="-5" y="261" style="color:#9fc7ac" transform="rotate(-17 -5 261)"/>
-                <use href="#tail-bow" x="-29" y="298" style="color:#efba54" transform="rotate(25 -29 298)"/>
-                <use href="#tail-bow" x="-35" y="335" style="color:#e7988b" transform="rotate(-18 -35 335)"/>
-                <use href="#tail-bow" x="-26" y="373" style="color:#9fc7ac" transform="rotate(-28 -26 373)"/>
+                <path class="stroke-illus-far-tail-line" d="M0 159C-50 197 25 233-14 279S-55 343-19 386" fill="none" stroke-width="2.2"/>
+                <use class="color-illus-bow-gold" href="#tail-bow" x="-11" y="192" transform="rotate(-24 -11 192)"/>
+                <use class="color-illus-bow-pink" href="#tail-bow" x="-7" y="225" transform="rotate(15 -7 225)"/>
+                <use class="color-illus-bow-mint" href="#tail-bow" x="-5" y="261" transform="rotate(-17 -5 261)"/>
+                <use class="color-illus-bow-gold" href="#tail-bow" x="-29" y="298" transform="rotate(25 -29 298)"/>
+                <use class="color-illus-bow-pink" href="#tail-bow" x="-35" y="335" transform="rotate(-18 -35 335)"/>
+                <use class="color-illus-bow-mint" href="#tail-bow" x="-26" y="373" transform="rotate(-28 -26 373)"/>
               </g>
             </g>
             <use href="#comment-sail"/>
           </g>
 
-          <g id="kite-low" transform="translate(174 391) rotate(25) scale(.57)" style="--sail-a:#659bc8;--sail-b:#bdd8e7;--sail-fold:#4b7ea7">
+          <g class="sails-share" id="kite-low" transform="translate(174 391) rotate(25) scale(.57)">
             <g transform="translate(0 -100)">
               <g class="ribbon ribbon-slow">
-                <path d="M0 158C-19 195 14 211 63 217S145 238 109 290 167 342 196 334C149 355 110 321 114 302S176 218 69 212 4 177 5 158Z" fill="#86b3d2"/>
-                <path d="M-2 158C-39 189-6 221 41 237S124 253 115 317" fill="none" stroke="#608cb6" stroke-width="3"/>
-                <path d="M5 158C16 184 27 190 74 196S149 216 155 247" fill="none" stroke="#e8b95c" stroke-width="2.4"/>
+                <path class="fill-illus-low-tail" d="M0 158C-19 195 14 211 63 217S145 238 109 290 167 342 196 334C149 355 110 321 114 302S176 218 69 212 4 177 5 158Z"/>
+                <path class="stroke-illus-low-tail-line" d="M-2 158C-39 189-6 221 41 237S124 253 115 317" fill="none" stroke-width="3"/>
+                <path class="stroke-illus-low-tail-gold" d="M5 158C16 184 27 190 74 196S149 216 155 247" fill="none" stroke-width="2.4"/>
               </g>
             </g>
             <use href="#share-sail"/>
@@ -732,21 +837,21 @@
           <g id="kite-main" transform="translate(386 254) rotate(-17) scale(1.08)">
             <!-- All ribbon roots share the sail tip and the animation pivot at (0, 160). -->
             <g class="ribbon">
-              <path d="M0 160C-7 203 63 223 62 272S15 361 124 395C40 355 69 320 72 280S53 218 25 194 9 170 0 160Z" fill="#efb643"/>
-              <path d="M0 160C31 198 10 231 69 251S163 280 153 329C164 301 164 272 107 257S54 239 40 205 8 163 0 160Z" fill="#e56d43"/>
-              <path d="M0 160C-31 226 57 241 36 305S53 389 103 409" fill="none" stroke="#3b8b80" stroke-width="2.3" stroke-linecap="round"/>
-              <path d="M0 160C27 177 15 213 61 227S144 248 157 278" fill="none" stroke="#df9a9c" stroke-width="3.7" stroke-linecap="round"/>
-              <path d="M0 160C-14 195 16 237 48 263S11 349 90 391" fill="none" stroke="#efc753" stroke-width="1.7" stroke-linecap="round"/>
+              <path class="fill-illus-main-tail-gold" d="M0 160C-7 203 63 223 62 272S15 361 124 395C40 355 69 320 72 280S53 218 25 194 9 170 0 160Z"/>
+              <path class="fill-illus-main-tail-coral" d="M0 160C31 198 10 231 69 251S163 280 153 329C164 301 164 272 107 257S54 239 40 205 8 163 0 160Z"/>
+              <path class="stroke-illus-main-tail-teal" d="M0 160C-31 226 57 241 36 305S53 389 103 409" fill="none" stroke-width="2.3" stroke-linecap="round"/>
+              <path class="stroke-illus-main-tail-rose" d="M0 160C27 177 15 213 61 227S144 248 157 278" fill="none" stroke-width="3.7" stroke-linecap="round"/>
+              <path class="stroke-illus-main-tail-yellow" d="M0 160C-14 195 16 237 48 263S11 349 90 391" fill="none" stroke-width="1.7" stroke-linecap="round"/>
             </g>
             <use href="#sail"/>
           </g>
 
           <!-- A small wooden winder gathers all four lines. -->
-          <ellipse cx="346" cy="670" rx="38" ry="5" fill="var(--grass-ink)" opacity=".13"/>
-          <g transform="translate(342 642) rotate(-24)" stroke="#3e4e3b" stroke-linejoin="round" stroke-linecap="round">
-            <path d="M-21-16h8v11h27v-11h8v35h-8V8h-27v11h-8Z" fill="#d8b784" stroke-width="1.3"/>
-            <path d="M-17-12v25M18-12v25" fill="none" stroke="#fff2ca" stroke-width="1"/>
-            <path d="M-13-4h27M-13-1h27M-13 2h27M-13 5h27" stroke="#788e7b" stroke-width="1.2"/>
+          <ellipse class="fill-grass-ink" cx="346" cy="670" rx="38" ry="5" opacity=".13"/>
+          <g class="stroke-illus-winder-ink" transform="translate(342 642) rotate(-24)" stroke-linejoin="round" stroke-linecap="round">
+            <path class="fill-illus-winder-wood" d="M-21-16h8v11h27v-11h8v35h-8V8h-27v11h-8Z" stroke-width="1.3"/>
+            <path class="stroke-illus-winder-grain" d="M-17-12v25M18-12v25" fill="none" stroke-width="1"/>
+            <path class="stroke-illus-winder-line" d="M-13-4h27M-13-1h27M-13 2h27M-13 5h27" stroke-width="1.2"/>
             <path id="winder-loose-end" d="M-18 19C-16 46 31 34 29 21S0 17 15 40" fill="none" stroke-width="1"/>
           </g>
         </svg>
@@ -819,30 +924,30 @@
                     </div>
                     <div class="sample-art">
                       <svg class="sample-illustration sample-landscape-original" viewBox="0 0 420 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="An apricot sun above lavender mountains and a winding terracotta trail">
-                        <rect width="420" height="260" fill="#e8d9df"/>
-                        <path d="M0 66Q104 41 210 71T420 55V0H0Z" fill="#f2e4dd"/>
-                        <circle cx="287" cy="105" r="29" fill="#e9af70"/>
-                        <path d="M-15 179 63 95 130 167 202 109 303 183 371 130 440 177V270H-15Z" fill="#b8a9c6"/>
-                        <path d="m63 95-22 43 24-12 20 12Zm139 14-23 37 25-10 20 14Z" fill="#e9dde6"/>
-                        <path d="M-15 198Q71 135 152 183T295 175 440 180V270H-15Z" fill="#8f89a8"/>
-                        <path d="M-10 240Q116 145 260 219T440 217V280H-10Z" fill="#696a83"/>
-                        <path d="M-10 268Q103 227 195 240T440 219V280H-10Z" fill="#a56856"/>
-                        <path d="M228 266C171 240 275 227 257 208S216 194 236 185" fill="none" stroke="#efc39c" stroke-width="5" stroke-linecap="round"/>
-                        <g fill="none" stroke="#f1e2d9" stroke-width="1" opacity=".4"><path d="M12 207q76-42 130-17m-106 20q54-27 88-14M284 220q52-15 105-3m-87 13q45-12 73-5"/></g>
-                        <path d="m140 77 5-3 5 3m16-17 5-3 5 3" fill="none" stroke="#70667c" stroke-width="1.3" stroke-linecap="round"/>
+                        <rect class="fill-sample-sky" width="420" height="260"/>
+                        <path class="fill-sample-haze" d="M0 66Q104 41 210 71T420 55V0H0Z"/>
+                        <circle class="fill-sample-sun" cx="287" cy="105" r="29"/>
+                        <path class="fill-sample-ridge-far" d="M-15 179 63 95 130 167 202 109 303 183 371 130 440 177V270H-15Z"/>
+                        <path class="fill-sample-snow" d="m63 95-22 43 24-12 20 12Zm139 14-23 37 25-10 20 14Z"/>
+                        <path class="fill-sample-ridge-mid" d="M-15 198Q71 135 152 183T295 175 440 180V270H-15Z"/>
+                        <path class="fill-sample-ridge-near" d="M-10 240Q116 145 260 219T440 217V280H-10Z"/>
+                        <path class="fill-sample-ground" d="M-10 268Q103 227 195 240T440 219V280H-10Z"/>
+                        <path class="stroke-sample-trail" d="M228 266C171 240 275 227 257 208S216 194 236 185" fill="none" stroke-width="5" stroke-linecap="round"/>
+                        <g class="stroke-sample-contour" fill="none" stroke-width="1" opacity=".4"><path d="M12 207q76-42 130-17m-106 20q54-27 88-14M284 220q52-15 105-3m-87 13q45-12 73-5"/></g>
+                        <path class="stroke-sample-birds" d="m140 77 5-3 5 3m16-17 5-3 5 3" fill="none" stroke-width="1.3" stroke-linecap="round"/>
                       </svg>
                       <svg class="sample-illustration sample-landscape-wide" viewBox="0 0 700 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A wide view of lavender mountains, an apricot sun, and a winding trail across the valley">
-                        <rect width="700" height="180" fill="#e8d9df"/>
-                        <path d="M0 27Q139 4 300 29T700 18V0H0Z" fill="#f2e4dd"/>
-                        <circle cx="459" cy="49" r="24" fill="#e9af70"/>
-                        <path d="M-20 137 78 52 158 118 272 36 391 133 536 72 613 115 720 58V190H-20Z" fill="#b8a9c6"/>
-                        <path d="m78 52-28 44 29-13 26 16Zm194-16-39 49 40-20 36 20Z" fill="#e9dde6"/>
-                        <path d="M-20 156Q84 92 196 133T409 130 720 100V190H-20Z" fill="#8f89a8"/>
-                        <path d="M-20 182Q108 140 229 151T445 148 720 145V195H-20Z" fill="#696a83"/>
-                        <path d="M-10 199Q160 162 315 179T720 158V200H-10Z" fill="#a56856"/>
-                        <path d="M343 188C295 169 412 165 391 147S362 129 386 120" fill="none" stroke="#efc39c" stroke-width="4" stroke-linecap="round"/>
-                        <g fill="none" stroke="#f1e2d9" stroke-width=".8" opacity=".4"><path d="M12 152q96-32 166-10m-122 13q72-23 120-6M451 156q106-26 198-13m-163 19q72-18 137-9"/></g>
-                        <path d="m186 28 5-3 5 3m14-10 5-3 5 3" fill="none" stroke="#70667c" stroke-width="1.2" stroke-linecap="round"/>
+                        <rect class="fill-sample-sky" width="700" height="180"/>
+                        <path class="fill-sample-haze" d="M0 27Q139 4 300 29T700 18V0H0Z"/>
+                        <circle class="fill-sample-sun" cx="459" cy="49" r="24"/>
+                        <path class="fill-sample-ridge-far" d="M-20 137 78 52 158 118 272 36 391 133 536 72 613 115 720 58V190H-20Z"/>
+                        <path class="fill-sample-snow" d="m78 52-28 44 29-13 26 16Zm194-16-39 49 40-20 36 20Z"/>
+                        <path class="fill-sample-ridge-mid" d="M-20 156Q84 92 196 133T409 130 720 100V190H-20Z"/>
+                        <path class="fill-sample-ridge-near" d="M-20 182Q108 140 229 151T445 148 720 145V195H-20Z"/>
+                        <path class="fill-sample-ground" d="M-10 199Q160 162 315 179T720 158V200H-10Z"/>
+                        <path class="stroke-sample-trail" d="M343 188C295 169 412 165 391 147S362 129 386 120" fill="none" stroke-width="4" stroke-linecap="round"/>
+                        <g class="stroke-sample-contour" fill="none" stroke-width=".8" opacity=".4"><path d="M12 152q96-32 166-10m-122 13q72-23 120-6M451 156q106-26 198-13m-163 19q72-18 137-9"/></g>
+                        <path class="stroke-sample-birds" d="m186 28 5-3 5 3m14-10 5-3 5 3" fill="none" stroke-width="1.2" stroke-linecap="round"/>
                       </svg>
                       <span class="sample-location">The long way home · Est. 2026</span>
                       <span class="feedback-pin" data-comment="3" aria-hidden="true"><span class="pin-number">3</span><svg class="icon pin-check"><use href="#check"/></svg></span>
@@ -884,11 +989,11 @@
       <div class="surface-grid">
         <article class="surface">
           <svg class="surface-art" viewBox="0 0 90 80" aria-hidden="true">
-            <path d="m13 14 59-5 5 49-59 6Z" fill="#f3d190" stroke="#3b4d3b" stroke-width="1.3"/>
-            <path d="m13 25 60-5" fill="none" stroke="#3b4d3b" stroke-width="1.2"/>
-            <circle cx="21" cy="20" r="1.3" fill="#3b4d3b"/><circle cx="27" cy="19.5" r="1.3" fill="#3b4d3b"/>
-            <path d="m27 39 27-2m-26 8 18-1m-18 8 23-2" fill="none" stroke="#93794b" stroke-width="1.2"/>
-            <path d="m55 43 19 13-10 3-5 10Z" fill="#faf7ee" stroke="#3b4d3b" stroke-width="1.5" stroke-linejoin="round"/>
+            <path class="fill-illus-icon-paper stroke-illus-icon-ink" d="m13 14 59-5 5 49-59 6Z" stroke-width="1.3"/>
+            <path class="stroke-illus-icon-ink" d="m13 25 60-5" fill="none" stroke-width="1.2"/>
+            <circle class="fill-illus-icon-ink" cx="21" cy="20" r="1.3"/><circle class="fill-illus-icon-ink" cx="27" cy="19.5" r="1.3"/>
+            <path class="stroke-illus-icon-text" d="m27 39 27-2m-26 8 18-1m-18 8 23-2" fill="none" stroke-width="1.2"/>
+            <path class="fill-illus-icon-cursor stroke-illus-icon-ink" d="m55 43 19 13-10 3-5 10Z" stroke-width="1.5" stroke-linejoin="round"/>
           </svg>
           <h3>Something to try.</h3>
           <p>Share a working HTML prototype. Let people explore and leave feedback exactly where the idea needs a little help.</p>
@@ -896,26 +1001,15 @@
         </article>
         <article class="surface">
           <svg class="surface-art" viewBox="0 0 90 80" aria-hidden="true">
-            <path d="m29 10 42 9-11 53-42-9Z" fill="#ead7ce" stroke="#3b4d3b" stroke-width="1.3"/>
-            <path d="m18 9 42-3 4 54-42 3Z" fill="#fff7e4" stroke="#3b4d3b" stroke-width="1.3"/>
-            <path d="m27 21 22-2m-21 9 27-2m-26 9 23-2m-23 9 17-1" stroke="#8b9179" stroke-width="1.2"/>
-            <path d="m50 42 25-3 2 18-11 1-6 8-1-7-8 1Z" fill="#e99a83" stroke="#3b4d3b" stroke-width="1.2" stroke-linejoin="round"/>
-            <path d="m56 48 14-2m-13 6 9-1" stroke="#835945" stroke-width="1"/>
+            <path class="fill-illus-icon-sheet-back stroke-illus-icon-ink" d="m29 10 42 9-11 53-42-9Z" stroke-width="1.3"/>
+            <path class="fill-illus-icon-sheet stroke-illus-icon-ink" d="m18 9 42-3 4 54-42 3Z" stroke-width="1.3"/>
+            <path class="stroke-illus-icon-sheet-text" d="m27 21 22-2m-21 9 27-2m-26 9 23-2m-23 9 17-1" stroke-width="1.2"/>
+            <path class="fill-illus-icon-note stroke-illus-icon-ink" d="m50 42 25-3 2 18-11 1-6 8-1-7-8 1Z" stroke-width="1.2" stroke-linejoin="round"/>
+            <path class="stroke-illus-icon-note-text" d="m56 48 14-2m-13 6 9-1" stroke-width="1"/>
           </svg>
           <h3>Something to think through.</h3>
           <p>Bring a plan, a proposal, or an early specification. Make room for questions while there’s still room to change your mind.</p>
           <a class="text-link" href="/admin/signup"><span>Start with a document</span><svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></a>
-        </article>
-        <article class="surface">
-          <svg class="surface-art" viewBox="0 0 90 80" aria-hidden="true">
-            <path d="m11 24 29-9 33 7 4 40-31-6-29 10Z" fill="#b4cbb5" stroke="#3b4d3b" stroke-width="1.3" stroke-linejoin="round"/>
-            <path d="m40 15 6 41m-27-25 15-5m-14 13 15-5m-14 13 15-5m12-14 16 3m-15 6 16 3m-14 6 15 3" fill="none" stroke="#617f64" stroke-width="1.1"/>
-            <path d="M61 12v24q0 9 13 9" fill="none" stroke="#3b4d3b" stroke-width="1.5"/>
-            <circle cx="61" cy="12" r="4" fill="#f3d190" stroke="#3b4d3b" stroke-width="1.2"/><circle cx="75" cy="45" r="4" fill="#f3d190" stroke="#3b4d3b" stroke-width="1.2"/>
-          </svg>
-          <h3>Something to build on.</h3>
-          <p>Open repository docs as a readable workspace. Keep the discussion close to the knowledge your team already maintains.</p>
-          <a class="text-link" href="/docs"><span>Open your repository docs</span><svg class="icon" aria-hidden="true"><use href="#arrow-up"/></svg></a>
         </article>
       </div>
     </section>
@@ -924,12 +1018,12 @@
       <svg class="closing-doodle" viewBox="0 0 240 310" fill="none" aria-hidden="true">
         <path id="closing-kite-cord" d="M63 300C151 249 1 187 89 126" stroke="currentColor" stroke-width="1.2"/>
         <g transform="translate(100 85) rotate(18)">
-          <path d="M0-58Q18-24 51-7Q12 16 0 74Q-12 21-46-7Q-13-29 0-58Z" fill="#e59872" stroke="#344b38" stroke-width="1.5"/>
-          <path d="M0-58Q18-24 51-7L0-2Z" fill="#f0c577"/>
-          <path d="M-46-7 0-2 0 74Q-12 21-46-7Z" fill="#e7b569"/>
-          <path d="M0-58V74M-46-7Q0-11 51-7" stroke="#344b38" stroke-width="1.2"/>
-          <path d="M0 74C39 95-2 123 45 146s43 59 64 66" stroke="#c9724c" stroke-width="3"/>
-          <path d="M1 74C13 107-15 121 28 152s23 46 50 58" stroke="#789c7a" stroke-width="2"/>
+          <path class="fill-illus-doodle-sail stroke-illus-doodle-ink" d="M0-58Q18-24 51-7Q12 16 0 74Q-12 21-46-7Q-13-29 0-58Z" stroke-width="1.5"/>
+          <path class="fill-illus-doodle-sail-light" d="M0-58Q18-24 51-7L0-2Z"/>
+          <path class="fill-illus-doodle-sail-shade" d="M-46-7 0-2 0 74Q-12 21-46-7Z"/>
+          <path class="stroke-illus-doodle-ink" d="M0-58V74M-46-7Q0-11 51-7" stroke-width="1.2"/>
+          <path class="stroke-illus-doodle-tail" d="M0 74C39 95-2 123 45 146s43 59 64 66" stroke-width="3"/>
+          <path class="stroke-illus-doodle-tail-green" d="M1 74C13 107-15 121 28 152s23 46 50 58" stroke-width="2"/>
         </g>
       </svg>
       <svg class="closing-flight" viewBox="0 0 208 230" fill="none" aria-hidden="true"><path d="M219 209C64 220-7 92 58 56s115 59 69 83S55 73 158 9" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 7" stroke-linecap="round"/></svg>

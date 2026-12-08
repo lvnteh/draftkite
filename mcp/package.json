@@ -1,7 +1,7 @@
 {
   "name": "draftkite-mcp",
   "version": "1.0.0",
-  "description": "Local stdio MCP server for the DraftKite local-AI integration. Thin client over the deployed /api/v1 REST surface.",
+  "description": "Read-only local stdio MCP server: fetch DraftKite prototype comments and screenshots via /api/v2.",
   "type": "module",
   "private": true,
   "bin": { "draftkite-mcp": "server.mjs" },

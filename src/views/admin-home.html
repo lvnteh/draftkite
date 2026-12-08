@@ -6,52 +6,30 @@
 <meta name="csrf-token" content="{{csrfToken}}">
 <title>Your organizations — DraftKite (Beta!)</title>
 <link rel="stylesheet" href="/_base.css">
-<style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh}
-a{color:var(--primary);text-decoration:none}
-.topbar{background:var(--primary);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
-.topbar__title{font-weight:700;font-size:16px;color:var(--primary-ink)}
-.page{max-width:720px;margin:0 auto;padding:40px 24px}
-.card{background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:24px;margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
-h1{font-size:22px;margin-bottom:6px}
-.sub{color:var(--ink-soft);margin-bottom:20px}
-.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border)}
-.org-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bg)}
-.org-row:last-child{border-bottom:none}
-.org-name{font-weight:600}
-.org-id{font-size:11px;color:var(--ink-faint);font-family:monospace}
-.role{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--primary-tint);color:var(--primary-active)}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none}
-.btn-primary{background:var(--primary);color:var(--primary-ink)}
-.btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border-strong)}
-.input{width:100%;padding:9px 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;outline:none;margin-bottom:12px}
-.empty{color:var(--ink-soft);padding:8px 0}
-</style>
 </head>
-<body>
+<body class="admin-app">
 <div class="topbar"><span class="topbar__title">DraftKite (Beta!)</span>
-  <form method="post" action="/admin/logout" style="margin-left:auto">
+  <form method="post" action="/admin/logout" class="ml-auto">
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
-    <button type="submit" class="btn btn-secondary" style="padding:5px 12px">Log out</button>
+    <button type="submit" class="btn btn-secondary btn-sm">Log out</button>
   </form>
 </div>
-<div class="page">
-  <h1>Welcome</h1>
-  <p class="sub">Signed in as <strong>{{email}}</strong>. Create an organization or open one you belong to. To join an existing organization, open the invite link an admin shared with you.</p>
-  {{reason}}
+<div class="page page--narrow">
+  <h1 class="page-title">Welcome</h1>
+  <p class="page-lede">Signed in as <strong>{{email}}</strong>. Create an organization or open one you belong to. To join an existing organization, open the invite link an admin shared with you.</p>
+  <div class="alert-host--error">{{reason}}</div>
 
-  <div class="card">
-    <h2 style="font-size:15px;margin-bottom:12px">Your organizations</h2>
-    <div id="org-list"><div class="empty">Loading…</div></div>
+  <div class="card card--stacked card--padded">
+    <h2 class="card-heading">Your organizations</h2>
+    <div id="org-list"><div class="note-line">Loading…</div></div>
   </div>
 
-  <div class="card">
-    <h2 style="font-size:15px;margin-bottom:12px">Create an organization</h2>
-    <p class="sub" style="margin-bottom:12px">Whoever creates an organization becomes its admin.</p>
+  <div class="card card--stacked card--padded">
+    <h2 class="card-heading">Create an organization</h2>
+    <p class="page-lede">Whoever creates an organization becomes its admin.</p>
     <form method="POST" action="/admin/orgs">
       <input type="hidden" name="_csrf" value="{{csrfToken}}">
-      <input class="input" name="name" type="text" placeholder="Organization name" required>
+      <div class="field"><input class="input" name="name" type="text" placeholder="Organization name" required></div>
       <button type="submit" class="btn btn-primary">Create organization</button>
     </form>
   </div>
@@ -61,15 +39,15 @@ const ORGS = {{orgsJson}};
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 (function render(){
   const el = document.getElementById('org-list');
-  if(!ORGS.length){ el.innerHTML = '<div class="empty">You are not a member of any organization yet.</div>'; return; }
+  if(!ORGS.length){ el.innerHTML = '<div class="note-line">You are not a member of any organization yet.</div>'; return; }
   el.innerHTML = ORGS.map(o => `
     <div class="org-row">
       <div>
-        <div class="org-name">${esc(o.name)}</div>
+        <div class="org-row__name">${esc(o.name)}</div>
         <div class="org-id">${esc(o.id)}</div>
       </div>
-      <div style="display:flex;align-items:center;gap:12px">
-        <span class="role">${esc(o.role)}</span>
+      <div class="org-row__actions">
+        <span class="badge badge-blue">${esc(o.role)}</span>
         <a class="btn btn-secondary" href="/admin/orgs/${encodeURIComponent(o.id)}/prototypes">Open</a>
       </div>
     </div>`).join('');

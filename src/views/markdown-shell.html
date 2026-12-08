@@ -6,12 +6,10 @@
 <title>Document</title>
 <link rel="stylesheet" href="/_base.css">
 <style>
-  *,*::before,*::after{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-    line-height:1.65;font-size:16px}
+  /* Base body font/colors come from /_base.css; documents read larger. */
+  body{line-height:1.65;font-size:16px}
   .md-doc{max-width:760px;margin:0 auto;padding:56px 32px 120px;background:var(--surface);
-    min-height:100vh;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    min-height:100vh;box-shadow:var(--shadow-sm)}
   .md-doc h1,.md-doc h2,.md-doc h3,.md-doc h4{line-height:1.25;margin:1.6em 0 .6em;font-weight:700}
   .md-doc h1{font-size:2em;margin-top:0}
   .md-doc h2{font-size:1.5em;border-bottom:1px solid var(--border);padding-bottom:.2em}

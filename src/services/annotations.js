@@ -59,7 +59,8 @@ function anchorFromRow(row) {
 async function listComments(prototypeId, versionId) {
   const { rows } = await getDb().query(
     `SELECT id, email, type, element_selector, element_label, comment, created_at, tag, x_pct, y_pct, page_url, parent_id,
-            anchor_quote, anchor_prefix, anchor_suffix, anchor_start, anchor_end
+            anchor_quote, anchor_prefix, anchor_suffix, anchor_start, anchor_end,
+            resolved_at, resolved_in_version
      FROM comments
      WHERE prototype_id = $1 AND (version_id IS NOT DISTINCT FROM $2 OR version_id IS NULL)
      ORDER BY created_at ASC`,
@@ -175,7 +176,32 @@ async function createExplanation(prototypeId, versionId, fields) {
   return { id };
 }
 
+// Resolve or reopen a root thread. "Resolved in" records the version that was
+// live when it was resolved (null when nothing is published). Returns the
+// updated row, or null when the thread does not exist on this prototype.
+async function setResolution(prototypeId, threadId, action) {
+  if (action !== 'resolve' && action !== 'reopen') {
+    const e = new Error('action must be "resolve" or "reopen".'); e.code = 'BAD_ACTION'; throw e;
+  }
+  const { rows } = action === 'resolve'
+    ? await getDb().query(
+      `UPDATE comments c SET resolved_at = $3,
+              resolved_in_version = (SELECT v.version FROM prototypes p
+                                     JOIN prototype_versions v ON v.id = p.published_version_id
+                                     WHERE p.id = c.prototype_id),
+              revision = revision + 1
+       WHERE c.id = $1 AND c.prototype_id = $2 AND c.parent_id IS NULL
+       RETURNING c.id, c.resolved_at, c.resolved_in_version`,
+      [threadId, prototypeId, new Date().toISOString()])
+    : await getDb().query(
+      `UPDATE comments SET resolved_at = NULL, resolved_in_version = NULL, revision = revision + 1
+       WHERE id = $1 AND prototype_id = $2 AND parent_id IS NULL
+       RETURNING id, resolved_at, resolved_in_version`,
+      [threadId, prototypeId]);
+  return rows[0] || null;
+}
+
 module.exports = {
   resolveViewedVersion, serializeAnchorCols, anchorFromRow,
-  listComments, listExplanations, createComment, createExplanation,
+  listComments, listExplanations, createComment, createExplanation, setResolution,
 };

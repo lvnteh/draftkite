@@ -16,13 +16,6 @@ const storage = require('./storage');
 
 const now = () => new Date().toISOString();
 
-// Is the storage write-freeze active? Read live from the env so a redeploy that
-// sets STORAGE_MAINTENANCE=1 pauses automatic draining immediately. During
-// maintenance ONLY the explicit migration reconcile command may touch the queue.
-function maintenanceActive() {
-  return process.env.STORAGE_MAINTENANCE === '1';
-}
-
 // Backoff: 1min, 2, 4, 8 ... capped at 1h, as a function of attempt count.
 function nextAttemptAt(attempts) {
   const minutes = Math.min(60, 2 ** Math.max(0, attempts - 1));
@@ -88,19 +81,16 @@ async function drainOnce(limit = 50) {
 // no-overlap latch: BOTH the periodic timer and the immediate post-org-deletion
 // drain go through drainGuarded(), so a long pass can never run concurrently
 // with another (which would double-claim within one process and waste work).
-// Draining is SKIPPED entirely while the storage write-freeze is active — the
-// migration reconcile command owns the queue then.
 const DRAIN_INTERVAL_MS = 60 * 1000;
 const DRAIN_BATCH_LIMIT = 50;
 
 let _inFlight = false;
 let _timer = null;
 
-// Run one drain pass unless maintenance is active or a pass is already running.
+// Run one drain pass unless a pass is already running.
 // Never throws: failures are logged as a summary so the timer keeps ticking.
 // Returns the drainOnce result, or null when the pass was skipped.
 async function drainGuarded(limit = DRAIN_BATCH_LIMIT) {
-  if (maintenanceActive()) return null;
   if (_inFlight) return null;
   _inFlight = true;
   try {
@@ -140,5 +130,5 @@ async function stopCleanupRunner() {
 
 module.exports = {
   drainOnce, nextAttemptAt,
-  drainGuarded, startCleanupRunner, stopCleanupRunner, maintenanceActive,
+  drainGuarded, startCleanupRunner, stopCleanupRunner,
 };

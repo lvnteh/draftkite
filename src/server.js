@@ -10,15 +10,14 @@ const reviewRouter = require('./routes/review');
 const threadsRouter = require('./routes/threads');
 const apiRouter = require('./routes/api');
 const adminRouter = require('./routes/admin');
-const apiV1Router = require('./routes/apiV1');
 const apiV2Router = require('./routes/apiV2');
 const csrf = require('./middleware/csrf');
 const accountContext = require('./middleware/accountContext');
-const storageMaintenance = require('./middleware/storageMaintenance');
 const storageCleanup = require('./services/storageCleanup');
 const storage = require('./services/storage');
 const {
-  postOnly, loginLimiters, reauthLimiter, signupLimiter, commentsLimiter,
+  postOnly, mutatingOnly, loginLimiters, reauthLimiter, signupLimiter, commentsLimiter,
+  apiWriteLimiter, machineApiLimiter, reviewEntryLimiter,
 } = require('./middleware/rateLimit');
 
 const app = express();
@@ -35,17 +34,6 @@ app.set('trust proxy', 1);
 // inline styles/scripts — a strict CSP would break served prototypes. Future
 // work: a route-scoped CSP that relaxes only the /p delivery paths.
 app.use(helmet({ contentSecurityPolicy: false }));
-
-// Storage write-freeze (STORAGE_MAINTENANCE=1). Mounted HERE — immediately after
-// helmet and BEFORE the body parsers (express.urlencoded/json) and all Draftkite
-// routers — so a frozen mutating request is rejected with 503 without buffering
-// its body (important for large uploads). A single global middleware that
-// inspects originalUrl against an explicit frozen-prefix allowlist is used rather
-// than a prefix-array mount, because an array mount rewrites req.url and would
-// make exact-prefix matching (no sibling-route leak) harder. /health, /sdk, and
-// /docs are deliberately NOT in the frozen set, so readiness, static assets, and
-// the Docs app stay available during the window. No-op when maintenance is off.
-app.use(storageMaintenance);
 
 app.use(express.urlencoded({ extended: true }));
 // Comment-screenshot dataUrls (base64 PNG) ride in the JSON body of POST
@@ -111,6 +99,9 @@ app.use('/admin/signup', postOnly(signupLimiter));
 app.use('/admin/account/reauthenticate', postOnly(reauthLimiter));
 app.use('/admin/account/password', postOnly(reauthLimiter));
 app.use('/api/comments', postOnly(commentsLimiter));
+app.use('/api/v2', machineApiLimiter);
+app.use('/api', (req, res, next) => (req.path.startsWith('/v2/') ? next() : mutatingOnly(apiWriteLimiter)(req, res, next)));
+app.use('/review', (req, res, next) => (/\/link\/[^/]+\/enter$/.test(req.path) ? postOnly(reviewEntryLimiter)(req, res, next) : next()));
 
 app.use('/sdk', express.static(path.join(__dirname, '../public/sdk'), {
   setHeaders: (res) => {
@@ -135,12 +126,16 @@ app.use('/entry-art', express.static(path.join(__dirname, '../public/entry-art')
   dotfiles: 'deny',
   maxAge: '1h',
 }));
+// Admin page scripts (moved out of the view templates). Public static files —
+// they contain no data; every action they call is authorized server-side.
+app.use('/admin-assets', express.static(path.join(__dirname, '../public/admin'), {
+  index: false, dotfiles: 'deny', setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
+}));
 app.use('/p', deliveryRouter);
 app.use('/review', reviewRouter);
 // Canonical thread pages (plan §3): /prototypes/:prototypeId/threads/:threadId
 app.use('/prototypes/:prototypeId/threads', threadsRouter);
 app.use('/api/v2', apiV2Router);
-app.use('/api/v1', apiV1Router);
 app.use('/api', apiRouter);
 // CSRF guard is applied to the admin router only. Enforcement is prod-gated
 // (see middleware/csrf.js) so existing token-less supertest suites still pass.
@@ -148,13 +143,11 @@ app.use('/api', apiRouter);
 // stripped before any admin guard or CSRF token is trusted (plan §5).
 app.use('/admin', accountContext, csrf, adminRouter);
 
-// Docs workflow (login-gated inside the router; GitHub-API backed).
-app.use('/docs', require('./routes/docs').createDocsRouter());
+// The GitHub-backed Docs app was split out of DraftKite on 2026-12-08
+// (parked in ../docs). /docs is no longer served.
 
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'views/landing.html')));
 
-// Internal design-system reference — every _base.css component on one page.
-app.get('/style-guide', (_req, res) => res.sendFile(path.join(__dirname, 'views/style-guide.html')));
 
 // Shared design-system stylesheet (single source of truth for chrome colors +
 // components). Linked by the chrome views so palette changes are one-file edits.
@@ -164,8 +157,11 @@ app.get('/_base.css', (_req, res) => {
   res.sendFile(path.join(__dirname, 'views/_base.css'));
 });
 
-// Internal palette-comparison scratch page (warm vs cooler neutral sets).
-app.get('/palette-compare', (_req, res) => res.sendFile(path.join(__dirname, 'views/palette-compare.html')));
+// Internal design scratch pages — dev only, never served in production.
+if (!config.isProduction) {
+  app.get('/style-guide', (_req, res) => res.sendFile(path.join(__dirname, 'views/style-guide.html')));
+  app.get('/palette-compare', (_req, res) => res.sendFile(path.join(__dirname, 'views/palette-compare.html')));
+}
 
 // Readiness/health check. Verifies the app can reach Postgres AND, for volume
 // storage, that the mount is present/writable with a valid initialization marker
@@ -204,7 +200,7 @@ if (require.main === module) {
     // Validate storage before accepting traffic. For volume mode this asserts the
     // mount is present/writable and carries a valid initialization marker (fail
     // fast rather than 500 on the first upload); for local it ensures the dir is
-    // usable; for supabase it is a no-op (bucket validated lazily). A failure here
+    // usable. A failure here
     // rejects startup via the outer .catch, so a misconfigured volume never serves.
     await storage.initStorage();
 
@@ -217,7 +213,7 @@ if (require.main === module) {
     });
 
     // Start the bounded storage-cleanup runner (every 60s, no overlapping
-    // passes, paused while STORAGE_MAINTENANCE=1). This makes the restart-safe
+    // passes). This makes the restart-safe
     // queue actually drain without an external worker.
     storageCleanup.startCleanupRunner();
 
@@ -231,15 +227,6 @@ if (require.main === module) {
       accountSessions.cleanupExpired().catch(() => {});
     }, 60 * 60 * 1000);
     acctCleanupTimer.unref();
-
-    // Bounded sweep of expired v2 API operation receipts (plan §11, ~24h
-    // retention). Expiry is enforced at read time regardless; this reclaims rows.
-    const apiOperations = require('./services/apiOperations');
-    apiOperations.cleanupExpired().catch(() => {});
-    const apiOpsCleanupTimer = setInterval(() => {
-      apiOperations.cleanupExpired().catch(() => {});
-    }, 60 * 60 * 1000);
-    apiOpsCleanupTimer.unref();
 
     // Graceful shutdown. Railway (and most orchestrators) send SIGTERM on
     // redeploy/scale-down; without this the process is hard-killed mid-request.

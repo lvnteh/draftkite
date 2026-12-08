@@ -5,6 +5,7 @@ process.env.UPLOADS_PATH = os.tmpdir();
 const hasDb = !!process.env.DATABASE_URL;
 jest.setTimeout(15000);
 const { initDb, getDb, closeDb } = require('../src/db');
+const { ensurePublishedV1 } = require('./fixtures');
 const { nanoid } = require('nanoid');
 
 let orgId;
@@ -61,36 +62,6 @@ async function mkProto() {
     expect(rows.map(r => r.column_name)).toContain('version_id');
   });
 
-  test('backfill: an existing prototype gets a published v1 pointing at its filename', async () => {
-    const id = nanoid(12);
-    // Insert a legacy-style prototype with only a filename, no version rows.
-    await getDb().query(
-      'INSERT INTO prototypes (id, name, filename, share_token, created_at, org_id) VALUES ($1,$2,$3,$4,$5,$6)',
-      [id, 'Legacy', `${id}.html`, nanoid(12), new Date().toISOString(), orgId]
-    );
-    // Insert a legacy comment with no version_id, to verify the comment backfill.
-    const commentId = nanoid(12);
-    await getDb().query(
-      `INSERT INTO comments (id, prototype_id, email, type, comment, created_at)
-       VALUES ($1,$2,$3,'general',$4,$5)`,
-      [commentId, id, 'x@sap.com', 'legacy comment', new Date().toISOString()]
-    );
-    // Re-run initDb to trigger the idempotent backfill.
-    await initDb();
-    const { rows: pv } = await getDb().query(
-      'SELECT version, status, filename FROM prototype_versions WHERE prototype_id = $1', [id]);
-    expect(pv).toHaveLength(1);
-    expect(pv[0]).toMatchObject({ version: 1, status: 'published', filename: `${id}.html` });
-    const { rows: p } = await getDb().query(
-      'SELECT published_version_id FROM prototypes WHERE id = $1', [id]);
-    expect(p[0].published_version_id).toBeTruthy();
-    // Assert that the legacy comment had its version_id backfilled to the new v1 id.
-    const { rows: vrow } = await getDb().query(
-      'SELECT id FROM prototype_versions WHERE prototype_id = $1', [id]);
-    const { rows: crow } = await getDb().query(
-      'SELECT version_id FROM comments WHERE id = $1', [commentId]);
-    expect(crow[0].version_id).toBe(vrow[0].id);
-  });
 });
 
 (hasDb ? describe : describe.skip)('version service', () => {
@@ -108,7 +79,7 @@ async function mkProto() {
     await getDb().query(
       'INSERT INTO prototypes (id,name,filename,share_token,created_at,owner_id,org_id) VALUES ($1,$2,$3,$4,$5,$6,$7)',
       [protoId, 'Ver', `${protoId}.html`, nanoid(12), new Date().toISOString(), userId, orgId]);
-    await initDb(); // second call re-runs the idempotent backfill so this prototype gets its v1
+    await ensurePublishedV1(); // directly-inserted fixture prototype needs its v1
   });
   afterAll(async () => { await closeDb(); });
 

@@ -6,111 +6,40 @@
 <meta name="csrf-token" content="{{csrfToken}}">
 <title>Prototypes — DraftKite (Beta!)</title>
 <link rel="stylesheet" href="/_base.css">
-<style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh}
-a{color:var(--primary);text-decoration:none}
-.topbar{background:var(--primary);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.topbar__title{font-weight:700;font-size:16px;letter-spacing:-.3px;color:var(--primary-ink)}
-.page{max-width:1100px;margin:0 auto;padding:32px 24px}
-.page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
-.page-title{font-size:22px;font-weight:700;letter-spacing:-.3px}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none}
-.btn-primary{background:var(--primary);color:var(--primary-ink)}.btn-primary:hover{background:var(--primary-hover)}
-.btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border-strong)}.btn-secondary:hover{background:var(--primary-tint)}
-.btn-danger{background:none;color:var(--danger);border:1px solid var(--danger-border-soft);padding:5px 10px;font-size:12px;border-radius:8px}.btn-danger:hover{background:var(--danger-bg)}
-.card{background:var(--surface);border-radius:12px;border:1px solid var(--border);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04)}
-.tbl{width:100%;border-collapse:collapse}
-.tbl th{text-align:left;font-size:12px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px;padding:10px 16px;border-bottom:2px solid var(--border);white-space:nowrap}
-.tbl td{padding:14px 16px;border-bottom:1px solid var(--bg);vertical-align:middle;font-size:13px}
-.tbl tr:last-child td{border-bottom:none}
-.tbl tr:hover td{background:var(--primary-tint-2)}
-.tbl--clickable tbody tr{cursor:pointer}
-.tbl-wrap{overflow-x:auto}
-.tbl-empty{text-align:center;padding:56px;color:var(--ink-soft)}
-.num{font-weight:600;color:var(--ink)}
-.actions-cell{display:flex;gap:6px;align-items:center;justify-content:flex-end}
-.ts{color:var(--ink-soft);font-size:12px}
-.empty-state{text-align:center;padding:80px 24px;color:var(--ink-soft)}
-.empty-state svg{width:48px;height:48px;margin:0 auto 16px;display:block;color:var(--border-strong)}
-.empty-state h3{font-size:16px;color:var(--ink);margin-bottom:8px}
-.empty-state p{font-size:13px}
-.copy-btn{background:none;border:1px solid var(--border-strong);cursor:pointer;color:var(--primary);font-size:12px;padding:5px 10px;border-radius:6px;font-weight:600}.copy-btn:hover{background:var(--primary-tint)}
-.proto-name{font-weight:600;color:var(--ink)}
-.proto-name:hover{color:var(--primary)}
-
-/* Upload panel */
-.panel-backdrop{position:fixed;inset:0;background:rgba(15,20,40,.45);z-index:200;opacity:0;transition:opacity .2s;display:none}
-.panel-backdrop.open{opacity:1}
-.panel{position:fixed;top:0;right:0;height:100%;width:460px;max-width:100vw;background:var(--surface);box-shadow:-8px 0 40px rgba(0,0,0,.14);transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);z-index:201;display:flex;flex-direction:column}
-.panel-backdrop.open .panel{transform:none}
-.panel__head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border)}
-.panel__title{font-size:16px;font-weight:700;letter-spacing:-.2px}
-.panel__close{background:none;border:none;cursor:pointer;color:var(--ink-soft);padding:6px;border-radius:6px;display:flex}
-.panel__close:hover{background:var(--bg);color:var(--ink)}
-.panel__body{flex:1;overflow-y:auto;padding:24px}
-.field{margin-bottom:20px}
-.field label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:7px}
-.field label .hint{font-weight:400;color:var(--ink-soft)}
-.input{width:100%;padding:9px 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;font-family:inherit;outline:none;background:var(--surface);color:var(--ink)}
-.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring)}
-textarea.input{resize:vertical;line-height:1.5}
-.file-zone{border:2px dashed var(--border-strong);border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;position:relative}
-.file-zone:hover,.file-zone.drag{border-color:var(--primary);background:var(--primary-tint)}
-.file-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.file-zone svg{width:32px;height:32px;color:var(--ink-faint);margin:0 auto 10px;display:block}
-.file-zone__label{font-size:13px;color:var(--ink-soft);line-height:1.6}
-.file-zone__label strong{color:var(--primary)}
-.file-zone__name{margin-top:10px;font-size:13px;font-weight:600;color:var(--primary);display:none}
-.panel__foot{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center}
-.btn-full{flex:1;justify-content:center;padding:10px}
-.upload-success{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;background:var(--success-bg);color:var(--success);border:1px solid var(--success-border);display:none}
-.upload-success a{color:var(--success);font-weight:600}
-.upload-error{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);display:none}
-
-/* Confirm modal */
-.modal-backdrop{position:fixed;inset:0;background:rgba(15,20,40,.45);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;display:none}
-.modal-backdrop.open{opacity:1}
-.modal{background:var(--surface);border-radius:16px;padding:28px 28px 24px;width:400px;max-width:calc(100vw - 32px);box-shadow:0 8px 40px rgba(0,0,0,.18);transform:translateY(8px) scale(.98);transition:transform .15s,opacity .15s;opacity:0}
-.modal-backdrop.open .modal{transform:none;opacity:1}
-.modal__icon{width:40px;height:40px;border-radius:50%;background:var(--danger-bg);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
-.modal__icon svg{width:20px;height:20px;color:var(--danger)}
-.modal h3{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px}
-.modal p{font-size:13px;color:var(--ink-soft);line-height:1.6;margin-bottom:22px}
-.modal__actions{display:flex;gap:10px;justify-content:flex-end}
-</style>
 </head>
-<body>
+<body class="admin-app">
 <div class="topbar">
-  <span class="topbar__title" style="display:flex;align-items:center;gap:8px">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" style="flex-shrink:0"><path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.46 5.64 14.12L2 17.76V19.17Z"/></svg>
+  <span class="topbar__title topbar__brand">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.46 5.64 14.12L2 17.76V19.17Z"/></svg>
     DraftKite (Beta!)
   </span>
   <!-- Org switcher: lists the user's orgs, marks the page's URL org, and offers
        a "+ New organization" entry to /admin/home. Switching updates the DEFAULT
        landing org; this tab keeps its explicit URL org context. -->
-  <div style="position:relative">
-    <button id="org-switch-btn" type="button" style="background:rgba(255,255,255,.15);border:none;color:var(--primary-ink);font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px">
+  <div class="org-switch">
+    <button id="org-switch-btn" class="org-switch__btn" type="button">
       <span id="org-switch-label">{{orgName}}</span>
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"/></svg>
     </button>
-    <div id="org-menu" style="display:none;position:absolute;top:40px;left:0;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);min-width:240px;z-index:300;overflow:hidden"></div>
+    <div id="org-menu" class="org-menu" hidden></div>
   </div>
-  <a href="/admin/orgs/{{orgId}}/members" id="members-link" style="margin-left:auto;color:rgba(255,255,255,.9);font-size:13px;font-weight:600;display:none;align-items:center;gap:6px">
+  <div class="topbar__actions">
+  <a href="/admin/orgs/{{orgId}}/members" id="members-link" class="topbar__link" hidden>
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.53 1.53 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.53 1.53 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.53 1.53 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.53 1.53 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
     Settings
   </a>
-  <form method="post" action="/admin/logout" style="margin:0;margin-left:16px">
+  <form method="post" action="/admin/logout">
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
-    <button type="submit" style="background:none;border:none;cursor:pointer;color:rgba(255,255,255,.9);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px" onmouseover="this.style.background='rgba(255,255,255,.15)'" onmouseout="this.style.background='none'">
+    <button type="submit" class="topbar__action">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 001 1h5a1 1 0 100-2H4V5h4a1 1 0 000-2H3zm10.293 3.293a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 01-1.414-1.414L14.586 11H7a1 1 0 110-2h7.586l-1.293-1.293a1 1 0 010-1.414z"/></svg>
       Log out
     </button>
   </form>
+  </div>
 </div>
 
 <!-- Upload panel -->
-<div class="panel-backdrop" id="panel-backdrop" onclick="if(event.target===this)closePanel()">
+<div class="panel-backdrop" id="panel-backdrop" hidden onclick="if(event.target===this)closePanel()">
   <div class="panel">
     <div class="panel__head">
       <span class="panel__title">Upload Prototype</span>
@@ -119,7 +48,7 @@ textarea.input{resize:vertical;line-height:1.5}
       </button>
     </div>
     <div class="panel__body">
-      <div class="upload-error" id="upload-error"></div>
+      <div class="alert alert-error" id="upload-error" hidden></div>
       <!-- Step 1: upload the file -->
       <div id="upload-step">
         <div class="field">
@@ -131,16 +60,16 @@ textarea.input{resize:vertical;line-height:1.5}
           <div class="file-zone" id="file-zone">
             <input type="file" name="file" id="proto-file" accept=".html,.md,.markdown">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-            <div class="file-zone__label" id="file-zone-label"><strong>Click to browse</strong> or drag &amp; drop<br><span style="color:var(--ink-faint);font-size:12px">.html or .md files</span></div>
-            <div class="file-zone__name" id="file-name"></div>
+            <div class="file-zone__label" id="file-zone-label"><strong>Click to browse</strong> or drag &amp; drop<br><span class="muted text-sm">.html or .md files</span></div>
+            <div class="file-zone__name" id="file-name" hidden></div>
           </div>
         </div>
-        <p class="hint" style="margin-top:-4px">After uploading, you'll be able to add reviewers and create their invitation links.</p>
+        <p class="form-hint">After uploading, you'll be able to add reviewers and create their invitation links.</p>
       </div>
       <!-- Step 2: uploaded — funnel to the reviewers / sharing workflow -->
-      <div id="reviewers-step" style="display:none">
-        <div class="upload-success" id="upload-success"></div>
-        <p style="color:var(--ink-soft);font-size:13px;line-height:1.6;margin-top:14px">
+      <div id="reviewers-step" hidden>
+        <div class="alert alert-success alert--text" id="upload-success"></div>
+        <p class="panel__text">
           Next, add the people who should review it. On the prototype's
           <strong>Settings</strong> you can add reviewers by email, set when each
           link expires, and copy the personal invitation links to share.
@@ -154,17 +83,17 @@ textarea.input{resize:vertical;line-height:1.5}
       </button>
       <button class="btn btn-secondary" id="cancel-btn" onclick="closePanel()">Cancel</button>
       <!-- Step 2 actions (shown after a successful upload) -->
-      <a class="btn btn-primary btn-full" id="add-reviewers-btn" href="#" style="display:none">
+      <a class="btn btn-primary btn-full" id="add-reviewers-btn" href="#" hidden>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 00-6 6h12a6 6 0 00-6-6zM16 7a1 1 0 10-2 0v1h-1a1 1 0 100 2h1v1a1 1 0 102 0v-1h1a1 1 0 100-2h-1V7z"/></svg>
         Add reviewers
       </a>
-      <button class="btn btn-secondary" id="skip-btn" onclick="closePanel()" style="display:none">Skip for now</button>
+      <button class="btn btn-secondary" id="skip-btn" onclick="closePanel()" hidden>Skip for now</button>
     </div>
   </div>
 </div>
 
 <!-- Delete confirm modal -->
-<div class="modal-backdrop" id="confirm-modal" style="display:none" onclick="if(event.target===this)closeModal()">
+<div class="modal-backdrop" id="confirm-modal" hidden onclick="if(event.target===this)closeModal()">
   <div class="modal">
     <div class="modal__icon">
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
@@ -173,7 +102,7 @@ textarea.input{resize:vertical;line-height:1.5}
     <p id="modal-body"></p>
     <div class="modal__actions">
       <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn" id="modal-confirm" style="background:var(--danger);color:var(--primary-ink)">Delete</button>
+      <button class="btn btn-danger btn-danger-solid" id="modal-confirm">Delete</button>
     </div>
   </div>
 </div>
@@ -181,14 +110,14 @@ textarea.input{resize:vertical;line-height:1.5}
 <div class="page">
   <div class="page-head">
     <h1 class="page-title">Prototypes</h1>
-    <button class="btn btn-primary" id="upload-trigger" style="display:none" onclick="openPanel()">
+    <button class="btn btn-primary" id="upload-trigger" hidden onclick="openPanel()">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M10 3a1 1 0 01.707.293l4 4a1 1 0 01-1.414 1.414L11 6.414V13a1 1 0 11-2 0V6.414L6.707 8.707a1 1 0 01-1.414-1.414l4-4A1 1 0 0110 3z"/><path d="M3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"/></svg>
       Upload Prototype
     </button>
   </div>
   <div class="card">
     <div class="tbl-wrap">
-      <table class="tbl tbl--clickable" id="tbl">
+      <table class="tbl tbl--clickable tbl--inset tbl--middle" id="tbl">
         <thead>
           <tr>
             <th>Name</th>
@@ -207,200 +136,7 @@ textarea.input{resize:vertical;line-height:1.5}
   </div>
 </div>
 
-<script>
-const CSRF = document.querySelector('meta[name=csrf-token]')?.content || '';
-const ORG_ID = "{{orgId}}";
-const ORG_ROLE = "{{orgRole}}";
-const ORGS = {{orgsJson}};
-const rows = {{prototypesJson}};
-const BASE = `/admin/orgs/${ORG_ID}`;
-
-// Admin-only chrome: reveal the API Tokens + Members links and the Upload button
-// only for admins; a viewer sees a read-only list with an "Open" action (Task 6).
-(function () {
-  if (ORG_ROLE === 'admin') {
-    const m = document.getElementById('members-link'); if (m) m.style.display = 'flex';
-    const u = document.getElementById('upload-trigger'); if (u) u.style.display = '';
-  }
-})();
-
-// Org switcher menu
-(function () {
-  const btn = document.getElementById('org-switch-btn');
-  const menu = document.getElementById('org-menu');
-  if (!btn || !menu) return;
-  function esc2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-  menu.innerHTML = ORGS.map(o => `
-    <a href="/admin/orgs/${encodeURIComponent(o.id)}/prototypes" style="display:flex;justify-content:space-between;gap:10px;padding:10px 14px;color:var(--ink);border-bottom:1px solid var(--bg);${o.id===ORG_ID?'background:var(--primary-tint-2);font-weight:600':''}">
-      <span>${esc2(o.name)}${o.id===ORG_ID?' ✓':''}<br><span style="font-size:10px;color:var(--ink-faint);font-family:monospace">${esc2(o.id)}</span></span>
-      <span style="font-size:10px;color:var(--primary-active);align-self:center">${esc2(o.role)}</span>
-    </a>`).join('') +
-    `<a href="/admin/home" style="display:block;padding:10px 14px;color:var(--primary);font-weight:600">+ New organization</a>`;
-  btn.addEventListener('click', () => { menu.style.display = menu.style.display === 'none' ? 'block' : 'none'; });
-  document.addEventListener('click', (e) => { if (!btn.contains(e.target) && !menu.contains(e.target)) menu.style.display = 'none'; });
-})();
-
-function fmtDate(iso) {
-  return new Date(iso).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
-}
-
-function esc(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/`/g,'&#96;');
-}
-
-function render() {
-  const tbody = document.getElementById('tbody');
-  if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="6">
-      <div class="empty-state">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        <h3>No prototypes yet</h3>
-        <p>${ORG_ROLE === 'admin' ? 'Upload your first prototype to get started.' : 'No prototypes have been shared in this organization yet.'}</p>
-      </div>
-    </td></tr>`;
-    return;
-  }
-  tbody.innerHTML = rows.map(r => `
-    <tr onclick="location.href='${BASE}/prototypes/${r.id}'" style="cursor:pointer">
-      <td><span class="proto-name">${esc(r.name)}</span></td>
-      <td><span class="num">${r.allowlist_count}</span></td>
-      <td><span class="num">${r.view_count}</span></td>
-      <td><span class="num">${r.comment_count}</span></td>
-      <td><span class="ts">${fmtDate(r.created_at)}</span></td>
-      <td>
-        <div class="actions-cell">
-          <a class="copy-btn" href="${BASE}/prototypes/${r.id}/open" target="_blank" onclick="event.stopPropagation()">Open</a>
-          ${ORG_ROLE === 'admin' ? `<button class="btn btn-danger" onclick="event.stopPropagation();del('${r.id}','${esc(r.name)}')">Delete</button>` : ''}
-        </div>
-      </td>
-    </tr>
-  `).join('');
-}
-
-// Upload panel
-function openPanel() {
-  // Always open on step 1 with a clean form (the panel is reused after an
-  // upload advanced it to the add-reviewers step).
-  document.getElementById('proto-name').value = '';
-  document.getElementById('proto-file').value = '';
-  document.getElementById('file-name').style.display = 'none';
-  document.getElementById('file-zone-label').style.display = '';
-  document.getElementById('upload-error').style.display = 'none';
-  showReviewersStep(false);
-  const el = document.getElementById('panel-backdrop');
-  el.style.display = 'flex';
-  requestAnimationFrame(() => el.classList.add('open'));
-  document.getElementById('proto-name').focus();
-}
-
-function closePanel() {
-  const el = document.getElementById('panel-backdrop');
-  el.classList.remove('open');
-  el.addEventListener('transitionend', () => { el.style.display = 'none'; }, { once: true });
-}
-
-document.getElementById('proto-file').addEventListener('change', function() {
-  const fn = document.getElementById('file-name');
-  const lbl = document.getElementById('file-zone-label');
-  if (this.files[0]) {
-    fn.textContent = this.files[0].name;
-    fn.style.display = 'block';
-    lbl.style.display = 'none';
-  } else {
-    fn.style.display = 'none';
-    lbl.style.display = '';
-  }
-});
-
-const fileZone = document.getElementById('file-zone');
-fileZone.addEventListener('dragover', e => { e.preventDefault(); fileZone.classList.add('drag'); });
-fileZone.addEventListener('dragleave', () => fileZone.classList.remove('drag'));
-fileZone.addEventListener('drop', e => { e.preventDefault(); fileZone.classList.remove('drag'); });
-
-async function submitUpload() {
-  const name = document.getElementById('proto-name').value.trim();
-  const file = document.getElementById('proto-file').files[0];
-  const errorEl = document.getElementById('upload-error');
-  const btn = document.getElementById('submit-btn');
-
-  errorEl.style.display = 'none';
-
-  if (!file) { errorEl.textContent = 'Please select an .html or .md file.'; errorEl.style.display = 'block'; return; }
-  if (!name) { errorEl.textContent = 'Please enter a name.'; errorEl.style.display = 'block'; return; }
-
-  const fd = new FormData();
-  fd.append('name', name);
-  fd.append('file', file);
-  fd.append('expectedOrgId', ORG_ID);
-
-  btn.disabled = true;
-  btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"/></svg> Uploading…';
-
-  try {
-    const resp = await fetch(`${BASE}/prototypes`, { method: 'POST', headers: { Accept: 'application/json', 'x-csrf-token': CSRF, 'x-expected-org': ORG_ID }, body: fd, credentials: 'include' });
-    if (!resp.ok) throw new Error('Upload failed');
-    const { name: protoName, shareLink, id } = await resp.json();
-
-    // Add row to the table without a reload.
-    rows.unshift({ id, name: protoName, share_token: shareLink.split('/p/')[1], created_at: new Date().toISOString(), allowlist_count: 0, view_count: 0, comment_count: 0 });
-    render();
-
-    // Advance to step 2: funnel the user to the Sharing/Reviewers workflow on
-    // the new prototype's Settings. They can add reviewers there, or skip.
-    document.getElementById('upload-success').innerHTML = `<strong>${esc(protoName)}</strong> uploaded.`;
-    document.getElementById('add-reviewers-btn').href = `${BASE}/prototypes/${id}#settings`;
-    showReviewersStep(true);
-  } catch {
-    errorEl.textContent = 'Upload failed. Please try again.';
-    errorEl.style.display = 'block';
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="15" height="15"><path d="M10 3a1 1 0 01.707.293l4 4a1 1 0 01-1.414 1.414L11 6.414V13a1 1 0 11-2 0V6.414L6.707 8.707a1 1 0 01-1.414-1.414l4-4A1 1 0 0110 3z"/><path d="M3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"/></svg> Upload';
-  }
-}
-
-// Toggle the panel between step 1 (upload form) and step 2 (add-reviewers
-// funnel). Step 2 swaps the form + Upload/Cancel for the funnel + Add
-// reviewers/Skip actions.
-function showReviewersStep(on) {
-  document.getElementById('upload-step').style.display = on ? 'none' : '';
-  document.getElementById('reviewers-step').style.display = on ? 'block' : 'none';
-  document.getElementById('submit-btn').style.display = on ? 'none' : '';
-  document.getElementById('cancel-btn').style.display = on ? 'none' : '';
-  document.getElementById('add-reviewers-btn').style.display = on ? 'inline-flex' : 'none';
-  document.getElementById('skip-btn').style.display = on ? 'inline-flex' : 'none';
-}
-
-// Delete confirm modal
-let _modalCallback = null;
-function del(id, name) {
-  document.getElementById('modal-title').textContent = 'Delete prototype?';
-  document.getElementById('modal-body').textContent = `"${name}" and all its data will be permanently deleted. This cannot be undone.`;
-  _modalCallback = async () => {
-    const resp = await fetch(`${BASE}/prototypes/` + id, { method: 'DELETE', headers: { 'x-csrf-token': CSRF, 'x-expected-org': ORG_ID }, credentials: 'include' });
-    if (resp.status === 401) { location.href = '/admin/login'; return; }
-    if (resp.status === 403) { alert('You do not have permission to delete this prototype.'); return; }
-    if (!resp.ok && resp.status !== 404) { alert('Delete failed (HTTP ' + resp.status + ').'); return; }
-    location.reload();
-  };
-  const el = document.getElementById('confirm-modal');
-  el.style.display = 'flex';
-  requestAnimationFrame(() => el.classList.add('open'));
-}
-
-function closeModal() {
-  const el = document.getElementById('confirm-modal');
-  el.classList.remove('open');
-  el.addEventListener('transitionend', () => { el.style.display = 'none'; }, { once: true });
-}
-
-document.getElementById('modal-confirm').addEventListener('click', async () => {
-  closeModal();
-  if (_modalCallback) await _modalCallback();
-  _modalCallback = null;
-});
-
-render();
-</script>
+<script type="application/json" id="page-data">{"orgId":"{{orgId}}","orgRole":"{{orgRole}}","orgs":{{orgsJson}},"prototypes":{{prototypesJson}}}</script>
+<script src="/admin-assets/prototypes.js"></script>
 </body>
 </html>

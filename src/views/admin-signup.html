@@ -6,18 +6,12 @@
 <title>Sign Up — DraftKite (Beta!)</title>
 <link rel="stylesheet" href="/_base.css">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center}
-.card{background:var(--surface);border-radius:16px;border:1px solid var(--border);padding:36px 40px;width:100%;max-width:380px;box-shadow:0 4px 24px rgba(0,0,0,.08)}
-.logo{font-size:22px;font-weight:800;color:var(--primary);margin-bottom:6px;letter-spacing:-.5px}
+/* Page layout only — components (card, field, input, btn, alert) come from /_base.css. */
+body{display:flex;align-items:center;justify-content:center}
+.card--entry{max-width:380px}
+.logo{font-size:22px;font-weight:800;color:var(--primary);margin-bottom:6px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
 .subtitle{font-size:13px;color:var(--ink-soft);margin-bottom:28px}
-.field{margin-bottom:16px}
-.field label{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px}
-.input{width:100%;padding:9px 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;font-family:inherit;outline:none;background:var(--surface);color:var(--ink)}
-.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring)}
-.btn{width:100%;padding:10px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:none;background:var(--primary);color:var(--primary-ink);margin-top:8px}
-.btn:hover{background:var(--primary-hover)}
-.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border)}
+form .btn-block{margin-top:8px}
 .hint{font-weight:400;color:var(--ink-soft);font-size:12px;margin-top:6px;display:block}
 .signup-link{margin-top:18px;text-align:center;font-size:13px;color:var(--ink-soft)}
 .signup-link a{color:var(--primary);font-weight:600;text-decoration:none}
@@ -32,8 +26,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;f
   <span class="entry-scene__right"></span>
   <span class="entry-scene__compact"></span>
 </div>
-<div class="card">
-  <div class="logo" style="display:flex;align-items:center;gap:8px">
+<div class="card card--entry">
+  <div class="logo">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.46 5.64 14.12L2 17.76V19.17Z"/></svg>
     DraftKite (Beta!)
   </div>
@@ -43,19 +37,19 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;f
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
     <div class="field">
       <label for="e">Email</label>
-      <input class="input" id="e" name="email" type="email" autocomplete="email" autofocus required>
+      <input class="input input-lg" id="e" name="email" type="email" autocomplete="email" autofocus required>
       <span class="hint">Use your work email (sap.com or emarsys.com).</span>
     </div>
     <div class="field">
       <label for="p">Password</label>
-      <input class="input" id="p" name="password" type="password" autocomplete="new-password" required minlength="8">
+      <input class="input input-lg" id="p" name="password" type="password" autocomplete="new-password" required minlength="8">
       <span class="hint">At least 8 characters.</span>
     </div>
     <div class="field">
       <label for="c">Confirm password</label>
-      <input class="input" id="c" name="confirm" type="password" autocomplete="new-password" required minlength="8">
+      <input class="input input-lg" id="c" name="confirm" type="password" autocomplete="new-password" required minlength="8">
     </div>
-    <button type="submit" class="btn">Create account</button>
+    <button type="submit" class="btn btn-primary btn-block">Create account</button>
   </form>
   <div class="signup-link">Already have an account? <a href="/admin/login">Sign in</a></div>
 </div>

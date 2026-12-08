@@ -15,6 +15,7 @@ const hasDb = !!process.env.DATABASE_URL;
 jest.setTimeout(15000);
 
 const { initDb, getDb, closeDb, cleanDb } = require('../src/db');
+const { ensurePublishedV1 } = require('./fixtures');
 const { nanoid } = require('nanoid');
 
 // Track every id we create so afterAll can delete precisely our own rows.
@@ -39,7 +40,7 @@ async function seedPrototype(db, { withComment = true, withTelemetry = true } = 
   created.prototypes.push(protoId);
 
   // Give it a version + published pointer via the backfill path.
-  await initDb();
+  await ensurePublishedV1();
   const { rows: [{ id: vId }] } = await db.query(
     'SELECT id FROM prototype_versions WHERE prototype_id = $1', [protoId]);
 
@@ -121,12 +122,12 @@ async function seedPrototype(db, { withComment = true, withTelemetry = true } = 
     expect(proto.rows[0].published_version_id).toBeNull(); // pointer nulled
   });
 
-  test('(d) initDb() is idempotent (safe to call twice) and records the backfill marker', async () => {
+  test('(d) initDb() is idempotent (safe to call twice) and records the baseline', async () => {
     const db = getDb();
     await expect(initDb()).resolves.toBeDefined();
     await expect(initDb()).resolves.toBeDefined();
     const { rows } = await db.query(
-      'SELECT 1 FROM schema_migrations WHERE name = $1', ['v1-version-backfill']);
+      'SELECT 1 FROM schema_migrations WHERE name = $1', ['baseline-2026-12']);
     expect(rows.length).toBe(1);
   });
 

@@ -1,9 +1,7 @@
 // tests/admin.test.js
-const path = require('path');
 const os = require('os');
 process.env.UPLOADS_PATH = os.tmpdir();
 
-const bcrypt = require('bcryptjs');
 const hasDb = !!process.env.DATABASE_URL;
 
 jest.resetModules();

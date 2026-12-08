@@ -1,14 +1,14 @@
 // src/services/storageBackends.js
-// Explicit storage backends behind a small byte-level interface (2026-11-27
-// volume-migration plan §4). The runtime facade (storage.js) selects ONE backend
-// from config; the migration utility constructs source + target deliberately.
+// Filesystem storage backend behind a small byte-level interface. The runtime
+// facade (storage.js) constructs ONE instance from config: 'volume' (Railway
+// volume, production) or 'local' (dev/test disk).
 //
 // Interface every backend implements (all keys are the DB's existing keys —
 // prototype basenames like "abc.html"/"abc.md", or "screenshots/<id>.png"):
 //   putBytes(key, buffer, contentType) -> void
 //   getBytes(key) -> Buffer | null        (null when absent)
 //   deleteBytes(key) -> void              (absent object = success)
-//   statBytes(key) -> { size } | null     (for migration verification)
+//   statBytes(key) -> { size } | null
 //   freeBytes() -> number | null          (volume capacity; null if N/A)
 //
 // The interface deals in BYTES only, so a transfer never decodes/re-encodes HTML
@@ -109,7 +109,7 @@ class FsBackend {
 
   // Create uploads/ (only after mount validation) and run a create/write/read/
   // delete probe so missing-mount / permission / read-only errors surface early
-  // and distinctly. Does NOT write the marker — that is the migration's job.
+  // and distinctly. Does NOT write the marker — initializeMarker() does that.
   async ensureUsable() {
     await this.validateMount();
     await fsp.mkdir(this.root, { recursive: true });
@@ -220,8 +220,8 @@ class FsBackend {
     }
   }
 
-  // Write the init marker atomically (migration-only). Records layout version,
-  // target path, and the migration run id. Startup requires a compatible marker.
+  // Write the init marker atomically. Records layout version, target path and an
+  // optional run id. Readiness (and /health) requires a compatible marker.
   async writeMarker({ runId, target }) {
     const dir = path.dirname(this.markerPath());
     await fsp.mkdir(dir, { recursive: true });
@@ -236,54 +236,25 @@ class FsBackend {
     await fsp.rename(tmp, this.markerPath());
   }
 
+  // First-boot initialization for volume mode: write the marker when absent so a
+  // fresh, validated volume becomes ready. Never overwrites an existing marker
+  // (an incompatible one still fails in assertInitialized).
+  async initializeMarker() {
+    await this.validateMount();
+    if (await this.readMarker()) return false;
+    await this.writeMarker({ target: this.root });
+    return true;
+  }
+
   // Runtime readiness for volume mode: mount valid AND a compatible marker exists.
   async assertInitialized() {
     await this.validateMount();
     const marker = await this.readMarker();
-    if (!marker) throw mountError('Volume storage is not initialized (missing marker). Run the migration utility.');
+    if (!marker) throw mountError('Volume storage is not initialized (missing marker).');
     if (marker.layoutVersion !== MARKER_LAYOUT_VERSION) {
       throw mountError(`Volume marker layout ${marker.layoutVersion} is incompatible (expected ${MARKER_LAYOUT_VERSION}).`);
     }
   }
-}
-
-// --- Supabase backend ---------------------------------------------------------
-// Lazy-loads the SDK so volume/local modes never require it at import. Keys map
-// 1:1 to bucket object names (including the screenshots/ prefix).
-class SupabaseBackend {
-  constructor({ url, serviceKey, bucket }) {
-    if (!url || !serviceKey) throw new Error('Supabase backend requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
-    this._url = url; this._key = serviceKey; this.bucket = bucket;
-    this._client = null;
-  }
-  _c() {
-    if (!this._client) {
-      const { createClient } = require('@supabase/supabase-js');
-      this._client = createClient(this._url, this._key);
-    }
-    return this._client;
-  }
-  async putBytes(key, body, contentType = 'application/octet-stream') {
-    if (!isValidKey(key)) { const e = new Error(`Invalid storage key: ${JSON.stringify(key)}`); e.code = 'INVALID_KEY'; throw e; }
-    const { error } = await this._c().storage.from(this.bucket).upload(key, body, { contentType, upsert: true });
-    if (error) throw error;
-  }
-  async getBytes(key) {
-    if (!isValidKey(key)) return null;
-    const { data, error } = await this._c().storage.from(this.bucket).download(key);
-    if (error) { if (/not.?found/i.test(error.message || '')) return null; throw error; }
-    return Buffer.from(await data.arrayBuffer());
-  }
-  async statBytes(key) {
-    const b = await this.getBytes(key);
-    return b ? { size: b.length } : null;
-  }
-  async deleteBytes(key) {
-    if (!isValidKey(key)) return;
-    const { error } = await this._c().storage.from(this.bucket).remove([key]);
-    if (error && !/not.?found/i.test(error.message || '')) throw error;
-  }
-  async freeBytes() { return null; }
 }
 
 // --- Error helpers ------------------------------------------------------------
@@ -323,7 +294,7 @@ async function assertIsMountpoint(dir) {
 }
 
 module.exports = {
-  FsBackend, SupabaseBackend,
+  FsBackend,
   classifyKey, isValidKey, diskNameFor,
   SCREENSHOT_PREFIX, MARKER_DIR, MARKER_FILE, MARKER_LAYOUT_VERSION,
   // test seams

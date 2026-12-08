@@ -18,3 +18,9 @@ process.env.NODE_ENV = 'test';
 if (!process.env.INVITATION_SECRET_KEY) {
   process.env.INVITATION_SECRET_KEY = '0'.repeat(64); // 32 bytes of hex zeros, dev/test only
 }
+
+// Uploaded files written by suites that don't pick their own UPLOADS_PATH go to
+// a temp dir — never the developer's ./uploads (which the dev app serves from).
+if (!process.env.UPLOADS_PATH) {
+  process.env.UPLOADS_PATH = require('path').join(require('os').tmpdir(), 'draftkite-test-uploads');
+}

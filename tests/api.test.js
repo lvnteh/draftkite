@@ -1,6 +1,4 @@
 // tests/api.test.js
-const path = require('path');
-const os = require('os');
 
 const hasDb = !!process.env.DATABASE_URL;
 

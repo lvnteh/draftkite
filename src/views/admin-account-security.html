@@ -6,80 +6,61 @@
 <meta name="csrf-token" content="{{csrfToken}}">
 <title>Account security — DraftKite</title>
 <link rel="stylesheet" href="/_base.css">
-<style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh}
-a{color:var(--primary);text-decoration:none}
-.topbar{background:var(--primary);height:52px;display:flex;align-items:center;padding:0 24px;gap:16px}
-.topbar__title{font-weight:700;font-size:16px;color:var(--primary-ink)}
-.page{max-width:720px;margin:0 auto;padding:40px 24px}
-.card{background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:24px;margin-bottom:24px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
-h1{font-size:22px;margin-bottom:6px}
-h2{font-size:15px;margin-bottom:12px}
-.sub{color:var(--ink-soft);margin-bottom:20px}
-label{display:block;font-weight:600;margin-bottom:6px;margin-top:12px}
-.input{width:100%;padding:9px 12px;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;outline:none}
-.hint{font-size:12px;color:var(--ink-faint);margin-top:4px}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;margin-top:14px}
-.btn-primary{background:var(--primary);color:var(--primary-ink)}
-.btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border-strong)}
-.btn-danger{background:var(--surface);color:var(--danger);border:1px solid var(--danger-border)}
-.msg{padding:9px 13px;border-radius:8px;font-size:13px;margin-top:12px;display:none}
-.msg.ok{background:var(--success-bg);color:var(--success);border:1px solid var(--success-border);display:block}
-.msg.err{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);display:block}
-.sess{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bg)}
-.sess:last-child{border-bottom:none}
-.sess__meta{font-size:12px;color:var(--ink-soft)}
-.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--primary-tint);color:var(--primary-active);margin-left:8px}
-.evt{font-size:12px;padding:6px 0;border-bottom:1px solid var(--border);color:var(--ink)}
-.evt b{color:var(--ink)}
-code{font-family:monospace;font-size:12px}
-</style>
 </head>
-<body>
+<body class="admin-app">
 <div class="topbar"><span class="topbar__title">DraftKite</span>
-  <a href="/admin/home" style="color:var(--primary-ink);font-size:13px">&larr; Home</a>
-  <form method="post" action="/admin/logout" style="margin-left:auto">
+  <a href="/admin/home" class="topbar__link">&larr; Home</a>
+  <form method="post" action="/admin/logout" class="ml-auto">
     <input type="hidden" name="_csrf" value="{{csrfToken}}">
-    <button type="submit" class="btn btn-secondary" style="padding:5px 12px;margin:0">Log out</button>
+    <button type="submit" class="btn btn-secondary btn-sm">Log out</button>
   </form>
 </div>
-<div class="page">
-  <h1>Account security</h1>
-  <p class="sub">Signed in as <strong>{{email}}</strong>.</p>
+<div class="page page--narrow">
+  <h1 class="page-title">Account security</h1>
+  <p class="page-lede">Signed in as <strong>{{email}}</strong>.</p>
 
-  <div class="card">
-    <h2>Change password</h2>
-    <p class="hint">Changing your password signs out your other devices and revokes your API/MCP tokens in every organization.</p>
-    <div id="pw-msg" class="msg"></div>
-    <label for="cur">Current password</label>
-    <input class="input" id="cur" type="password" autocomplete="current-password">
-    <label for="np">New password</label>
-    <input class="input" id="np" type="password" autocomplete="new-password">
-    <p class="hint">At least 15 characters. A memorable passphrase works well.</p>
-    <label for="nc">Confirm new password</label>
-    <input class="input" id="nc" type="password" autocomplete="new-password">
+  <div class="card card--stacked card--padded">
+    <h2 class="card-heading">Change password</h2>
+    <p class="help-text help-text--above">Changing your password signs out your other devices and revokes your API/MCP tokens in every organization.</p>
+    <div id="pw-msg" class="alert alert--inline" hidden></div>
+    <div class="field">
+      <label for="cur">Current password</label>
+      <input class="input" id="cur" type="password" autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label for="np">New password</label>
+      <input class="input" id="np" type="password" autocomplete="new-password">
+      <p class="form-hint">At least 15 characters. A memorable passphrase works well.</p>
+    </div>
+    <div class="field">
+      <label for="nc">Confirm new password</label>
+      <input class="input" id="nc" type="password" autocomplete="new-password">
+    </div>
     <button class="btn btn-primary" id="pw-save">Change password</button>
   </div>
 
-  <div class="card">
-    <h2>Confirm it's you</h2>
-    <p class="hint">Signing out other devices needs a recent password confirmation (valid 5 minutes).</p>
-    <div id="re-msg" class="msg"></div>
-    <label for="rp">Current password</label>
-    <input class="input" id="rp" type="password" autocomplete="current-password">
+  <div class="card card--stacked card--padded">
+    <h2 class="card-heading">Confirm it's you</h2>
+    <p class="help-text help-text--above">Signing out other devices needs a recent password confirmation (valid 5 minutes).</p>
+    <div id="re-msg" class="alert alert--inline" hidden></div>
+    <div class="field">
+      <label for="rp">Current password</label>
+      <input class="input" id="rp" type="password" autocomplete="current-password">
+    </div>
     <button class="btn btn-secondary" id="re-go">Confirm password</button>
   </div>
 
-  <div class="card">
-    <h2>Active sessions</h2>
+  <div class="card card--stacked card--padded">
+    <h2 class="card-heading">Active sessions</h2>
     <div id="sessions"></div>
-    <div id="s-msg" class="msg"></div>
-    <button class="btn btn-danger" id="revoke-others">Sign out all other sessions</button>
+    <div id="s-msg" class="alert alert--inline" hidden></div>
+    <div class="form-actions form-actions--tight">
+      <button class="btn btn-danger" id="revoke-others">Sign out all other sessions</button>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>Recent security activity</h2>
+  <div class="card card--stacked card--padded">
+    <h2 class="card-heading">Recent security activity</h2>
     <div id="events"></div>
   </div>
 </div>
@@ -93,26 +74,26 @@ code{font-family:monospace;font-size:12px}
   function post(url, body){
     return fetch(url, {method:'POST', headers:{'Content-Type':'application/json','x-csrf-token':CSRF}, body: JSON.stringify(body||{})});
   }
-  function show(el, ok, text){ el.className = 'msg ' + (ok?'ok':'err'); el.textContent = text; }
+  function show(el, ok, text){ el.className = 'alert alert--inline ' + (ok?'alert-success':'alert-error'); el.textContent = text; el.hidden = false; }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 
   function renderSessions(){
     var h = sessions.map(function(s){
       var when = new Date(s.lastActivity).toLocaleString();
       var ua = esc((s.userAgent||'unknown device').slice(0,80));
-      var cur = s.current ? '<span class="badge">This device</span>' : '';
-      var btn = s.current ? '' : '<button class="btn btn-danger" data-revoke="'+esc(s.id)+'" style="margin:0;padding:5px 10px">Sign out</button>';
-      return '<div class="sess"><div><div>'+ua+cur+'</div><div class="sess__meta">Last active '+esc(when)+' &middot; '+esc(s.ip||'')+'</div></div>'+btn+'</div>';
+      var cur = s.current ? '<span class="badge badge-blue badge--inline">This device</span>' : '';
+      var btn = s.current ? '' : '<button class="btn btn-danger btn-sm" data-revoke="'+esc(s.id)+'">Sign out</button>';
+      return '<div class="acct-session"><div><div>'+ua+cur+'</div><div class="acct-session__meta">Last active '+esc(when)+' &middot; '+esc(s.ip||'')+'</div></div>'+btn+'</div>';
     }).join('');
-    document.getElementById('sessions').innerHTML = h || '<p class="hint">No active sessions.</p>';
+    document.getElementById('sessions').innerHTML = h || '<p class="note-line">No active sessions.</p>';
     document.querySelectorAll('[data-revoke]').forEach(function(b){
       b.addEventListener('click', function(){ revoke(b.getAttribute('data-revoke')); });
     });
   }
   function renderEvents(){
     document.getElementById('events').innerHTML = events.length ? events.map(function(e){
-      return '<div class="evt"><b>'+esc(e.event)+'</b> '+esc(e.result||'')+' &middot; '+esc(new Date(e.at).toLocaleString())+' &middot; <code>'+esc(e.ip||'')+'</code></div>';
-    }).join('') : '<p class="hint">No recent activity.</p>';
+      return '<div class="acct-event"><b>'+esc(e.event)+'</b> '+esc(e.result||'')+' &middot; '+esc(new Date(e.at).toLocaleString())+' &middot; <code class="text-mono">'+esc(e.ip||'')+'</code></div>';
+    }).join('') : '<p class="note-line">No recent activity.</p>';
   }
 
   document.getElementById('pw-save').addEventListener('click', function(){

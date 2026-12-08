@@ -4,17 +4,16 @@
 // already use (text for prototypes, Buffer for images, null when absent) and the
 // SCREENSHOT_PREFIX export — the routes are unchanged by the backend move.
 //
-// Backend selection is EXPLICIT via config.storageBackend ('volume'|'supabase'
-// |'local'), no longer inferred from whether Supabase credentials exist
-// (2026-11-27 volume-migration plan §3). The underlying byte-level backends live
+// Backend selection is EXPLICIT via config.storageBackend ('volume' | 'local';
+// config rejects anything else at boot). The byte-level filesystem backend lives
 // in storageBackends.js; this facade adds the text/Buffer contract and the
 // one-time readiness init the server awaits before listening.
 const config = require('../config');
-const { FsBackend, SupabaseBackend, SCREENSHOT_PREFIX } = require('./storageBackends');
+const { FsBackend, SCREENSHOT_PREFIX } = require('./storageBackends');
 
-// Construct the single runtime backend from config. Does NOT touch the disk or
-// network — construction is cheap and side-effect-free; readiness is a separate
-// explicit step (initStorage) so tests and the migration can control timing.
+// Construct the single runtime backend from config. Does NOT touch the disk —
+// construction is cheap and side-effect-free; readiness is a separate explicit
+// step (initStorage) so tests can control timing.
 function buildRuntimeBackend() {
   switch (config.storageBackend) {
     case 'volume':
@@ -23,30 +22,25 @@ function buildRuntimeBackend() {
         mountPath: config.railwayVolumeMountPath || '/data',
         minFreeBytes: config.storageMinFreeBytes,
       });
-    case 'supabase':
-      return new SupabaseBackend({
-        url: config.supabaseUrl,
-        serviceKey: config.supabaseServiceKey,
-        bucket: config.storageBucket,
-      });
     case 'local':
-    default:
       return new FsBackend(config.uploadsPath, { volume: false });
+    default:
+      // Unreachable via config (which validates at load); guard direct misuse.
+      throw new Error(`Unsupported STORAGE_BACKEND ${JSON.stringify(config.storageBackend)} (expected volume or local).`);
   }
 }
 
 let _backend = buildRuntimeBackend();
 
 // Await once at startup before app.listen. For volume mode this validates the
-// mount AND requires the initialization marker (fails readiness otherwise). For
-// local it just ensures the dir is usable. For supabase it is a no-op (the
-// bucket is validated lazily on first use). Idempotent.
+// mount, probes it is writable, writes the initialization marker on a fresh
+// volume, and rejects an incompatible marker. For local it just ensures the dir
+// is usable. Idempotent.
 async function initStorage() {
+  await _backend.ensureUsable();
   if (config.storageBackend === 'volume') {
+    await _backend.initializeMarker();
     await _backend.assertInitialized();
-    await _backend.ensureUsable();
-  } else if (config.storageBackend === 'local') {
-    await _backend.ensureUsable();
   }
 }
 
@@ -80,6 +74,6 @@ module.exports = {
   putPrototype, getPrototype, deletePrototype,
   putImage, getImage, deleteImage, SCREENSHOT_PREFIX,
   initStorage, _reset,
-  // exposed for readiness checks / migration
+  // exposed for readiness checks (/health)
   get backend() { return _backend; },
 };

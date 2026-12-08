@@ -39,7 +39,7 @@
 
   /* content palette — comment-tag / annotation category colors. These encode
      MEANING (a comment's category), not chrome. The canonical 6-tag set; SDK
-     widgets (feedback.js/preview.js) mirror these hues. Keep as one source. */
+     widgets (feedback.js/preview.js) read them via the --fb-tag-* aliases. */
   --tag-bug:#c0392b;        --tag-bug-bg:#fdf2f2;        /* red    */
   --tag-copy:#9a6511;       --tag-copy-bg:#fcefd6;       /* amber  */
   --tag-question:#1d5fd6;   --tag-question-bg:#e6effd;   /* blue   */
@@ -127,6 +127,10 @@ a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
 .btn-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border-strong)}.btn-secondary:hover{background:var(--primary-tint)}
 .btn-danger{background:var(--surface);color:var(--danger);border:1px solid var(--danger-border-soft)}.btn-danger:hover{background:var(--danger-bg)}
 .btn-sm{padding:5px 12px;font-size:12px}
+.btn-xs{padding:4px 8px;font-size:11px;white-space:nowrap}
+.row-actions{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nowrap{white-space:nowrap}
+.muted{color:var(--ink-faint)}
 
 /* Form */
 .field{margin-bottom:16px}
@@ -194,3 +198,475 @@ select.input-sm{padding-right:30px;background-position:right 9px center}
 /* Page header */
 .page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
 .page-title{font-size:22px;font-weight:700;letter-spacing:-.3px;color:var(--ink-strong)}
+
+/* ============================================================
+   Extension blocks. Each block below is owned by one surface;
+   add new tokens/components inside the matching block only.
+   ============================================================ */
+
+/* --- [public-pages] landing, entry/auth screens, illustrations --- */
+:root{
+  /* Hairline between --border and --border-strong (landing outlines). */
+  --border-medium:#d6d2ca;
+
+  /* Elevation for public screens. */
+  --shadow-entry:0 4px 24px rgba(0,0,0,.08);   /* auth/entry card */
+  --lp-shadow:#2825200f;        /* landing hover lift (light) */
+  --lp-shadow-demo:#28252009;   /* review-demo browser frame */
+  --lp-shadow-note:#2825200b;   /* floating comment cards */
+  --lp-shadow-share:#2825200a;  /* share note */
+  --lp-shadow-pin:#28252020;    /* feedback pin */
+  --lp-eyebrow-dot:#dc754a;     /* hero eyebrow bullet */
+
+  /* Review-demo chrome on the landing page. Fixed LIGHT values (not aliases
+     of --surface/--ink…) so the dusk theme never flips the sample overlay. */
+  --demo-surface:#ffffff; --demo-chrome:#fbfaf8; --demo-ink:#282520;
+  --demo-muted:#625d54;   --demo-border:#e6e3dd; --demo-outline:var(--border-medium);
+
+  /* Landing dusk theme. The landing maps the core tokens onto these under
+     [data-theme="dusk"]; nothing else uses them. */
+  --dusk-sky:#202c27; --dusk-bg:#252e28; --dusk-surface:#303b32; --dusk-surface-2:#29352e;
+  --dusk-border:#465447; --dusk-border-strong:#647260;
+  --dusk-ink:#f3efdf; --dusk-ink-strong:#faf7ee; --dusk-ink-soft:#c1c7b9;
+  --dusk-ink-faint:#a9b3a2; --dusk-ink-faintest:#73816f;
+  --dusk-accent:#f6a078; --dusk-link:#a5beff;
+  --dusk-workflow:#27362d; --dusk-workflow-wash:#34483a; --dusk-closing:#2c3e31;
+  --dusk-art-line:#62725d; --dusk-cloud:#354b40; --dusk-cloud-shadow:#2b3f34; --dusk-cloud-ink:#647b67;
+  --dusk-hill-back:#415a42; --dusk-hill-front:#354f39; --dusk-hill-light:#4e6847; --dusk-grass-ink:#8aa17a;
+  --dusk-step-fill:#324358; --dusk-step-border:#486489; --dusk-shadow:#00000020;
+
+  /* Landing illustration palette (hand-drawn SVG artwork). Named by the part
+     they paint; identical in both landing themes. */
+  --illus-brand-kite-gold:#f1bd53; --illus-brand-kite-coral:#e8784c; --illus-brand-kite-sage:#83b5a0;
+  --illus-flower-heart:#edd18a; --illus-flower-gold:#edc578; --illus-flower-coral:#e5a088; --illus-flower-cream:#fff6db;
+  --illus-sun:#efd082; --illus-sun-rim:#dbbf7e;
+  /* kites: sails, ink, ribbons and bows */
+  --illus-kite-sail-a:#ed7546; --illus-kite-sail-b:#f5c951; --illus-kite-sail-c:#f3b847; --illus-kite-sail-d:#e6663e;
+  --illus-sail-sheen:#fff8d8; --illus-sail-shade:#943f27;
+  --illus-kite-outline:#2d4035; --illus-kite-spar:#35483a; --illus-kite-highlight:#fff5da; --illus-kite-knot:#32493a;
+  --illus-share-sail-a:#659bc8; --illus-share-sail-b:#bdd8e7; --illus-share-sail-fold:#4b7ea7;
+  --illus-comment-sail-a:#79b2a0; --illus-comment-sail-b:#a0ccba; --illus-comment-sail-c:#4b8f7c;
+  --illus-comment-sail-seam:#2e6858; --illus-comment-sail-dots:#244d40;
+  --illus-bow-knot:#425340; --illus-bow-gold:#efba54; --illus-bow-pink:#e7988b; --illus-bow-mint:#9fc7ac;
+  --illus-far-tail-line:#455b48;
+  --illus-low-tail:#86b3d2; --illus-low-tail-line:#608cb6; --illus-low-tail-gold:#e8b95c;
+  --illus-main-tail-gold:#efb643; --illus-main-tail-coral:#e56d43; --illus-main-tail-teal:#3b8b80;
+  --illus-main-tail-rose:#df9a9c; --illus-main-tail-yellow:#efc753;
+  /* drone */
+  --illus-rotor-blade:#96ac99; --illus-drone-mast:#40584a; --illus-drone-hub:#4c6858;
+  --illus-drone-frame:#d6dfcb; --illus-drone-ink:#374e43; --illus-drone-shell:#f5ecd7; --illus-drone-shell-shade:#d5ccb5;
+  --illus-drone-seam:#8b9985; --illus-drone-stripe:#d88966; --illus-drone-vent:#a3ac98; --illus-drone-shine:#fffdf3;
+  --illus-drone-camera:#e3ac83; --illus-drone-lens:#405b50; --illus-drone-glint:#c0d6c7;
+  /* kite winder */
+  --illus-winder-ink:#3e4e3b; --illus-winder-wood:#d8b784; --illus-winder-grain:#fff2ca; --illus-winder-line:#788e7b;
+  /* "Made for" surface icons */
+  --illus-icon-ink:#3b4d3b; --illus-icon-paper:#f3d190; --illus-icon-text:#93794b; --illus-icon-cursor:#faf7ee;
+  --illus-icon-sheet-back:#ead7ce; --illus-icon-sheet:#fff7e4; --illus-icon-sheet-text:#8b9179;
+  --illus-icon-note:#e99a83; --illus-icon-note-text:#835945; --illus-icon-map:#b4cbb5; --illus-icon-map-line:#617f64;
+  /* closing doodle kite */
+  --illus-doodle-ink:#344b38; --illus-doodle-sail:#e59872; --illus-doodle-sail-light:#f0c577;
+  --illus-doodle-sail-shade:#e7b569; --illus-doodle-tail:#c9724c; --illus-doodle-tail-green:#789c7a;
+
+  /* "fieldnotes." — the independently branded sample site inside the landing
+     review demo. Deliberately NOT DraftKite colors. */
+  --sample-paper:#fcf0e6; --sample-paper-next:#f9e7dc; --sample-ink:#473a48; --sample-rule:#e2cec7;
+  --sample-brand:#914b3c; --sample-meta:#796371; --sample-overline:#8b6359; --sample-muted:#796571;
+  --sample-footer:#806a76; --sample-link:#97513f; --sample-link-underline:#c99783; --sample-emphasis:#a65a45;
+  --sample-button:#a55740; --sample-button-ink:#fff7ec; --sample-caption:#fff5e8; --sample-art-bg:#e9d9e0;
+  --sample-sky:#e8d9df; --sample-haze:#f2e4dd; --sample-sun:#e9af70; --sample-snow:#e9dde6;
+  --sample-ridge-far:#b8a9c6; --sample-ridge-mid:#8f89a8; --sample-ridge-near:#696a83;
+  --sample-ground:#a56856; --sample-trail:#efc39c; --sample-contour:#f1e2d9; --sample-birds:#70667c;
+
+  /* Style-guide reference rendering of the reviewer shell. The live shell reads
+     the same --fb-* tokens from the [reviewer-shell] block below. */
+  --shell-ref-toolbar-shadow:0 1px 3px rgba(0,0,0,.12);
+  --shell-ref-pin-shadow:0 2px 8px rgba(0,0,0,.25);
+  --shell-ref-popover-shadow:0 4px 16px rgba(0,0,0,.12);
+  --shell-ref-composer-shadow:0 8px 24px rgba(0,0,0,.12);
+  --shell-ref-switch-shadow:0 6px 24px rgba(0,0,0,.14);
+  --on-primary-ghost:rgba(255,255,255,.15);    /* inactive pill on --primary */
+  --on-primary-muted:rgba(255,255,255,.75);    /* inactive label on --primary */
+}
+
+/* Neutral palette trials, previewed on /style-guide via <html data-theme>.
+   Only neutrals change; the cobalt primary is identical in every variant. */
+/* A — Soft warm-grey: keeps a hint of paper warmth, warm ink retained. */
+html[data-theme="A"]{
+  --bg:#f3f1ec; --surface:#fbfaf7; --surface-2:#ffffff;
+  --border:#e5e2da; --border-strong:#d4d0c6;
+}
+/* C — Cool slate: neutrals tuned to the cobalt; ink + faint tones cooled. */
+html[data-theme="C"]{
+  --bg:#f1f4f9; --surface:#ffffff; --surface-2:#f8fafc;
+  --border:#dfe4ec; --border-strong:#cdd4df;
+  --ink:#1f2733; --ink-strong:#141b26; --ink-soft:#5a6675; --ink-faint:#8591a1; --ink-faintest:#aeb8c4;
+  --shadow-sm:0 1px 4px rgba(20,27,38,.07); --shadow-card:0 1px 4px rgba(20,27,38,.06);
+}
+/* B+ — Warm-neutral SaaS (adopted as the live palette; trial keeps the
+   softer --border-strong it was reviewed with). */
+html[data-theme="Bplus"]{
+  --bg:#f4f3f0; --surface:#ffffff; --surface-2:#fbfaf8;
+  --border:#e6e3dd; --border-strong:var(--border-medium);
+  --ink:#282520; --ink-strong:#1b1813; --ink-soft:#625d54; --ink-faint:#8a8479; --ink-faintest:#b2a99c;
+  --shadow-sm:0 1px 4px rgba(40,37,32,.06); --shadow-card:0 1px 4px rgba(40,37,32,.05);
+}
+
+/* Entry / auth screens (body.entry-page). */
+.card--entry{border-radius:16px;padding:36px 40px;width:100%;box-shadow:var(--shadow-entry)}
+.btn-block{width:100%;justify-content:center;padding:10px;font-size:14px}
+.btn-lg{padding:11px 16px}
+.input-lg{padding:9px 12px}
+.page--entry{max-width:460px;padding:48px 24px}
+.card--form{padding:28px}
+/* Server-rendered errors on entry screens are a bare <div class="alert">. */
+.entry-page .alert{display:block;padding:10px 14px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border)}
+/* DraftKite bar heading an entry card (invitation screen). */
+.card__bar{background:var(--primary);height:52px;display:flex;align-items:center;gap:9px;padding:0 24px;color:var(--primary-ink);font-size:16px;font-weight:800;letter-spacing:-.3px;box-shadow:0 1px 3px rgba(40,37,32,.14)}
+.card__bar svg{flex:none}
+/* --- [/public-pages] --- */
+
+/* --- [admin] admin views and their scripts --- */
+/* Admin chrome tokens: translucent white on the cobalt topbar, overlay scrims
+   and elevation for menus/panels/modals. */
+:root{
+  --on-primary-soft:rgba(255,255,255,.9);    /* topbar links / actions */
+  --on-primary-hover:rgba(255,255,255,.15);  /* topbar hover / pill fill */
+  --on-primary-faint:rgba(255,255,255,.3);   /* topbar separators */
+  --scrim:rgba(15,20,40,.45);                /* modal / panel backdrop */
+  --shadow-menu:0 8px 24px rgba(0,0,0,.14);
+  --shadow-panel:-8px 0 40px rgba(0,0,0,.14);
+  --shadow-overlay:0 8px 40px rgba(0,0,0,.18);
+  --shadow-toast:0 6px 24px rgba(15,20,40,.18);
+  --shadow-pin:0 2px 8px rgba(0,0,0,.35);
+}
+
+/* Admin pages put class="admin-app" on <body>. The hidden attribute must win
+   over component display rules (.btn, .alert, .pagination, .modal-backdrop…)
+   so scripts can toggle visibility with el.hidden instead of inline styles. */
+.admin-app [hidden]{display:none!important}
+.admin-app .btn:disabled{opacity:.5;cursor:not-allowed}
+.admin-app a.btn:hover{text-decoration:none}
+
+/* Utilities */
+.text-xs{font-size:11px}
+.text-sm{font-size:12px}
+.text-md{font-size:13px}
+.text-danger{color:var(--danger)}
+.text-success{color:var(--success)}
+.text-warning{color:var(--warning)}
+.text-right{text-align:right}
+.spacer{flex:1}
+.ml-auto{margin-left:auto}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+/* Topbar parts shared by the admin views */
+.topbar__brand{display:flex;align-items:center;gap:8px}
+.topbar__brand svg{flex-shrink:0}
+.topbar__title--crumb{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px}
+.topbar__sep{color:var(--on-primary-faint);font-size:16px}
+.topbar__back:hover{text-decoration:none}
+.topbar__actions{margin-left:auto;display:flex;align-items:center;gap:24px}
+.topbar__link{display:flex;align-items:center;gap:6px;color:var(--on-primary-soft);font-size:13px;font-weight:600}
+.topbar__link:hover{color:var(--primary-ink);text-decoration:none}
+.topbar__action{background:none;border:none;cursor:pointer;color:var(--on-primary-soft);font-size:13px;font-weight:600;font-family:inherit;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px}
+.topbar__action:hover{background:var(--on-primary-hover);color:var(--primary-ink)}
+/* Org switcher (prototype list) */
+.org-switch{position:relative}
+.org-switch__btn{background:var(--on-primary-hover);border:none;color:var(--primary-ink);font-size:13px;font-weight:600;font-family:inherit;padding:6px 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.org-menu{position:absolute;top:40px;left:0;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow-menu);min-width:240px;z-index:300;overflow:hidden}
+.org-menu__item{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;color:var(--ink);border-bottom:1px solid var(--bg)}
+.org-menu__item:hover{background:var(--primary-tint-2);text-decoration:none}
+.org-menu__item.is-current{background:var(--primary-tint-2);font-weight:600}
+.org-menu__id{font-size:10px;color:var(--ink-faint);font-family:monospace}
+.org-menu__role{font-size:10px;color:var(--primary-active);align-self:center}
+.org-menu__new{display:block;padding:10px 14px;color:var(--primary);font-weight:600}
+
+/* Page headings */
+.page-lede{color:var(--ink-soft);margin-bottom:20px}
+.page-title + .page-lede{margin-top:6px}
+.card .page-lede{margin-bottom:12px}
+.org-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.org-id{font-size:11px;color:var(--ink-faint);font-family:monospace}
+.card-heading{font-size:15px;margin-bottom:12px}
+.section-title{font-size:13px;font-weight:700;color:var(--ink);margin:0 0 10px}
+.subsection-title{font-size:15px;font-weight:700}
+.help-text{font-size:12px;color:var(--ink-soft);line-height:1.6}
+.help-text--above{margin-bottom:14px}
+.help-text--below{margin-top:10px}
+.form-hint{display:block;font-size:12px;color:var(--ink-soft);margin-top:4px}
+.label-hint{font-weight:400;color:var(--ink-soft)}
+.note-line{font-size:13px;color:var(--ink-soft);padding:8px 0}
+.inline-msg{font-size:12px}
+.inline-msg.is-ok{color:var(--success)}
+.inline-msg.is-err{color:var(--danger)}
+.inline-msg.is-warn{color:var(--warning)}
+.ts{color:var(--ink-soft);font-size:12px;white-space:nowrap}
+.status-rel{display:block;font-size:11px;color:var(--ink-soft);margin-top:2px}
+
+/* Settings sub-navigation (Organization / Sharing) */
+.settings-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:16px 0 24px}
+.settings-tabs a{display:inline-flex;align-items:center;gap:7px;padding:10px 4px;margin-right:20px;font-size:14px;font-weight:600;color:var(--ink-soft);border-bottom:2px solid transparent;margin-bottom:-1px}
+.settings-tabs a:hover{color:var(--ink);text-decoration:none}
+.settings-tabs a.active{color:var(--primary);border-bottom-color:var(--primary)}
+
+/* Card / table / control modifiers */
+.card--stacked{margin-bottom:24px}
+.card--padded{padding:24px}
+.card--danger{border-color:var(--danger-zone-border);background:var(--danger-zone-bg)}
+.card--danger .card__head{color:var(--danger)}
+.card-copy{font-size:13px;margin-bottom:10px}
+.form-pad{padding:24px}
+.form-actions--tight{margin-top:8px}
+.tbl--inset th,.tbl--inset td{padding-left:16px;padding-right:16px}
+.tbl--middle td{vertical-align:middle}
+.row-actions--end{justify-content:flex-end}
+/* Uniform 38px control height for settings forms and toolbars, so inputs,
+   selects and buttons on one row line up exactly. */
+.controls-md .btn{height:38px;padding:0 14px;justify-content:center;white-space:nowrap;line-height:1}
+.controls-md .input{height:38px;font-size:13px}
+.inline-form{display:flex;gap:10px;align-items:center}
+.inline-form > .input{flex:1}
+.field-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.field-row .field{margin:0}
+.field-row .field label{font-size:12px}
+.field--narrow{max-width:140px}
+.filter-bar{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bg);background:var(--surface-2)}
+.filter-label{font-size:13px;font-weight:600;color:var(--ink-soft)}
+.check-label{font-size:12px;color:var(--ink-soft);display:flex;align-items:center;gap:6px;cursor:pointer}
+.btn-full{flex:1;justify-content:center;padding:10px}
+.btn-danger-solid,.btn-danger-solid:hover{background:var(--danger);color:var(--primary-ink);border-color:transparent}
+.copy-btn--boxed{border:1px solid var(--border-strong);padding:5px 10px;border-radius:6px;font-weight:600}
+.copy-btn--boxed:hover{text-decoration:none}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;padding:0;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--ink-soft);cursor:pointer}
+.icon-btn:hover{background:var(--bg);color:var(--ink)}
+.icon-btn.is-copied{color:var(--success)}
+.icon-btn svg{width:15px;height:15px}
+.alert--inline{margin:12px 0 0}
+.alert--text{display:block}
+.alert-host--error .alert{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border)}
+
+/* Status badges (org invites, reviewer invitations) */
+.badge-pending{background:var(--warning-bg);color:var(--warning)}
+.badge-accepted,.badge-active{background:var(--success-bg);color:var(--success)}
+.badge-expired{background:var(--warning-bg);color:var(--warning)}
+.badge-revoked{background:var(--danger-bg);color:var(--danger)}
+.badge-archived{background:var(--surface-2);color:var(--ink)}
+.count-badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;background:var(--warning-bg);color:var(--warning)}
+.badge--inline{display:inline;margin-left:8px}
+
+/* Empty states */
+.empty-state{text-align:center;padding:60px 24px;color:var(--ink-soft)}
+.empty-state svg{width:40px;height:40px;margin:0 auto 12px;display:block;color:var(--border-strong)}
+.empty-state p{font-size:13px;margin-top:6px}
+.empty-state h3{font-size:16px;color:var(--ink);margin-bottom:8px}
+.empty-state--lg{padding:80px 24px}
+.empty-state--lg svg{width:48px;height:48px;margin-bottom:16px}
+
+/* Modal (confirm) */
+.modal-backdrop{position:fixed;inset:0;background:var(--scrim);z-index:1000;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
+.modal-backdrop.open{opacity:1}
+.modal{background:var(--surface);border-radius:16px;padding:28px 28px 24px;width:400px;max-width:calc(100vw - 32px);box-shadow:var(--shadow-overlay);transform:translateY(8px) scale(.98);transition:transform .15s,opacity .15s;opacity:0}
+.modal-backdrop.open .modal{transform:none;opacity:1}
+.modal__icon{width:40px;height:40px;border-radius:50%;background:var(--danger-bg);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.modal__icon svg{width:20px;height:20px;color:var(--danger)}
+.modal__icon--primary{background:var(--primary-tint)}
+.modal__icon--primary svg{color:var(--primary)}
+.modal h3{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px}
+.modal p{font-size:13px;color:var(--ink-soft);line-height:1.6;margin-bottom:22px}
+.modal__actions{display:flex;gap:10px;justify-content:flex-end}
+
+/* Toasts */
+.toast-host{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:var(--shadow-toast);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;max-width:420px}
+.toast.show{opacity:1;transform:none}
+.toast-success{background:var(--success-bg);color:var(--success);border:1px solid var(--success-border)}
+.toast-error{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border)}
+.snack{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink-strong);color:var(--primary-ink);padding:8px 16px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none}
+.snack.is-visible{opacity:1}
+.snack.is-error{background:var(--danger)}
+
+/* Home: organization list */
+.org-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bg)}
+.org-row:last-child{border-bottom:none}
+.org-row__name{font-weight:600}
+.org-row__actions{display:flex;align-items:center;gap:12px}
+
+/* Account security */
+.acct-session{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bg)}
+.acct-session:last-child{border-bottom:none}
+.acct-session__meta{font-size:12px;color:var(--ink-soft)}
+.acct-event{font-size:12px;padding:6px 0;border-bottom:1px solid var(--border);color:var(--ink)}
+
+/* Members / settings */
+.invite-link{display:flex;flex-direction:row;align-items:center;gap:10px;max-width:360px}
+.invite-link .link{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;font-size:11px}
+.token-reveal{background:var(--success-bg);border:1px solid var(--success-border);border-radius:10px;padding:16px;margin-bottom:16px}
+.token-reveal__label{font-size:12px;font-weight:700;color:var(--success);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.token-reveal__value{display:flex;gap:8px;align-items:center}
+.token-reveal code{flex:1;background:var(--surface);border:1px solid var(--success-border);border-radius:6px;padding:8px 10px;font-size:12px;word-break:break-all;font-family:'SF Mono',Monaco,Consolas,monospace}
+.token-reveal__warn{font-size:12px;color:var(--warning);margin-top:8px}
+.token-reveal__copy{background:var(--surface);border:1px solid var(--success-border);color:var(--success);padding:8px 12px;border-radius:6px;font-weight:600;white-space:nowrap}
+.token-reveal__copy:hover{background:var(--success-bg)}
+
+/* Reviewer invitations overview */
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--border)}
+.toolbar__search{margin-left:auto;display:flex;gap:8px}
+.search-input{min-width:280px}
+/* Status filters are pills, not the underline .tabs bar. */
+.filter-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-tabs .tab{font-size:12px;font-weight:600;padding:5px 12px;margin:0;border-radius:20px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);cursor:pointer}
+.filter-tabs .tab:hover{color:var(--primary)}
+.filter-tabs .tab.active{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.bulk-bar{padding:12px 18px;border-bottom:1px solid var(--border);background:var(--warning-bg)}
+.col-select{width:28px}
+
+/* Prototype list + upload panel */
+.num{font-weight:600;color:var(--ink)}
+.actions-cell{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.proto-name{font-weight:600;color:var(--ink)}
+.proto-name:hover{color:var(--primary)}
+.panel-backdrop{position:fixed;inset:0;background:var(--scrim);z-index:200;opacity:0;transition:opacity .2s}
+.panel-backdrop.open{opacity:1}
+.panel{position:fixed;top:0;right:0;height:100%;width:460px;max-width:100vw;background:var(--surface);box-shadow:var(--shadow-panel);transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);z-index:201;display:flex;flex-direction:column}
+.panel-backdrop.open .panel{transform:none}
+.panel__head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border)}
+.panel__title{font-size:16px;font-weight:700;letter-spacing:-.2px}
+.panel__close{background:none;border:none;cursor:pointer;color:var(--ink-soft);padding:6px;border-radius:6px;display:flex}
+.panel__close:hover{background:var(--bg);color:var(--ink)}
+.panel__body{flex:1;overflow-y:auto;padding:24px}
+.panel__body .field{margin-bottom:20px}
+.panel__text{color:var(--ink-soft);font-size:13px;line-height:1.6;margin-top:14px}
+.panel__foot{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center}
+.file-zone{border:2px dashed var(--border-strong);border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;position:relative}
+.file-zone:hover,.file-zone.drag{border-color:var(--primary);background:var(--primary-tint)}
+.file-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.file-zone svg{width:32px;height:32px;color:var(--ink-faint);margin:0 auto 10px;display:block}
+.file-zone__label{font-size:13px;color:var(--ink-soft);line-height:1.6}
+.file-zone__label strong{color:var(--primary)}
+.file-zone__name{margin-top:10px;font-size:13px;font-weight:600;color:var(--primary)}
+
+/* Prototype detail: card-style tab bar joined to its panel body */
+.tabs--card{margin-bottom:0;background:var(--surface);border-radius:12px 12px 0 0;border:1px solid var(--border);border-bottom:none;overflow:hidden}
+.tabs--card .tab{padding:13px 22px;margin-bottom:-1px;white-space:nowrap}
+.tabs--card .tab:hover{background:var(--primary-tint-2)}
+.tabs--card .tab.active{background:var(--surface)}
+.tab-body{background:var(--surface);border:1px solid var(--border);border-top:none;border-radius:0 0 12px 12px;min-height:300px}
+.selector{font-family:'SF Mono',Monaco,Consolas,monospace;font-size:11px;color:var(--ink-soft);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.comment-text{max-width:320px}
+.ua-cell{font-size:11px;color:var(--ink-soft);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl td.edit-cell,.tbl tr:hover td.edit-cell{padding:12px 16px;background:var(--surface-2)}
+.edit-cell textarea{margin-bottom:8px}
+.shot-btn{font-size:11px;padding:4px 8px;line-height:1;white-space:nowrap}
+.reply-row td{background:var(--primary-tint-2);border-left:3px solid var(--primary);padding-left:32px;font-size:12px}
+.reply-row:hover td{background:var(--primary-tint)}
+.reply-badge{display:inline-block;padding:1px 7px;border:0;border-radius:20px;font:inherit;font-size:10px;font-weight:700;background:var(--primary-tint);color:var(--primary-active);margin-left:6px;cursor:pointer}
+.reply-form{display:flex;flex-direction:column;gap:8px;max-width:640px}
+/* Settings tab: reviewers */
+.section-divider{margin-top:28px;border-top:1px solid var(--border);padding-top:22px}
+.section-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.section-desc{font-size:12px;color:var(--ink-soft);margin:6px 0 16px;max-width:640px}
+.auto-allowed{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);min-height:44px;align-content:flex-start}
+.auto-allowed__chip{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:20px;background:var(--surface);border:1px solid var(--border);font-size:12px;color:var(--ink)}
+.auto-allowed__role{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-faint)}
+.auto-allowed__empty{font-size:13px;color:var(--ink-soft)}
+.link-box{background:var(--primary-tint);border:1px solid var(--primary-ring);border-radius:8px;padding:12px;margin-bottom:16px}
+.link-box__label{font-size:12px;font-weight:600;margin-bottom:6px}
+.link-box__row{display:flex;gap:8px;align-items:center}
+.link-box__row .input{flex:1}
+/* Versions tab */
+.version-upload{display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bg)}
+.version-upload__note{max-width:240px}
+.file-name{font-size:12px;color:var(--ink-soft);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Funnels tab */
+.funnel-section{margin-bottom:24px;padding:0 16px}
+.funnel-section__head{display:flex;align-items:center;justify-content:space-between;margin:16px 0 10px}
+.funnel-section__head .section-title{margin:0}
+.funnel-bar-cell{display:flex;align-items:center;gap:8px}
+.funnel-bar{background:var(--primary);height:6px;border-radius:3px;min-width:2px;max-width:120px}
+.journey{padding:10px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.journey__email{color:var(--primary-hover);font-weight:600;white-space:nowrap}
+.journey__time{color:var(--ink-soft);white-space:nowrap}
+.journey__pages{flex:1}
+.journey__arrow{color:var(--ink-faint);font-size:12px}
+.page-chip{background:var(--surface-2);border:1px solid var(--border-strong);padding:1px 6px;border-radius:4px;font-size:11px}
+/* Review brief tab */
+.brief-pane{padding:16px;max-width:760px}
+.brief-toolbar{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.brief-toolbar .input{max-width:260px}
+.brief-heading-input{margin-bottom:8px}
+.brief-tools{display:flex;gap:8px;margin-bottom:6px}
+.brief-count{font-size:12px;color:var(--ink-soft);margin-left:auto;align-self:center}
+.brief-count.is-over{color:var(--danger)}
+.brief-body-input{font-family:ui-monospace,monospace;font-size:13px}
+.brief-preview{margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface)}
+.brief-preview__heading{margin:0 0 8px}
+.brief-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.brief-note{font-size:12px;color:var(--ink-soft);margin-top:10px}
+/* Screenshot lightbox */
+.shot-box{background:var(--surface);border-radius:16px;padding:16px;max-width:calc(100vw - 48px);max-height:calc(100vh - 48px);box-shadow:var(--shadow-overlay);display:flex;flex-direction:column;transform:translateY(8px) scale(.98);transition:transform .15s,opacity .15s;opacity:0}
+.modal-backdrop.open .shot-box{transform:none;opacity:1}
+.shot-box__head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px;font-size:13px;font-weight:600;color:var(--ink)}
+.shot-box__body{display:flex;gap:16px;align-items:stretch;min-height:0;overflow:hidden}
+.shot-box__frame-wrap{flex:1 1 auto;min-width:0;display:flex;align-items:flex-start;justify-content:center;overflow:auto}
+.shot-box__frame{position:relative;display:inline-block;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:var(--bg);line-height:0}
+.shot-box__frame img{display:block;max-width:calc(100vw - 420px);max-height:calc(100vh - 160px);width:auto;height:auto}
+.shot-box__side{flex:0 0 300px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding-right:2px}
+.shot-side__meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.shot-side__email{font-size:12px;font-weight:600;color:var(--primary-hover)}
+.shot-side__element{font-size:11px;color:var(--ink-soft);word-break:break-word}
+.shot-side__comment{font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;word-break:break-word;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px}
+.shot-side__comment.is-empty{font-style:italic}
+.shot-side__date{font-size:11px;color:var(--ink-faint)}
+.shot-pin{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--primary);border:2px solid var(--primary-ink);box-shadow:var(--shadow-pin);transform:translate(-50%,-50%);pointer-events:none}
+.shot-box__note{font-size:11px;color:var(--ink-faint);margin:auto 0 0}
+@media (max-width:720px){
+  .shot-box__body{flex-direction:column;overflow:auto}
+  .shot-box__side{flex:0 0 auto}
+  .shot-box__frame img{max-width:calc(100vw - 96px)}
+}
+/* --- [/admin] --- */
+
+/* --- [reviewer-shell] tokens shared with the feedback/preview SDK --- */
+/* The reviewer shell (public/sdk/feedback.js) and the admin preview overlay
+   (public/sdk/preview.js) style their chrome ONLY through these --fb-* aliases.
+   feedback.js runs in app-owned documents that link /_base.css (proto-shell,
+   markdown-shell, thread page). preview.js runs inside the SANDBOXED prototype
+   document of an HTML preview, which must not load this stylesheet (its global
+   element rules and un-prefixed tokens would restyle / collide with the
+   prototype), so src/services/inject.js resolves this block to literal values
+   server-side and hands them to preview.js, which scopes them to its own nodes.
+   Rules for this block (inject.js parses it): one `--fb-name: value;` per
+   declaration; a value is either a literal or `var(--base-token)`. */
+:root{
+  --fb-primary: var(--primary);
+  --fb-primary-hover: var(--primary-hover);
+  --fb-primary-active: var(--primary-active);
+  --fb-primary-ink: var(--primary-ink);          /* text/icons on cobalt + tag fills */
+  --fb-primary-tint: var(--primary-tint);
+  --fb-primary-tint-2: var(--primary-tint-2);
+  --fb-primary-faint: var(--primary-faint);
+  --fb-primary-ring: var(--primary-ring);
+  --fb-surface: var(--surface);
+  --fb-surface-2: var(--surface-2);
+  --fb-border: var(--border);
+  --fb-border-strong: var(--border-strong);
+  --fb-ink: var(--ink);
+  --fb-ink-soft: var(--ink-soft);
+  --fb-ink-faint: var(--ink-faint);
+  --fb-success: var(--success);
+  --fb-danger: var(--danger);
+  --fb-danger-bg: var(--danger-bg);
+  --fb-warning: var(--warning);
+  --fb-warning-bg: var(--warning-bg);
+  --fb-warning-border: var(--notice-border);
+  --fb-pin-halo: var(--surface);                 /* separating ring around pins/dots */
+  --fb-marker: var(--primary);                   /* screenshot crosshair (canvas) */
+  /* comment-tag hues (pins, chips, pills, range highlights) */
+  --fb-tag-bug: var(--tag-bug);
+  --fb-tag-copy: var(--tag-copy);
+  --fb-tag-question: var(--tag-question);
+  --fb-tag-idea: var(--tag-idea);
+  --fb-tag-explanation: var(--tag-explanation);
+  --fb-tag-other: var(--tag-other);
+}
+/* --- [/reviewer-shell] --- */

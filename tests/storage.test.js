@@ -1,7 +1,7 @@
-// tests/storage.test.js — Task 1: explicit backends + safe filesystem ops.
+// tests/storage.test.js — filesystem storage backend + safe filesystem ops.
 // Real filesystem round-trips use temp dirs; mount validation uses injected
 // fixtures (macOS unit fixtures can't prove Linux mount behavior — a container
-// smoke test covers that separately). No DB and no Supabase network here.
+// smoke test covers that separately). No DB here.
 const fs = require('fs');
 const fsp = fs.promises;
 const os = require('os');
@@ -144,6 +144,34 @@ describe('mount validation (injected fixtures)', () => {
     const m = await be.readMarker();
     expect(m.runId).toBe('run-1');
     expect(m.layoutVersion).toBe(1);
+  });
+
+  test('initializeMarker writes a marker on a fresh volume and never overwrites one', async () => {
+    // validateMount is a no-op for a non-volume backend, so this exercises only
+    // the first-boot marker logic against a temp "mount".
+    const be = new FsBackend(path.join(tmpRoot, 'uploads'), { volume: false });
+    be.mountPath = tmpRoot;
+    expect(await be.initializeMarker()).toBe(true);
+    const first = await be.readMarker();
+    expect(first.layoutVersion).toBe(1);
+    expect(await be.initializeMarker()).toBe(false);
+    expect(await be.readMarker()).toEqual(first);
+    await expect(be.assertInitialized()).resolves.toBeUndefined();
+  });
+});
+
+describe('STORAGE_BACKEND contract', () => {
+  const ORIG = { ...process.env };
+  afterEach(() => { process.env = { ...ORIG }; jest.resetModules(); });
+
+  test("the removed 'supabase' backend fails at boot with a clear message", () => {
+    jest.resetModules();
+    process.env.STORAGE_BACKEND = 'supabase';
+    expect(() => require('../src/config')).toThrow(/STORAGE_BACKEND must be one of volume, local \(got "supabase"\)/);
+  });
+
+  test('the storage facade no longer exposes a Supabase backend', () => {
+    expect(require('../src/services/storageBackends').SupabaseBackend).toBeUndefined();
   });
 });
 

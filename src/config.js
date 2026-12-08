@@ -25,19 +25,19 @@ function pgConnectionConfig() {
   };
 }
 
-// --- Storage backend selection (2026-11-27 volume-migration plan §3) ----------
-// STORAGE_BACKEND is an EXPLICIT choice — 'volume' | 'supabase' | 'local'. It is
-// no longer inferred from whether Supabase credentials happen to be set (the old
-// storage.js behavior). Production REQUIRES an explicit value and forbids 'local'
-// (a container's ephemeral disk is never an acceptable stand-in for the volume).
-// Unknown values fail everywhere. Dev/test default to 'local'.
-const VALID_STORAGE_BACKENDS = ['volume', 'supabase', 'local'];
+// --- Storage backend selection ----------------------------------------------
+// STORAGE_BACKEND is an EXPLICIT choice — 'volume' (Railway volume, production)
+// or 'local' (dev/test disk). Production REQUIRES an explicit value and forbids
+// 'local' (a container's ephemeral disk is never an acceptable stand-in for the
+// volume). Unknown values (including the removed 'supabase') fail at boot
+// everywhere. Dev/test default to 'local'.
+const VALID_STORAGE_BACKENDS = ['volume', 'local'];
 function resolveStorageBackend() {
   const isProd = process.env.NODE_ENV === 'production';
   const raw = (process.env.STORAGE_BACKEND || '').trim().toLowerCase();
   if (!raw) {
     if (isProd) {
-      throw new Error('STORAGE_BACKEND must be set in production (one of: volume, supabase). Refusing to start without an explicit backend.');
+      throw new Error("STORAGE_BACKEND must be set in production (use 'volume'). Refusing to start without an explicit backend.");
     }
     return 'local';
   }
@@ -48,15 +48,6 @@ function resolveStorageBackend() {
     throw new Error("STORAGE_BACKEND='local' is forbidden in production (ephemeral per-container disk; use 'volume').");
   }
   return raw;
-}
-
-// STORAGE_MAINTENANCE: '0' normal, '1' write-freeze + cleanup pause. Invalid fails.
-function resolveStorageMaintenance() {
-  const raw = (process.env.STORAGE_MAINTENANCE || '0').trim();
-  if (raw !== '0' && raw !== '1') {
-    throw new Error(`STORAGE_MAINTENANCE must be '0' or '1' (got ${JSON.stringify(raw)}).`);
-  }
-  return raw === '1';
 }
 
 // Positive-integer byte limit, with a default and a human name for errors.
@@ -85,12 +76,8 @@ module.exports = {
   // Kept OUT of the DB and the repo. Resolved lazily (see services/invitationCrypto)
   // so the app boots without it; only invitation issuance/copy require it.
   invitationSecretKey: process.env.INVITATION_SECRET_KEY || '',
-  supabaseUrl: process.env.SUPABASE_URL || '',
-  supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-  storageBucket: process.env.SUPABASE_STORAGE_BUCKET || 'prototypes',
   // Storage backend contract (see resolvers above).
   storageBackend: resolveStorageBackend(),
-  storageMaintenance: resolveStorageMaintenance(),
   // Max bytes for a NEW prototype/version upload (HTML/Markdown). Default 20 MiB.
   maxPrototypeBytes: resolvePositiveInt('MAX_PROTOTYPE_BYTES', 20 * 1024 * 1024),
   // Free-space reserve the volume preserves — new writes are rejected before

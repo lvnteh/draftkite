@@ -9,9 +9,8 @@ describe('storage backend selection contract', () => {
     jest.resetModules();
   });
 
-  // Production now requires an EXPLICIT STORAGE_BACKEND (2026-11-27 volume
-  // migration §3) — it is no longer inferred from Supabase creds. Config throws
-  // at load when the contract is violated.
+  // Production requires an EXPLICIT STORAGE_BACKEND (volume). Config throws at
+  // load when the contract is violated.
   test('throws in production when STORAGE_BACKEND is unset', () => {
     jest.resetModules();
     process.env.NODE_ENV = 'production';
@@ -35,23 +34,21 @@ describe('storage backend selection contract', () => {
     expect(() => require('../src/config')).toThrow(/STORAGE_BACKEND must be one of/);
   });
 
-  test('does NOT throw in production with STORAGE_BACKEND=volume (even with Supabase creds present)', () => {
+  test('does NOT throw in production with STORAGE_BACKEND=volume', () => {
     jest.resetModules();
     process.env.NODE_ENV = 'production';
     process.env.SESSION_SECRET = 'x';
     process.env.STORAGE_BACKEND = 'volume';
-    process.env.SUPABASE_URL = 'https://example.supabase.co';
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key';
     expect(() => require('../src/config')).not.toThrow();
     expect(require('../src/config').storageBackend).toBe('volume');
   });
 
-  test('does NOT throw in production with STORAGE_BACKEND=supabase', () => {
+  test("throws in production with the removed STORAGE_BACKEND='supabase'", () => {
     jest.resetModules();
     process.env.NODE_ENV = 'production';
     process.env.SESSION_SECRET = 'x';
     process.env.STORAGE_BACKEND = 'supabase';
-    expect(() => require('../src/config')).not.toThrow();
+    expect(() => require('../src/config')).toThrow(/STORAGE_BACKEND must be one of/);
   });
 
   test("defaults to 'local' outside production when STORAGE_BACKEND is unset", () => {

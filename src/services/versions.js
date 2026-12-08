@@ -209,13 +209,16 @@ async function publishedVersionId(prototypeId) {
 async function listPublishedVersions(prototypeId) {
   const { rows } = await getDb().query(
     `SELECT v.version, v.note, v.created_at, v.content_type,
-            COALESCE(v.id = p.published_version_id, false) AS is_current
+            COALESCE(v.id = p.published_version_id, false) AS is_current,
+            (SELECT COUNT(*) FROM comments c
+              WHERE c.version_id = v.id AND c.parent_id IS NULL AND c.resolved_at IS NULL) AS open_count
      FROM prototype_versions v JOIN prototypes p ON p.id = v.prototype_id
      WHERE v.prototype_id = $1 AND v.status = 'published'
      ORDER BY v.version DESC`, [prototypeId]);
   return rows.map(r => ({
     version: r.version, note: r.note, createdAt: r.created_at,
     contentType: r.content_type || 'html', isCurrent: r.is_current,
+    openCommentCount: parseInt(r.open_count, 10) || 0,
   }));
 }
 

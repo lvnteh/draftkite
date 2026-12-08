@@ -138,8 +138,53 @@ const reauthLimiter = rateLimit({
   message: { error: 'Too many attempts. Please wait and try again.' },
 });
 
+// Any non-GET/HEAD request (edits, deletes, nav events, explanations).
+function mutatingOnly(limiter) {
+  return (req, res, next) => {
+    if (req.method === 'GET' || req.method === 'HEAD') return next();
+    return limiter(req, res, next);
+  };
+}
+
+// Broad per-IP ceiling for reviewer/member writes on /api (PATCH/DELETE comments,
+// /api/nav, explanations). Generous for real use; bounds scripted abuse and
+// unbounded nav_events growth.
+const apiWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: sharedStore('rl_api_write'),
+  message: { error: 'Too many requests. Please slow down.' },
+});
+
+// Machine API: every request runs a bcrypt compare on the bearer secret, so cap
+// per IP. An agent paging all comments of a prototype stays far below this.
+const machineApiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 900,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: sharedStore('rl_api_v2'),
+  message: { code: 'RATE_LIMITED', message: 'Too many API requests. Please slow down.' },
+});
+
+// Personal-invitation entry (email gate POST): bounds guessing on a link.
+const reviewEntryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: sharedStore('rl_review_entry'),
+  message: 'Too many attempts. Please wait and try again.',
+});
+
 module.exports = {
   postOnly,
+  mutatingOnly,
+  apiWriteLimiter,
+  machineApiLimiter,
+  reviewEntryLimiter,
   loginLimiter,
   loginLimiters,
   reauthLimiter,

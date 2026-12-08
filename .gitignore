@@ -5,9 +5,6 @@ data/
 .env.docker
 coverage/
 
-# Local visual references
-/moodboard/
-
 # OS / editor cruft
 .DS_Store
 
@@ -16,6 +13,3 @@ coverage/
 .superpowers/
 .workflow-label
 
-# Docs and design scratch are kept local, not version-controlled
-docs/
-moodboard/

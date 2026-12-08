@@ -1,145 +1,114 @@
-const { DraftkiteClient } = require('../mcp/lib/client.cjs');
+// tests/mcp-client.test.js — read-only DraftKite MCP HTTP client (no DB).
+const { DraftkiteClient, DraftkiteError } = require('../mcp/lib/client.cjs');
 
-// A fake fetch that records all calls and returns a canned response.
-function fakeFetch(response) {
+// Fake fetch: routes by URL to canned { status, json | bytes, headers }.
+function fakeFetch(routes) {
   const calls = [];
   const fn = async (url, opts = {}) => {
     calls.push({ url, opts });
-    const headers = response.headers || {};
+    const key = Object.keys(routes).find(k => url.endsWith(k)) ;
+    const r = key ? routes[key] : { status: 404, json: { code: 'NOT_FOUND', message: 'nope' } };
+    const body = r.bytes != null ? Buffer.from(r.bytes) : Buffer.from(JSON.stringify(r.json ?? {}));
+    const headers = r.headers || {};
     return {
-      ok: response.ok !== false,
-      status: response.status || 200,
-      headers: { get: (h) => headers[h.toLowerCase()] || headers[h] || null },
-      async json() { return response.json; },
-      async text() { return response.text != null ? response.text : ''; },
-      // Return a correctly-sized ArrayBuffer, like a real Response. Buffer.from(s).buffer
-      // would hand back the Buffer pool's whole backing store, not just these bytes.
-      async arrayBuffer() {
-        const b = Buffer.from(response.text || '');
-        return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
-      },
+      ok: (r.status || 200) < 400,
+      status: r.status || 200,
+      headers: { get: (h) => headers[h.toLowerCase()] ?? null },
+      body: null,
+      async arrayBuffer() { return body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength); },
     };
   };
   fn.calls = calls;
   return fn;
 }
 
-function makeClient(fetchImpl) {
-  return new DraftkiteClient({ baseUrl: 'https://host.example.com', token: 'ID.secret', fetchImpl });
-}
+const BASE = 'https://host.example.com';
+const mk = (f, extra = {}) => new DraftkiteClient({ baseUrl: BASE, token: 'ID.secret', fetchImpl: f, ...extra });
 
-test('list() GETs /api/v2/prototypes and returns the prototypes array', async () => {
-  const protoList = [{ id: 'p1', name: 'Test' }];
-  const f = fakeFetch({ json: { prototypes: protoList } });
-  const out = await makeClient(f).list();
-  expect(f.calls[0].url).toBe('https://host.example.com/api/v2/prototypes');
-  expect((f.calls[0].opts.method || 'GET')).toBe('GET');
+test('requires a token and a base URL', () => {
+  expect(() => new DraftkiteClient({ baseUrl: BASE })).toThrow(/TOKEN/);
+  expect(() => new DraftkiteClient({ token: 't' })).toThrow(/URL/);
+});
+
+test('sends the bearer token, GET only, and never follows redirects', async () => {
+  const f = fakeFetch({ '/api/v2/context': { json: { userId: 'u' } } });
+  await mk(f).context();
+  expect(f.calls[0].opts.method).toBe('GET');
   expect(f.calls[0].opts.headers.Authorization).toBe('Bearer ID.secret');
-  expect(out).toEqual(protoList);
+  expect(f.calls[0].opts.redirect).toBe('error');
 });
 
-test('feedback(id) GETs the v2 threads endpoint with open filter', async () => {
-  const f = fakeFetch({ json: { threads: [], nextCursor: null, complete: true } });
-  const out = await makeClient(f).feedback('p1');
-  expect(f.calls[0].url).toMatch('/api/v2/prototypes/p1/threads');
-  expect(f.calls[0].url).toContain('state=open');
-  expect(out.threads).toEqual([]);
-});
-
-test('feedback(id, { state: "all" }) passes state param', async () => {
-  const f = fakeFetch({ json: { threads: [] } });
-  await makeClient(f).feedback('p1', { state: 'all' });
-  expect(f.calls[0].url).toContain('state=all');
-});
-
-test('sourceV2(id) returns bytes and version headers', async () => {
+test('list() follows nextCursor across pages', async () => {
   const f = fakeFetch({
-    text: '<html>v2</html>',
-    headers: {
-      'x-draftkite-version': '3',
-      'x-draftkite-version-id': 'vid123',
-      'x-draftkite-source-sha256': 'abc123',
-      'x-draftkite-content-type': 'html',
-    },
+    '/api/v2/prototypes': { json: { prototypes: [{ id: 'b' }], nextCursor: 'b' } },
+    '/api/v2/prototypes?cursor=b': { json: { prototypes: [{ id: 'a' }], nextCursor: null } },
   });
-  const c = makeClient(f);
-  const result = await c.sourceV2('p1');
-  expect(f.calls[0].url).toBe('https://host.example.com/api/v2/prototypes/p1/source');
-  expect(result.bytes).toBe('<html>v2</html>');
-  expect(result.version).toBe('3');
-  expect(result.versionId).toBe('vid123');
-  expect(result.sha256).toBe('abc123');
+  expect((await mk(f).list()).map(p => p.id)).toEqual(['b', 'a']);
 });
 
-test('sourceV2(id, version) adds ?version=N', async () => {
-  const f = fakeFetch({ text: '<html/>', headers: {} });
-  await makeClient(f).sourceV2('p1', 2);
-  expect(f.calls[0].url).toBe('https://host.example.com/api/v2/prototypes/p1/source?version=2');
-});
-
-test('versions(id) GETs the v2 versions list', async () => {
-  const f = fakeFetch({ json: [{ version: 2, status: 'published', isCurrent: true }] });
-  await makeClient(f).versions('p1');
-  expect(f.calls[0].url).toBe('https://host.example.com/api/v2/prototypes/p1/versions');
-});
-
-test('pushVersionV2 POSTs multipart with sourceBaseVersion and sourceBaseSha256', async () => {
-  const f = fakeFetch({ status: 201, json: { version: 3, id: 'vid3', status: 'draft' } });
-  const out = await makeClient(f).pushVersionV2('p1', {
-    buffer: Buffer.from('<html>x</html>'), filename: 'checkout.html', note: 'fix',
-    sourceBaseVersion: 2, sourceBaseSha256: 'deadbeef',
+test('allThreads() fetches every page with state=all by default', async () => {
+  const f = fakeFetch({
+    '/threads?state=all&limit=100': { json: { threads: [{ id: 't3' }, { id: 't2' }], nextCursor: 't2' } },
+    '/threads?state=all&cursor=t2&limit=100': { json: { threads: [{ id: 't1' }], nextCursor: null } },
   });
-  const { url, opts } = f.calls[0];
-  expect(url).toBe('https://host.example.com/api/v2/prototypes/p1/versions');
-  expect(opts.method).toBe('POST');
-  expect(opts.headers.Authorization).toBe('Bearer ID.secret');
-  expect(opts.body).toBeInstanceOf(FormData);
-  expect(opts.body.get('note')).toBe('fix');
-  expect(opts.body.get('sourceBaseVersion')).toBe('2');
-  expect(opts.body.get('sourceBaseSha256')).toBe('deadbeef');
-  expect(opts.body.get('file')).toBeInstanceOf(Blob);
-  expect(out).toEqual({ version: 3, id: 'vid3', status: 'draft' });
+  const out = await mk(f).allThreads('p1');
+  expect(out.threads.map(t => t.id)).toEqual(['t3', 't2', 't1']);
+  expect(out.truncated).toBe(false);
 });
 
-test('publishV2 PUTs JSON with version and publicationRevision', async () => {
-  const f = fakeFetch({ json: { version: 3, status: 'published' } });
-  const c = makeClient(f);
-  await c.publishV2('p1', 3, { publicationRevision: 7 });
-  expect(f.calls[0].opts.method).toBe('PUT');
-  expect(f.calls[0].opts.headers['Content-Type']).toBe('application/json');
-  expect(JSON.parse(f.calls[0].opts.body)).toEqual({ version: 3, publicationRevision: 7 });
+test('allThreads() stops at maxThreads and reports truncation', async () => {
+  const f = fakeFetch({
+    '/threads?state=all&limit=100': { json: { threads: [{ id: 't2' }], nextCursor: 't2' } },
+  });
+  const out = await mk(f).allThreads('p1', { maxThreads: 1 });
+  expect(out.truncated).toBe(true);
 });
 
-test('publishV2 omits publicationRevision when not given', async () => {
-  const f = fakeFetch({ json: { version: 3, status: 'published' } });
-  await makeClient(f).publishV2('p1', 3);
-  expect(JSON.parse(f.calls[0].opts.body)).toEqual({ version: 3 });
+test('non-2xx throws DraftkiteError with status, code and server message', async () => {
+  const f = fakeFetch({ '/api/v2/prototypes/x': { status: 404, json: { code: 'NOT_FOUND', message: 'Prototype not found.' } } });
+  const err = await mk(f).getPrototype('x').catch(e => e);
+  expect(err).toBeInstanceOf(DraftkiteError);
+  expect(err.status).toBe(404);
+  expect(err.code).toBe('NOT_FOUND');
+  expect(err.message).toMatch(/Prototype not found/);
 });
 
-test('a non-2xx response throws a DraftkiteError with .status and .code', async () => {
-  const f = fakeFetch({ ok: false, status: 409, json: { code: 'PUBLICATION_CHANGED', message: 'stale' } });
-  const err = await makeClient(f).publishV2('p1', 3).catch(e => e);
-  expect(err.status).toBe(409);
-  expect(err.code).toBe('PUBLICATION_CHANGED');
-  expect(err.body.message).toBe('stale');
+test('screenshot() returns bytes and mime type', async () => {
+  const f = fakeFetch({ '/screenshot': { bytes: 'PNGDATA', headers: { 'content-type': 'image/png' } } });
+  const out = await mk(f).screenshot('p', 't');
+  expect(out.bytes.toString()).toBe('PNGDATA');
+  expect(out.mimeType).toBe('image/png');
 });
 
-test('resolveThread PUTs JSON to the resolution endpoint', async () => {
-  const f = fakeFetch({ json: { state: 'addressed' } });
-  const c = makeClient(f);
-  await c.resolveThread('p1', 't1', { action: 'address', addressedVersion: 3, expectedRevision: 1 });
-  expect(f.calls[0].url).toBe('https://host.example.com/api/v2/prototypes/p1/threads/t1/resolution');
-  expect(f.calls[0].opts.method).toBe('PUT');
-  expect(JSON.parse(f.calls[0].opts.body)).toEqual({ action: 'address', addressedVersion: 3, expectedRevision: 1 });
+test('rejects a declared Content-Length over the cap before reading', async () => {
+  const f = fakeFetch({ '/api/v2/context': { json: {}, headers: { 'content-length': '999999' } } });
+  await expect(mk(f, { maxResponseBytes: 10 }).context()).rejects.toThrow(/too large/);
 });
 
-test('context() GETs /api/v2/context', async () => {
-  const f = fakeFetch({ json: { userId: 'u1', scopes: ['prototypes:read'] } });
-  const out = await makeClient(f).context();
-  expect(f.calls[0].url).toBe('https://host.example.com/api/v2/context');
-  expect(out.userId).toBe('u1');
+test('caps a streamed body without Content-Length', async () => {
+  const chunk = new Uint8Array(8);
+  let reads = 0;
+  const fetchImpl = async () => ({
+    ok: true, status: 200,
+    headers: { get: () => null },
+    body: { getReader: () => ({
+      read: async () => (reads++ < 5 ? { done: false, value: chunk } : { done: true }),
+      cancel: async () => {},
+    }) },
+  });
+  await expect(mk(fetchImpl, { maxResponseBytes: 20 }).context()).rejects.toThrow(/too large/);
 });
 
-test('constructor throws when token is missing', () => {
-  expect(() => new DraftkiteClient({ baseUrl: 'x', token: '' })).toThrow(/token/i);
+test('timeout covers the body read, not just headers', async () => {
+  const fetchImpl = async (_url, { signal }) => ({
+    ok: true, status: 200,
+    headers: { get: () => null },
+    body: { getReader: () => ({
+      read: () => new Promise((_res, rej) => signal.addEventListener('abort', () => {
+        const e = new Error('aborted'); e.name = 'AbortError'; rej(e);
+      })),
+      cancel: async () => {},
+    }) },
+  });
+  await expect(mk(fetchImpl, { timeoutMs: 20 }).context()).rejects.toThrow(/timed out/);
 });

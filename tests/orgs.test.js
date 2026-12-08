@@ -70,107 +70,15 @@ async function mkPrototype(orgId, ownerId, name = 'P') {
   beforeAll(async () => { await initDb(); });
   afterAll(async () => { await closeDb(); });
 
-  describe('migration (EMS consolidation)', () => {
-    // The org migration is marker-guarded and idempotent; it folds ALL legacy
-    // data into one org named 'EMS' and makes every existing user an admin of
-    // it. We simulate a legacy state (users + prototypes/tokens with NULL
-    // org_id, marker removed, org_id made nullable again) and re-run initDb.
-    test('folds all legacy users + prototypes + tokens into one EMS org', async () => {
-      await cleanDb();
-      await getDb().query('DELETE FROM schema_migrations WHERE name = $1', ['org-ems-consolidation-v1']);
-      // Drop the NOT NULL enforcement so we can insert legacy (org-less) rows,
-      // exactly as they looked before the consolidation ran.
-      await getDb().query('ALTER TABLE prototypes ALTER COLUMN org_id DROP NOT NULL');
-      await getDb().query('ALTER TABLE api_tokens ALTER COLUMN org_id DROP NOT NULL');
-
-      const u1 = await mkUser(`legacy1-${nanoid(6)}@sap.com`);
-      const u2 = await mkUser(`legacy2-${nanoid(6)}@sap.com`);
-      const p1 = nanoid(12), p2 = nanoid(12);
-      for (const [pid, owner] of [[p1, u1], [p2, u2]]) {
-        await getDb().query(
-          'INSERT INTO prototypes (id, name, filename, share_token, created_at, owner_id) VALUES ($1,$2,$3,$4,$5,$6)',
-          [pid, 'Legacy', `${pid}.html`, nanoid(12), new Date().toISOString(), owner]);
-      }
-      const tok = nanoid(12);
-      await getDb().query(
-        'INSERT INTO api_tokens (id, user_id, token_hash, name, created_at) VALUES ($1,$2,$3,$4,$5)',
-        [tok, u1, 'h', 'legacy', new Date().toISOString()]);
-
-      await initDb(); // runs the EMS consolidation
-
-      const { rows: orgs } = await getDb().query("SELECT id FROM organizations WHERE name = 'EMS'");
-      expect(orgs).toHaveLength(1);
-      const emsId = orgs[0].id;
-      // Both prototypes now belong to EMS.
-      const { rows: pr } = await getDb().query('SELECT org_id FROM prototypes WHERE id IN ($1,$2)', [p1, p2]);
-      expect(pr.every(r => r.org_id === emsId)).toBe(true);
-      // The legacy token moved into EMS too.
-      const { rows: tr } = await getDb().query('SELECT org_id FROM api_tokens WHERE id = $1', [tok]);
-      expect(tr[0].org_id).toBe(emsId);
-      // Both users are admins of EMS.
-      const { rows: mem } = await getDb().query(
-        'SELECT role FROM org_memberships WHERE org_id = $1 AND user_id IN ($2,$3)', [emsId, u1, u2]);
-      expect(mem).toHaveLength(2);
-      expect(mem.every(m => m.role === 'admin')).toBe(true);
-      // Marker recorded.
-      const { rows: mk } = await getDb().query("SELECT 1 FROM schema_migrations WHERE name = 'org-ems-consolidation-v1'");
-      expect(mk).toHaveLength(1);
-    });
-
-    test('enforces NOT NULL org_id on prototypes and api_tokens after the fold', async () => {
-      // After the consolidation the columns must be NOT NULL.
+  describe('schema', () => {
+    // The one-time EMS consolidation fold was retired with the 2026-12 schema
+    // baseline; org_id is now NOT NULL by construction.
+    test('enforces NOT NULL org_id on prototypes and api_tokens', async () => {
       const { rows } = await getDb().query(`
         SELECT table_name, is_nullable FROM information_schema.columns
         WHERE column_name = 'org_id' AND table_name IN ('prototypes','api_tokens')
       `);
       for (const r of rows) expect(r.is_nullable).toBe('NO');
-    });
-
-    test('is idempotent — second initDb does not create a second EMS org', async () => {
-      await initDb();
-      const { rows } = await getDb().query("SELECT COUNT(*)::int AS n FROM organizations WHERE name = 'EMS'");
-      expect(rows[0].n).toBe(1);
-    });
-
-    test('survives a legacy membership whose PK is "m_"+userId (prod FAILED repro)', async () => {
-      // Production crashed on this deploy: the fold inserted membership PKs as
-      // 'm_' || user_id, which collided with legacy org_memberships rows from an
-      // earlier fold that used the SAME id scheme — a PK clash that
-      // ON CONFLICT (org_id,user_id) did not cover, so initDb threw and the
-      // healthcheck never came up. Reproduce: a user with a pre-existing
-      // membership keyed 'm_'+userId in ANOTHER org, then run the EMS fold.
-      await cleanDb();
-      await getDb().query('DELETE FROM schema_migrations WHERE name = $1', ['org-ems-consolidation-v1']);
-      await getDb().query('ALTER TABLE prototypes ALTER COLUMN org_id DROP NOT NULL');
-      await getDb().query('ALTER TABLE api_tokens ALTER COLUMN org_id DROP NOT NULL');
-
-      const u = await mkUser(`collide-${nanoid(6)}@sap.com`);
-      const otherOrg = await mkOrg('Legacy Org');
-      // The landmine: a membership whose PK is exactly what the buggy fold would
-      // generate for this user ('m_' + id), but in a different org.
-      await getDb().query(
-        `INSERT INTO org_memberships (id, org_id, user_id, role, created_at)
-         VALUES ($1,$2,$3,'admin',$4)`,
-        [`m_${u}`, otherOrg, u, new Date().toISOString()]);
-      // An org-less prototype so the fold's trigger condition fires.
-      const pid = nanoid(12);
-      await getDb().query(
-        'INSERT INTO prototypes (id, name, filename, share_token, created_at, owner_id) VALUES ($1,$2,$3,$4,$5,$6)',
-        [pid, 'Legacy', `${pid}.html`, nanoid(12), new Date().toISOString(), u]);
-
-      // Must NOT throw (the bug threw 23505 org_memberships_pkey here).
-      await expect(initDb()).resolves.not.toThrow();
-
-      // The user ends up a member of BOTH orgs: the legacy one (untouched) and EMS.
-      const { rows: ems } = await getDb().query("SELECT id FROM organizations WHERE name = 'EMS'");
-      const { rows: mem } = await getDb().query(
-        'SELECT org_id, role FROM org_memberships WHERE user_id = $1', [u]);
-      const orgIds = mem.map(m => m.org_id);
-      expect(orgIds).toContain(otherOrg);
-      expect(orgIds).toContain(ems[0].id);
-      // EMS membership is admin, and its PK is NOT the colliding 'm_'+userId.
-      const emsMem = mem.find(m => m.org_id === ems[0].id);
-      expect(emsMem.role).toBe('admin');
     });
   });
 

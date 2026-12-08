@@ -57,6 +57,12 @@
   // reopen automatically even if a server persist failed (plan §6).
   let briefDismissedThisLoad = false;
 
+  // Reload the share URL at ?version=N (shared by the switcher and the
+  // new-version notice so both navigate identically).
+  function gotoVersion(v) {
+    window.location.assign((VIEW_BASE || location.pathname) + '?version=' + encodeURIComponent(v));
+  }
+
   function withVersion(url) {
     if (VERSION == null) return url;
     return url + (url.indexOf('?') === -1 ? '?' : '&') + 'version=' + VERSION;
@@ -64,19 +70,16 @@
 
   const TAGS = ['bug', 'copy', 'question', 'idea', 'explanation', 'other'];
   const TAG_LABEL = { bug: 'Bug', copy: 'Copy', question: 'Question', idea: 'Idea', explanation: 'Explanation', other: 'Other' };
-  // Pin/tag hues. These are the --tag-* INK values from the shared design system
-  // (src/views/_base.css) — the one source for annotation-category meaning. They
-  // read as white-on-color pins (all dark enough for a 4.5:1+ contrast with #fff)
-  // and match the admin badge colors so a "bug" is the same red everywhere. Keep
-  // this table in lockstep with the _base.css --tag-* tokens and preview.js.
-  const TAG_COLOR = {
-    bug:         '#c0392b',
-    copy:        '#9a6511',
-    question:    '#1d5fd6',
-    idea:        '#1a7f4b',
-    explanation: '#7c3aed',
-    other:       '#2563eb',
-  };
+  // Pin/tag hues come from the design system: each tag maps to a modifier class
+  // (`fb-tag--<tag>`) that sets the local `--fb-tag` custom property to the
+  // `--fb-tag-<tag>` token (src/views/_base.css, [reviewer-shell] block, which
+  // aliases the canonical --tag-* hues). Pins, chips, pills and range highlights
+  // paint with `var(--fb-tag)`, so a "bug" is the same red everywhere.
+  // `fallback` maps an unknown/missing tag to "other" (pins, sidebar dots).
+  function tagCls(tag, fallback) {
+    if (TAGS.indexOf(tag) !== -1) return 'fb-tag--' + tag;
+    return fallback ? 'fb-tag--other' : '';
+  }
   const CLUSTER_PX = 28;
   const EDIT_WINDOW_MS = 5 * 60 * 1000;
 
@@ -96,39 +99,24 @@
 
   /* ── styles ──
      The reviewer shell is trusted DraftKite chrome and must read as the same
-     product as the admin screens. Every color below resolves through the shared
-     design-system tokens (src/views/_base.css). Because this SDK also runs on the
-     thread page — which loads no base stylesheet — the tokens are (re)declared in
-     a scoped :root block whose VALUES are copied verbatim from _base.css. That
-     keeps the SDK self-contained and deterministic on every host document while
-     staying a single source: change a hue in _base.css, mirror it here. Selectors
-     stay scoped to #__fb-* / .fb-* chrome, so no authored prototype or Markdown
-     content is touched. `--fb-on-primary:#fff` is the readable ink on every
-     cobalt/tag surface; translucent whites remain literal (they layer on cobalt). */
+     product as the admin screens. Every color below is a `--fb-*` token defined
+     ONCE in the shared design system (src/views/_base.css, [reviewer-shell]
+     block, aliasing the base tokens). The shell documents (proto-shell,
+     markdown-shell) link /_base.css; ensureDesignSystem() below adds the link on
+     any other host page (e.g. the thread page) so the tokens always resolve.
+     Selectors stay scoped to #__fb-* / .fb-* chrome, so no authored prototype or
+     Markdown content is touched. Translucent whites/blacks (shadows, ghost pills
+     on cobalt) remain literal rgba. */
+  function ensureDesignSystem() {
+    if (document.querySelector('link[rel="stylesheet"][href="/_base.css"]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/_base.css';
+    document.head.insertBefore(link, document.head.firstChild);
+  }
   const STYLE = `
-    :root {
-      --fb-primary: #2563eb;          /* --primary  (cobalt brand / toolbar) */
-      --fb-primary-hover: #1d4ed8;    /* --primary-hover */
-      --fb-primary-active: #1e40af;   /* --primary-active (comment-mode toolbar, links) */
-      --fb-primary-ink: #ffffff;      /* --primary-ink (text on cobalt) */
-      --fb-primary-tint: #eaf1ff;     /* --primary-tint  (hover rows/icons) */
-      --fb-primary-tint-2: #f4f8ff;   /* --primary-tint-2 */
-      --fb-primary-faint: #fafcff;    /* --primary-faint (subtle row hover) */
-      --fb-primary-ring: #c6dbff;     /* --primary-ring (focus ring) */
-      --fb-surface: #ffffff;          /* --surface (cards, inputs, menus) */
-      --fb-surface-2: #fbfaf8;        /* --surface-2 (subtle raised fill) */
-      --fb-border: #e6e3dd;           /* --border (hairlines) */
-      --fb-border-strong: #b9b3a6;    /* --border-strong (inputs, buttons) */
-      --fb-ink: #282520;              /* --ink (primary text, dark chip) */
-      --fb-ink-soft: #625d54;         /* --ink-soft (secondary text) */
-      --fb-ink-faint: #8a8479;        /* --ink-faint (empty state) */
-      --fb-success: #1a7f4b;          /* --success (toast) */
-      --fb-danger: #c0392b;           /* --danger */
-      --fb-danger-bg: #fdf2f2;        /* --danger-bg */
-      --fb-warning: #9a6511;          /* --warning (unavailable chip ink) */
-      --fb-warning-bg: #fcefd6;       /* --warning-bg */
-      --fb-warning-border: #f0dcae;   /* --notice-border (warm amber hairline) */
-    }
+    ${TAGS.map(t => `.fb-tag--${t} { --fb-tag: var(--fb-tag-${t}); }`).join('\n    ')}
+    mark.__fb-mark { background: color-mix(in srgb, var(--fb-tag) 28%, transparent); color: inherit; border-radius: 2px; cursor: pointer; }
     #__fb-toolbar {
       position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647;
       height: 44px; background: var(--fb-primary);
@@ -138,6 +126,8 @@
       font-size: 13px; box-shadow: 0 1px 3px rgba(0,0,0,.12);
     }
     #__fb-toolbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .fb-toolbar-logo { fill: var(--fb-primary-ink); flex-shrink: 0; }
+    .fb-noshrink { flex-shrink: 0; }
     #__fb-toolbar-title { font-weight: 600; font-size: 13px; color: var(--fb-primary-ink); }
     /* Comment-mode: the single toolbar tints to signal the mode (replaces the
        old separate full-width banner stripe). */
@@ -349,7 +339,8 @@
       display: flex; align-items: center; justify-content: center;
       color: var(--fb-primary-ink); font-size: 12px; font-weight: 700;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 0 0 2px #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 0 0 2px var(--fb-pin-halo);
+      background: var(--fb-tag);
       cursor: pointer; pointer-events: auto;
       transform: translate(-50%,-50%);
     }
@@ -359,17 +350,18 @@
     .fb-pin--dim { opacity: .25; transition: opacity .3s; }
     .fb-cluster--dim { opacity: .25; transition: opacity .3s; }
     @keyframes fb-pulse { 0%,100% { transform: translate(-50%,-50%) scale(1); } 50% { transform: translate(-50%,-50%) scale(1.2); } }
-    @keyframes fb-focus-pulse { 0%,100% { box-shadow: 0 2px 8px rgba(0,0,0,.25),0 0 0 2px #fff; } 50% { box-shadow: 0 2px 8px rgba(0,0,0,.25),0 0 0 8px var(--fb-primary-ring); } }
+    @keyframes fb-focus-pulse { 0%,100% { box-shadow: 0 2px 8px rgba(0,0,0,.25),0 0 0 2px var(--fb-pin-halo); } 50% { box-shadow: 0 2px 8px rgba(0,0,0,.25),0 0 0 8px var(--fb-primary-ring); } }
 
     .fb-cluster {
       position: absolute; width: 32px; height: 32px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       background: var(--fb-ink); color: var(--fb-primary-ink); font-size: 12px; font-weight: 700;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 0 0 2px #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 0 0 2px var(--fb-pin-halo);
       cursor: pointer; pointer-events: auto; transform: translate(-50%,-50%);
     }
     .fb-cluster:hover { transform: translate(-50%,-50%); }
+    .fb-cluster.fb-cluster--collapse { width: 10px; height: 10px; background: var(--fb-border-strong); }
 
     /* pin popover */
     .fb-popover {
@@ -385,9 +377,11 @@
       display: inline-block; padding: 2px 8px; border-radius: 20px;
       font-size: 10px; font-weight: 700; text-transform: uppercase;
       letter-spacing: .04em; color: var(--fb-primary-ink); margin-bottom: 6px;
+      background: var(--fb-tag);
     }
     .fb-popover__body { color: var(--fb-ink); white-space: pre-wrap; word-break: break-word; }
     .fb-popover__meta { font-size: 11px; color: var(--fb-ink-soft); margin-top: 4px; }
+    .fb-popover__meta.fb-popover__quote { font-style: italic; margin-top: 0; margin-bottom: 6px; }
     .fb-popover__actions { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--fb-border); }
     .fb-popover__timer { font-size: 10px; color: var(--fb-ink-soft); }
     .fb-popover__btns { display: flex; gap: 4px; }
@@ -432,8 +426,9 @@
       padding: 3px 10px; border-radius: 20px; border: 1.5px solid; font-size: 11px;
       font-weight: 600; cursor: pointer; background: none; font-family: inherit;
       transition: background .12s, color .12s;
+      border-color: var(--fb-tag); color: var(--fb-tag);
     }
-    .fb-tag-pill.active { color: var(--fb-primary-ink) !important; }
+    .fb-tag-pill.active { background: var(--fb-tag); color: var(--fb-primary-ink) !important; }
     #__fb-draft-textarea {
       width: 100%; resize: none; border: 1px solid var(--fb-border-strong); border-radius: 8px;
       padding: 8px 10px; font-size: 13px; font-family: inherit; outline: none;
@@ -474,6 +469,7 @@
       box-shadow: 0 4px 12px rgba(0,0,0,.15);
     }
     #__fb-toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #__fb-toast.fb-toast--error { background: var(--fb-danger); }
 
     .fb-popover__replies {
       margin-top: 8px; padding-top: 8px;
@@ -560,6 +556,7 @@
       font-family: inherit;
     }
     #__fb-sidebar-collapse:hover { color: var(--fb-ink); }
+    #__fb-sidebar-strip #__fb-sidebar-collapse { transform: none; }
 
     /* panels */
     #__fb-sidebar-pins,
@@ -579,7 +576,8 @@
       width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
       color: var(--fb-primary-ink); font-size: 9px; font-weight: 700;
-      box-shadow: 0 1px 3px rgba(0,0,0,.2), 0 0 0 1.5px #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,.2), 0 0 0 1.5px var(--fb-pin-halo);
+      background: var(--fb-tag);
     }
     .fb-sidebar-pin-email {
       font-size: 10px; font-weight: 600; color: var(--fb-primary-active);
@@ -588,12 +586,14 @@
     .fb-sidebar-pin-tag {
       font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
       color: var(--fb-primary-ink); padding: 1px 5px; border-radius: 4px; flex-shrink: 0;
+      background: var(--fb-tag);
     }
     .fb-sidebar-pin-body {
       font-size: 11px; color: var(--fb-ink); line-height: 1.4;
       overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
     }
     .fb-sidebar-pin-replies { font-size: 10px; color: var(--fb-ink-soft); margin-top: 3px; }
+    .fb-sidebar-pin-replies--unresolved { font-style: italic; }
     .fb-sidebar-pin-avail {
       display: inline-flex; align-items: center; gap: 3px;
       margin-top: 4px; font-size: 10px; color: var(--fb-warning);
@@ -660,8 +660,97 @@
     /* Highlight a just-focused general comment item */
     .fb-sidebar-gen-item { transition: background .3s; }
     .fb-gen--highlight { background: var(--fb-primary-tint-2) !important; border-color: var(--fb-primary-ring) !important; }
+
+    /* Keyboard focus for the div-based controls (pins, clusters, sidebar rows). */
+    .fb-pin:focus-visible, .fb-cluster:focus-visible { outline: none; box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 0 0 2px var(--fb-pin-halo), 0 0 0 5px var(--fb-primary-ring); }
+    .fb-sidebar-pin-row:focus-visible { outline: none; border-color: var(--fb-primary); box-shadow: 0 0 0 3px var(--fb-primary-ring); }
+
+    /* Draft composer: kept-draft status + explicit Discard. */
+    #__fb-draft-status { display: none; font-size: 11px; color: var(--fb-ink-soft); margin: -4px 0 8px; }
+    #__fb-draft-status.visible { display: block; }
+    #__fb-draft-discard {
+      display: none; margin-top: 6px; width: 100%; padding: 6px; border-radius: 8px;
+      border: 1px solid var(--fb-border-strong); background: none; color: var(--fb-ink-soft);
+      font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit;
+    }
+    #__fb-draft-discard:hover { background: var(--fb-danger-bg); color: var(--fb-danger); }
+    #__fb-draft-discard.visible { display: block; }
+    /* "Draft saved" dot on the Comment mode button while a kept draft exists. */
+    .fb-mode-btn .fb-draft-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--fb-primary-ink); }
+    .fb-mode-btn.fb-has-draft .fb-draft-dot { display: inline-block; }
+
+    /* Sidebar notices: load error / access error / new-version notice. */
+    #__fb-sidebar-notices { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 8px; }
+    #__fb-sidebar-notices:empty { display: none; }
+    #__fb-sidebar-notices > :first-child { margin-top: 8px; }
+    .fb-sidebar-notice {
+      font-size: 11px; line-height: 1.45; border-radius: 8px; padding: 8px 10px;
+      display: flex; align-items: flex-start; gap: 6px;
+      color: var(--fb-ink); background: var(--fb-primary-tint-2); border: 1px solid var(--fb-primary-ring);
+    }
+    .fb-sidebar-notice--error { color: var(--fb-danger); background: var(--fb-danger-bg); border-color: var(--fb-danger); }
+    .fb-sidebar-notice--warn { color: var(--fb-warning); background: var(--fb-warning-bg); border-color: var(--fb-warning-border); }
+    .fb-sidebar-notice__body { flex: 1; min-width: 0; }
+    .fb-sidebar-notice__link {
+      background: none; border: none; padding: 0; margin-left: 2px; cursor: pointer;
+      font: inherit; font-weight: 600; color: var(--fb-primary-active); text-decoration: underline;
+    }
+    .fb-sidebar-notice__btn {
+      margin-top: 6px; display: inline-block; padding: 3px 10px; border-radius: 6px;
+      border: 1px solid currentColor; background: var(--fb-surface); color: inherit;
+      font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .fb-sidebar-notice__btn:disabled { opacity: .5; cursor: default; }
+    .fb-sidebar-notice__x {
+      flex-shrink: 0; border: none; background: none; cursor: pointer; padding: 0 2px;
+      font-size: 14px; line-height: 1; color: var(--fb-ink-soft);
+    }
+    .fb-sidebar-notice__x:hover { color: var(--fb-ink); }
+
+    /* Bottom-sheet header (narrow screens only). */
+    #__fb-sidebar-sheet-head { display: none; align-items: center; justify-content: space-between; padding: 8px 10px 6px 14px; border-bottom: 1px solid var(--fb-border); flex-shrink: 0; }
+    #__fb-sidebar-sheet-title { font-size: 13px; font-weight: 600; color: var(--fb-ink); }
+    #__fb-sidebar-sheet-close {
+      display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+      border: none; border-radius: 8px; background: none; color: var(--fb-ink-soft); cursor: pointer;
+    }
+    #__fb-sidebar-sheet-close:hover { background: var(--fb-primary-tint); color: var(--fb-ink); }
+    #__fb-sheet-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 2147483643; }
+
+    /* ── narrow screens (< 768px; toggled by matchMedia in JS so the layout
+       maths in layoutFrame/positionDraftCard agree with the CSS) ──
+       The prototype keeps the full viewport width; the sidebar becomes a
+       floating "Comments" pill when collapsed and a bottom sheet when open. */
+    body.__fb-narrow #__fb-toolbar { padding: 0 8px; gap: 6px; }
+    body.__fb-narrow #__fb-toolbar-hint { display: none !important; }
+    /* Phones: icon-only brand + screenshot toggle so the mode switcher fits. */
+    body.__fb-narrow #__fb-toolbar-title, body.__fb-narrow #__fb-shot-label { display: none; }
+    body.__fb-narrow #__fb-sidebar { transition: none; }
+    body.__fb-narrow #__fb-sidebar.collapsed {
+      top: auto; bottom: 16px; right: 12px; width: auto; height: auto;
+      border: 1px solid var(--fb-border); border-radius: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    }
+    body.__fb-narrow #__fb-sidebar.collapsed #__fb-sidebar-strip {
+      flex-direction: row; padding: 8px 14px; width: auto; gap: 6px;
+    }
+    body.__fb-narrow #__fb-sidebar-strip-label { writing-mode: horizontal-tb; transform: none; font-size: 12px; color: var(--fb-ink); }
+    body.__fb-narrow #__fb-sidebar.expanded {
+      top: auto; bottom: 0; left: 0; right: 0; width: 100%;
+      height: min(70vh, calc(100vh - 56px));
+      border-left: none; border-top: 1px solid var(--fb-border);
+      border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.18);
+      z-index: 2147483646;
+    }
+    body.__fb-narrow #__fb-sidebar.expanded #__fb-sidebar-sheet-head { display: flex; }
+    body.__fb-narrow #__fb-sidebar-tabs #__fb-sidebar-collapse { display: none; }
+    body.__fb-narrow.__fb-sheet-open #__fb-sheet-backdrop { display: block; }
+    body.__fb-narrow #__fb-hide-toggle { right: auto; left: 12px; bottom: 16px; }
+    body.__fb-narrow #__fb-draft-card { max-width: calc(100vw - 16px); box-sizing: border-box; }
+    body.__fb-narrow .fb-popover { max-width: calc(100vw - 24px); }
   `;
 
+  ensureDesignSystem();
   const styleEl = document.createElement('style');
   styleEl.textContent = STYLE;
   document.head.appendChild(styleEl);
@@ -676,15 +765,15 @@
   toolbar.id = '__fb-toolbar';
   toolbar.innerHTML = `
     <div id="__fb-toolbar-left">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff" width="18" height="18" style="flex-shrink:0"><path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.46 5.64 14.12L2 17.76V19.17Z"/></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="fb-toolbar-logo" width="18" height="18"><path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.46 5.64 14.12L2 17.76V19.17Z"/></svg>
       <span id="__fb-toolbar-title">DraftKite</span>
       <span id="__fb-toolbar-hint">
-        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" class="fb-noshrink"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span id="__fb-toolbar-hint-text"></span>
       </span>
     </div>
     <div id="__fb-toolbar-right">
-      <button id="__fb-shot-btn" type="button" title="Capture a screenshot of the shared view when you place a comment">
+      <button id="__fb-shot-btn" type="button" aria-label="Screenshots" title="Capture a screenshot of the shared view when you place a comment">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         <span id="__fb-shot-label">Enable screenshots</span>
       </button>
@@ -695,7 +784,7 @@
         </button>
         <button class="fb-mode-btn" data-mode="comment">
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          Comment
+          Comment<span class="fb-draft-dot" aria-hidden="true"></span>
         </button>
       </div>
     </div>
@@ -716,7 +805,7 @@
       sel.appendChild(opt);
     });
     sel.addEventListener('change', function () {
-      window.location.assign(VIEW_BASE + '?version=' + sel.value);
+      gotoVersion(sel.value);
     });
     toolbarLeft.appendChild(sel);
   }
@@ -748,11 +837,17 @@
   sidebar.id = '__fb-sidebar';
   sidebar.innerHTML = `
   <div id="__fb-sidebar-strip" title="Show comments">
-    <button id="__fb-sidebar-collapse" style="transform:none">&#8250;</button>
+    <button id="__fb-sidebar-collapse" type="button" aria-label="Show comments" aria-expanded="false">&#8250;</button>
     <span id="__fb-sidebar-badge">0</span>
     <span id="__fb-sidebar-strip-label">Comments</span>
   </div>
   <div id="__fb-sidebar-main">
+    <div id="__fb-sidebar-sheet-head">
+      <span id="__fb-sidebar-sheet-title">Comments</span>
+      <button id="__fb-sidebar-sheet-close" type="button" aria-label="Close comments">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
     <div id="__fb-sidebar-tabs">
       <button class="fb-sidebar-tab active" data-tab="pins">
         Pins <span class="fb-sidebar-tab-badge" id="__fb-pins-badge">0</span>
@@ -763,8 +858,9 @@
       <button id="__fb-brief-btn" type="button" title="Review brief">
         <span class="fb-brief-dot"></span>Review brief
       </button>
-      <button id="__fb-sidebar-collapse">&#8250;</button>
+      <button id="__fb-sidebar-collapse" type="button" aria-label="Collapse comments" aria-expanded="true">&#8250;</button>
     </div>
+    <div id="__fb-sidebar-notices"></div>
     <div id="__fb-sidebar-pins" class="active">
       <div id="__fb-sidebar-pins-list"></div>
     </div>
@@ -778,6 +874,11 @@
   </div>
 `;
   document.body.appendChild(sidebar);
+
+  // Narrow-screen bottom-sheet backdrop (only displayed via body.__fb-narrow.__fb-sheet-open).
+  const sheetBackdrop = document.createElement('div');
+  sheetBackdrop.id = '__fb-sheet-backdrop';
+  document.body.appendChild(sheetBackdrop);
 
   /* ── hide-comments toggle ── */
   const hideToggleEl = document.createElement('button');
@@ -794,8 +895,8 @@
   draftCard.innerHTML = `
     <div class="fb-draft-header">
       <span class="fb-draft-title">New comment</span>
-      <button class="fb-draft-close" id="__fb-draft-close">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <button class="fb-draft-close" id="__fb-draft-close" type="button" aria-label="Close comment composer (your text is kept)" title="Close — your text is kept">
+        <svg aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
     <div class="fb-draft-selector" id="__fb-draft-selector"></div>
@@ -803,10 +904,12 @@
       <img id="__fb-draft-shot-img" alt="" />
     </div>
     <div class="fb-tag-row" id="__fb-tag-row">
-      ${TAGS.map(t => `<button class="fb-tag-pill" data-tag="${t}" style="border-color:${TAG_COLOR[t]};color:${TAG_COLOR[t]}">${TAG_LABEL[t]}</button>`).join('')}
+      ${TAGS.map(t => `<button type="button" aria-pressed="false" class="fb-tag-pill ${tagCls(t)}" data-tag="${t}">${TAG_LABEL[t]}</button>`).join('')}
     </div>
-    <textarea id="__fb-draft-textarea" rows="4" placeholder="What's your feedback?"></textarea>
-    <button id="__fb-draft-submit" disabled>Post comment</button>
+    <div id="__fb-draft-status" role="status" aria-live="polite"></div>
+    <textarea id="__fb-draft-textarea" rows="4" placeholder="What's your feedback?" aria-label="Comment text"></textarea>
+    <button id="__fb-draft-submit" type="button" disabled title="Post comment (Ctrl/⌘+Enter)">Post comment</button>
+    <button id="__fb-draft-discard" type="button">Discard draft</button>
   `;
   document.body.appendChild(draftCard);
 
@@ -989,8 +1092,130 @@
   let suppressNextClick = false; // swallow the click that ends a selection mouseup
   let openRangePopoverEl = null; // the currently-open range popover element (one at a time)
   let now = Date.now();
+  let loadError = null;          // null | 'auth' | 'generic' — last loadPins() failure
+  let loadingPins = false;
 
   setInterval(() => { now = Date.now(); }, 1000);
+
+  /* ── kept drafts (no silent loss of half-typed text) ──
+     A composer that is closed while it holds non-whitespace text is KEPT, not
+     discarded: mode switches, Esc, click-outside, sidebar/deep-link navigation
+     all stash the text + tag + target, and reopening the composer for the same
+     target (or re-entering Comment mode) restores it. Only a successful post or
+     the explicit "Discard draft" button clears it. Reply / general composers are
+     kept the same way, keyed by parent comment id.
+     Mirrored to sessionStorage (per prototype + version + reviewer) so a reload
+     doesn't lose it either. Screenshot bytes are NEVER persisted — the in-memory
+     copy keeps `shot` for the current page load only. */
+  const DRAFT_STORE_KEY = '__fb_drafts:' + PROTO_ID + ':' + (VERSION == null ? 'cur' : VERSION) + ':' + (EMAIL || 'anon');
+  const GENERAL_REPLY_KEY = '__general__';
+  let keptDrafts = {};   // { [targetKey]: {key,kind,text,tag,page,selector,xPct,yPct,anchor,label,ts, shot?} }
+  let replyDrafts = {};  // { [parentId | '__general__']: text }
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(DRAFT_STORE_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (saved.comments && typeof saved.comments === 'object') keptDrafts = saved.comments;
+      if (saved.replies && typeof saved.replies === 'object') replyDrafts = saved.replies;
+    }
+  } catch (_) {}
+  function persistDrafts() {
+    try {
+      const comments = {};
+      Object.keys(keptDrafts).forEach(k => {
+        const d = Object.assign({}, keptDrafts[k]);
+        delete d.shot; // never store screenshot bytes
+        comments[k] = d;
+      });
+      if (!Object.keys(comments).length && !Object.keys(replyDrafts).length) sessionStorage.removeItem(DRAFT_STORE_KEY);
+      else sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ comments, replies: replyDrafts }));
+    } catch (_) {}
+    renderDraftIndicator();
+  }
+  // Stable key for "the same target". HTML prototypes have no DOM anchor (each
+  // click is a screenshot point), so one kept draft per page is restored into
+  // the next composer opened on that page.
+  function draftKeyFor(d, rd) {
+    const page = currentPageKey();
+    if (rd && rd.anchor) return 'range:' + page + ':' + (rd.anchor.start == null ? '' : rd.anchor.start) + ':' + String(rd.anchor.quote || '').slice(0, 200);
+    if (d && IS_HTML_PROTO) return 'html:' + page;
+    if (d) return 'el:' + page + ':' + (d.selector || '');
+    return null;
+  }
+  function draftTextarea() { return document.getElementById('__fb-draft-textarea'); }
+  // Upsert (text present) or drop (blank) the kept draft for the open composer.
+  function syncKeptDraft() {
+    if (!draft && !rangeDraft) return null;
+    const key = draftKeyFor(draft, rangeDraft);
+    if (!key) return null;
+    const text = draftTextarea().value;
+    if (!text.trim()) { delete keptDrafts[key]; persistDrafts(); return null; }
+    const rec = {
+      key, text, ts: Date.now(), page: currentPageKey(),
+      kind: rangeDraft ? 'range' : (IS_HTML_PROTO ? 'html' : 'el'),
+      tag: rangeDraft ? (rangeDraft.tagSel || null) : (draft.tag || null),
+      label: document.getElementById('__fb-draft-selector').textContent || '',
+    };
+    if (rangeDraft) rec.anchor = rangeDraft.anchor;
+    else { rec.selector = draft.selector || null; rec.xPct = draft.xPct; rec.yPct = draft.yPct; if (draft.shot) rec.shot = draft.shot; }
+    keptDrafts[key] = rec;
+    persistDrafts();
+    return rec;
+  }
+  function latestKeptDraftForPage() {
+    const page = currentPageKey();
+    return Object.values(keptDrafts)
+      .filter(d => d && d.page === page && d.text && d.text.trim())
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0))[0] || null;
+  }
+  function renderDraftIndicator() {
+    const btn = toolbar.querySelector('.fb-mode-btn[data-mode="comment"]');
+    if (!btn) return;
+    const has = Object.keys(keptDrafts).length > 0;
+    btn.classList.toggle('fb-has-draft', has);
+    btn.title = has ? 'Comment — you have an unsent draft' : '';
+  }
+  function setReplyDraft(id, text) {
+    if (text && text.trim()) replyDrafts[id] = text; else delete replyDrafts[id];
+    persistDrafts();
+  }
+  // Wire a reply/general textarea + its submit button: restore the kept text,
+  // keep it on every keystroke, and submit with Cmd/Ctrl+Enter.
+  function wireReplyComposer(input, btn, id, toggleBtn = true) {
+    if (replyDrafts[id]) { input.value = replyDrafts[id]; if (toggleBtn) btn.disabled = !input.value.trim(); }
+    input.addEventListener('input', () => { setReplyDraft(id, input.value); if (toggleBtn) btn.disabled = !input.value.trim(); });
+    bindSubmitShortcut(input, btn);
+  }
+  function bindSubmitShortcut(input, btn) {
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault(); e.stopPropagation();
+        if (!btn.disabled) btn.click();
+      }
+    });
+  }
+
+  /* ── narrow-screen layout ── */
+  // Below 768px the sidebar never auto-opens and, when opened, is a bottom
+  // sheet over a full-width prototype. Re-evaluated on every breakpoint change.
+  const NARROW_MQ = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+  function isNarrow() { return !!(NARROW_MQ && NARROW_MQ.matches); }
+  // Width the sidebar takes out of the layout (0 when it overlays, i.e. narrow).
+  function sidebarInsetPx() { return isNarrow() ? 0 : (sidebarExpanded ? 260 : 32); }
+  document.body.classList.toggle('__fb-narrow', isNarrow());
+
+  /* ── keyboard activation for div-based controls ── */
+  function makeKeyboardButton(el, label) {
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    if (label) el.setAttribute('aria-label', label);
+    el.addEventListener('keydown', e => {
+      if (e.target !== el) return; // keys typed in nested inputs (reply box) are not activation
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        el.click();
+      }
+    });
+  }
 
   // HTML prototypes have no element pins — hide the Pins tab and default to General.
   if (IS_HTML_PROTO) {
@@ -1025,12 +1250,38 @@
     // Tell the bridge whether to intercept prototype clicks and show the crosshair.
     postToFrame({ type: 'commentMode', on: m === 'comment' });
     if (IS_FRAMED) layoutFrame(); // keep the iframe width in sync on mode change
-    if (m !== 'comment') closeDraft();
+    if (m !== 'comment') closeDraft(); // keeps (stashes) any typed text — see closeDraft
+    else if (!draft && !rangeDraft) resumeKeptDraft();
     renderPinLayer();
     renderRangeLayer();
   }
 
+  // Re-entering Comment mode with a kept draft for this page reopens the
+  // composer on that target with the text + tag restored.
+  function resumeKeptDraft() {
+    const rec = latestKeptDraftForPage();
+    if (!rec) return;
+    if (rec.kind === 'range') {
+      if (IS_HTML_PROTO || !rec.anchor) return;
+      rangeDraft = { anchor: rec.anchor, tagSel: rec.tag || null };
+      draft = null;
+      // Re-select the quoted text so the reviewer sees what they're annotating.
+      try {
+        const r = window.FBAnchor && window.FBAnchor.resolveAnchor(rec.anchor, document.body);
+        const sel = window.getSelection && window.getSelection();
+        if (r && sel) { sel.removeAllRanges(); sel.addRange(r); }
+      } catch (_) {}
+      openDraftCard(rec.label || null);
+    } else {
+      draft = { selector: rec.selector || null, xPct: rec.xPct, yPct: rec.yPct, tag: rec.tag || null, shot: rec.shot || null };
+      rangeDraft = null;
+      openDraftCard(rec.kind === 'el' ? (rec.selector || null) : null);
+      if (rec.shot) showDraftShotPreview(rec.shot);
+    }
+  }
+
   renderHideToggle();
+  renderDraftIndicator(); // reflect a draft kept from earlier this session (sessionStorage)
   hideToggle.addEventListener('click', () => {
     commentsHidden = !commentsHidden;
     renderHideToggle();
@@ -1062,16 +1313,25 @@
       if (openRangePopoverEl) { closeRangePopover(); return; }
       if (unpinActive) { unpinActive(); unpinActive = null; return; }
       if (draft || rangeDraft) { closeDraft(); return; }
+      if (isNarrow() && sidebarExpanded) { setSidebarExpanded(false); return; }
       if (mode !== 'view') setMode('view');
     }
   });
 
   /* ── load pins ── */
+  // A failed load must never look like "no comments": non-OK / network errors
+  // set loadError, which renderSidebar shows as an inline error (Retry), or an
+  // access message for 401/403 (retrying can't help there).
   async function loadPins() {
+    loadingPins = true;
     try {
       const resp = await fetch(withVersion('/api/comments/' + PROTO_ID), { credentials: 'include' });
-      if (resp.ok) {
+      if (!resp.ok) {
+        setLoadError(resp.status === 401 || resp.status === 403 ? 'auth' : 'generic');
+      } else {
         const all = await resp.json();
+        if (!Array.isArray(all)) throw new Error('bad payload');
+        loadError = null;
         pins = all.filter(c => c.element_selector);
         rangeComments = all.filter(c => c.type === 'range' && c.anchor_quote);
         generalComments = all.filter(c => !c.element_selector && c.type !== 'range' && !c.parent_id);
@@ -1083,15 +1343,37 @@
           if (focusId) focusPin(focusId);
         }));
       }
-    } catch (e) {}
+    } catch (e) {
+      setLoadError('generic');
+    } finally {
+      loadingPins = false;
+    }
+  }
+
+  function setLoadError(kind) {
+    loadError = kind;
+    loadingPins = false;
+    // Make the error visible on desktop when the reviewer has no stored
+    // preference (narrow screens keep the sheet closed; the pill shows "!").
+    if (!isNarrow() && !sidebarExpanded && readSidebarPref() === null) setSidebarExpanded(true, false);
+    renderSidebar();
+  }
+
+  function readSidebarPref() {
+    try { return localStorage.getItem('__fb_sidebar_' + PROTO_ID); } catch (_) { return null; }
   }
 
   function setSidebarExpanded(expanded, persist = true) {
     sidebarExpanded = expanded;
     sidebar.classList.toggle('expanded', expanded);
     sidebar.classList.toggle('collapsed', !expanded);
-    const sidebarW = expanded ? '260px' : '32px';
+    document.body.classList.toggle('__fb-sheet-open', expanded && isNarrow());
+    sidebar.querySelectorAll('#__fb-sidebar-collapse').forEach(b => b.setAttribute('aria-expanded', String(expanded)));
+    // Narrow: the sheet overlays the prototype, so it takes no layout width.
+    const sidebarW = sidebarInsetPx() + 'px';
     document.body.style.setProperty('--fb-sidebar-w', sidebarW);
+    // A sheet toggle on a phone must not overwrite the desktop preference.
+    if (isNarrow()) persist = false;
     if (IS_FRAMED) {
       // Framed: resize the iframe instead of padding the body. This makes the
       // sidebar (and toolbar/banner) a hard boundary the prototype cannot cross.
@@ -1109,7 +1391,7 @@
   // fixed 44px in every mode (the comment hint is inline, not a separate stripe).
   function layoutFrame() {
     if (!PROTO_FRAME) return;
-    const sidebarW = sidebarExpanded ? 260 : 32;
+    const sidebarW = sidebarInsetPx(); // 0 on narrow screens: the iframe stays 100vw
     const topOffset = 44; // toolbar height
     PROTO_FRAME.style.top = topOffset + 'px';
     PROTO_FRAME.style.height = 'calc(100vh - ' + topOffset + 'px)';
@@ -1127,19 +1409,27 @@
     const pinsTabCount = pagePins.length + pageRanges.length;
     const totalCount = IS_HTML_PROTO ? generalComments.length : pinsTabCount + generalComments.length;
 
-    const stored = (() => { try { return localStorage.getItem('__fb_sidebar_' + PROTO_ID); } catch (_) { return null; } })();
-    if (stored === null) {
+    // Auto-open when comments exist — desktop only; narrow screens never
+    // auto-open (the sheet would cover the prototype) and an error state keeps
+    // the sidebar as setLoadError left it.
+    if (readSidebarPref() === null && !isNarrow() && !loadError) {
       setSidebarExpanded(totalCount > 0, false);
     }
 
+    renderSidebarNotices();
+
     document.getElementById('__fb-pins-badge').textContent = pinsTabCount;
     document.getElementById('__fb-gen-badge').textContent = generalComments.length;
-    document.getElementById('__fb-sidebar-badge').textContent = totalCount;
+    document.getElementById('__fb-sidebar-badge').textContent = loadError ? '!' : totalCount;
+
+    // With a load error the lists stay empty rather than claiming "no comments".
+    const emptyPins = loadError ? '' : '<div class="fb-sidebar-empty">No pins on this page yet.</div>';
+    const emptyGen = loadError ? '' : '<div class="fb-sidebar-empty">No general comments yet.</div>';
 
     const pinsList = document.getElementById('__fb-sidebar-pins-list');
     pinsList.innerHTML = '';
     if (pinsTabCount === 0) {
-      pinsList.innerHTML = '<div class="fb-sidebar-empty">No pins on this page yet.</div>';
+      pinsList.innerHTML = emptyPins;
     } else {
       pagePins.forEach(p => {
         const avail = p.__avail || 'located';
@@ -1147,7 +1437,7 @@
         row.className = 'fb-sidebar-pin-row' + (avail !== 'located' ? ' fb-sidebar-pin-row--unavailable' : '');
         row.setAttribute('data-pin-id', p.id);
         const tagHtml = p.tag
-          ? `<span class="fb-sidebar-pin-tag" style="background:${TAG_COLOR[p.tag] || TAG_COLOR.other}">${TAG_LABEL[p.tag] || p.tag}</span>`
+          ? `<span class="fb-sidebar-pin-tag ${tagCls(p.tag, true)}">${TAG_LABEL[p.tag] || p.tag}</span>`
           : '';
         const repliesHtml = (p.replies && p.replies.length)
           ? `<div class="fb-sidebar-pin-replies">${p.replies.length} repl${p.replies.length === 1 ? 'y' : 'ies'}</div>`
@@ -1161,7 +1451,7 @@
             : '';
         row.innerHTML = `
           <div class="fb-sidebar-pin-row-head">
-            <div class="fb-sidebar-pin-dot" style="background:${TAG_COLOR[p.tag] || TAG_COLOR.other}">${p.order}</div>
+            <div class="fb-sidebar-pin-dot ${tagCls(p.tag, true)}">${p.order}</div>
             <span class="fb-sidebar-pin-email">${escHtml(p.email)}</span>
             ${tagHtml}
           </div>
@@ -1182,6 +1472,7 @@
         // opens inline in the sidebar — so reading/replying never depends on
         // reproducing the interaction that reveals the element.
         row.addEventListener('click', () => openThread(p.id));
+        makeKeyboardButton(row, 'Open comment ' + p.order + ' by ' + (p.email || 'reviewer'));
         pinsList.appendChild(row);
       });
 
@@ -1189,17 +1480,17 @@
         const row = document.createElement('div');
         row.className = 'fb-sidebar-pin-row';
         const tagHtml = c.tag
-          ? `<span class="fb-sidebar-pin-tag" style="background:${TAG_COLOR[c.tag] || TAG_COLOR.other}">${TAG_LABEL[c.tag] || c.tag}</span>`
+          ? `<span class="fb-sidebar-pin-tag ${tagCls(c.tag, true)}">${TAG_LABEL[c.tag] || c.tag}</span>`
           : '';
         const repliesHtml = (c.replies && c.replies.length)
           ? `<div class="fb-sidebar-pin-replies">${c.replies.length} repl${c.replies.length === 1 ? 'y' : 'ies'}</div>`
           : '';
         const unresolvedHtml = c.__unresolved
-          ? `<div class="fb-sidebar-pin-replies" style="font-style:italic">text no longer present</div>`
+          ? `<div class="fb-sidebar-pin-replies fb-sidebar-pin-replies--unresolved">text no longer present</div>`
           : '';
         row.innerHTML = `
           <div class="fb-sidebar-pin-row-head">
-            <div class="fb-sidebar-pin-dot" style="background:${TAG_COLOR[c.tag] || TAG_COLOR.other}">${c.order || ''}</div>
+            <div class="fb-sidebar-pin-dot ${tagCls(c.tag, true)}">${c.order || ''}</div>
             <span class="fb-sidebar-pin-email">${escHtml(c.email)}</span>
             ${tagHtml}
           </div>
@@ -1221,6 +1512,7 @@
           const mark = document.querySelector(`mark.__fb-mark[data-range-id="${c.id}"]`);
           if (mark) { mark.scrollIntoView({ behavior: 'smooth', block: 'center' }); openRangePopover(c, mark); }
         });
+        makeKeyboardButton(row, 'Open comment ' + (c.order || '') + ' by ' + (c.email || 'reviewer'));
         pinsList.appendChild(row);
       });
     }
@@ -1228,7 +1520,7 @@
     const genList = document.getElementById('__fb-sidebar-gen-list');
     genList.innerHTML = '';
     if (generalComments.length === 0) {
-      genList.innerHTML = '<div class="fb-sidebar-empty">No general comments yet.</div>';
+      genList.innerHTML = emptyGen;
     } else {
       generalComments.forEach(c => {
         const item = document.createElement('div');
@@ -1253,6 +1545,93 @@
     }
   }
 
+  // Notices at the top of the sidebar: load/access errors and the
+  // new-version notice. Rebuilt on every renderSidebar.
+  const VNOTICE_KEY = '__fb_vnotice_' + PROTO_ID + '_' + VERSION;
+  function versionNoticeInfo() {
+    if (VERSION == null || VERSIONS.length < 2) return null;
+    const live = VERSIONS.find(v => v.isCurrent);
+    if (!live || live.version !== VERSION) return null; // only on the latest published version
+    const older = VERSIONS.filter(v => v.version < VERSION).sort((a, b) => b.version - a.version);
+    if (!older.length) return null;
+    // Forward-compatible: if the server ever adds per-version open-comment
+    // counts to data-versions, mention them; otherwise fall back to the
+    // version list alone.
+    const countOf = v => (typeof v.openCommentCount === 'number' ? v.openCommentCount
+      : typeof v.commentCount === 'number' ? v.commentCount : null);
+    const counts = older.map(countOf);
+    const known = counts.every(c => c !== null);
+    const total = known ? counts.reduce((a, b) => a + b, 0) : null;
+    if (known && total === 0) return null; // nothing left behind on earlier versions
+    const target = known ? (older.find(v => countOf(v) > 0) || older[0]) : older[0];
+    return { prev: target.version, total };
+  }
+  function renderSidebarNotices() {
+    const box = document.getElementById('__fb-sidebar-notices');
+    if (!box) return;
+    box.innerHTML = '';
+    if (loadError) {
+      const n = document.createElement('div');
+      n.setAttribute('role', 'alert');
+      const body = document.createElement('div');
+      body.className = 'fb-sidebar-notice__body';
+      if (loadError === 'auth') {
+        n.className = 'fb-sidebar-notice fb-sidebar-notice--warn';
+        body.textContent = "Couldn't load comments — your session may have expired or you no longer have access to this prototype. Reload the page or open your invitation link again.";
+      } else {
+        n.className = 'fb-sidebar-notice fb-sidebar-notice--error';
+        body.appendChild(document.createTextNode("Couldn't load comments."));
+        body.appendChild(document.createElement('br'));
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'fb-sidebar-notice__btn';
+        retry.textContent = loadingPins ? 'Retrying…' : 'Retry';
+        retry.disabled = loadingPins;
+        retry.addEventListener('click', e => {
+          e.stopPropagation();
+          retry.disabled = true;
+          retry.textContent = 'Retrying…';
+          loadPins();
+        });
+        body.appendChild(retry);
+      }
+      n.appendChild(body);
+      box.appendChild(n);
+    }
+    const vi = versionNoticeInfo();
+    let dismissed = false;
+    try { dismissed = localStorage.getItem(VNOTICE_KEY) === '1'; } catch (_) {}
+    if (vi && !dismissed) {
+      const n = document.createElement('div');
+      n.className = 'fb-sidebar-notice';
+      const body = document.createElement('div');
+      body.className = 'fb-sidebar-notice__body';
+      body.appendChild(document.createTextNode(
+        vi.total
+          ? 'This is version ' + VERSION + '. There ' + (vi.total === 1 ? 'is 1 open comment' : 'are ' + vi.total + ' open comments') + ' on earlier versions —'
+          : 'New version ' + VERSION + ' since v' + vi.prev + '. Comments on earlier versions aren\'t shown here —'));
+      const link = document.createElement('button');
+      link.type = 'button';
+      link.className = 'fb-sidebar-notice__link';
+      link.textContent = 'view v' + vi.prev;
+      link.addEventListener('click', e => { e.stopPropagation(); gotoVersion(vi.prev); });
+      body.appendChild(link);
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'fb-sidebar-notice__x';
+      x.setAttribute('aria-label', 'Dismiss version notice');
+      x.innerHTML = '&times;';
+      x.addEventListener('click', e => {
+        e.stopPropagation();
+        try { localStorage.setItem(VNOTICE_KEY, '1'); } catch (_) {}
+        n.remove();
+      });
+      n.appendChild(body);
+      n.appendChild(x);
+      box.appendChild(n);
+    }
+  }
+
   document.getElementById('__fb-sidebar-tabs').addEventListener('click', e => {
     const tabBtn = e.target.closest('.fb-sidebar-tab');
     if (!tabBtn) return;
@@ -1263,10 +1642,39 @@
   });
 
   sidebar.addEventListener('click', e => {
+    if (e.target.closest('#__fb-sidebar-sheet-close')) { setSidebarExpanded(false); return; }
     if (e.target.closest('#__fb-sidebar-collapse') || e.target.closest('#__fb-sidebar-strip')) {
       setSidebarExpanded(!sidebarExpanded);
     }
   });
+  sheetBackdrop.addEventListener('click', () => setSidebarExpanded(false));
+
+  // Breakpoint changes: entering narrow collapses an open desktop sidebar (it
+  // would otherwise become a sheet covering the prototype); leaving narrow
+  // restores the stored desktop preference / auto-open rule.
+  function onBreakpointChange() {
+    const narrow = isNarrow();
+    document.body.classList.toggle('__fb-narrow', narrow);
+    if (narrow) {
+      setSidebarExpanded(false, false);
+    } else {
+      const pref = readSidebarPref();
+      if (pref !== null) setSidebarExpanded(pref === '1', false);
+      else setSidebarExpanded(sidebarExpanded, false);
+      renderSidebar();
+    }
+    if (IS_FRAMED) layoutFrame();
+    if (draft || rangeDraft) positionDraftCard();
+  }
+  if (NARROW_MQ) {
+    if (NARROW_MQ.addEventListener) NARROW_MQ.addEventListener('change', onBreakpointChange);
+    else if (NARROW_MQ.addListener) NARROW_MQ.addListener(onBreakpointChange);
+  }
+
+  wireReplyComposer(
+    document.getElementById('__fb-sidebar-gen-input'),
+    document.getElementById('__fb-sidebar-gen-submit'),
+    GENERAL_REPLY_KEY, false);
 
   document.getElementById('__fb-sidebar-gen-submit').addEventListener('click', async () => {
     const input = document.getElementById('__fb-sidebar-gen-input');
@@ -1283,6 +1691,7 @@
       if (shot) payload.screenshot = shot;
       await postComment(payload);
       input.value = '';
+      setReplyDraft(GENERAL_REPLY_KEY, '');
       await loadPins();
     } catch (_) {
       showToast('Failed to post comment.', true);
@@ -1413,7 +1822,8 @@
     wrap.addEventListener('click', e => e.stopPropagation());
     const ta = wrap.querySelector('textarea');
     const btn = wrap.querySelector('.fb-inline-thread__btn');
-    ta.addEventListener('input', () => { btn.disabled = !ta.value.trim(); });
+    ta.setAttribute('aria-label', 'Reply');
+    wireReplyComposer(ta, btn, id);
     btn.addEventListener('click', async () => {
       const text = ta.value.trim();
       if (!text) return;
@@ -1421,6 +1831,7 @@
       btn.textContent = 'Posting…';
       try {
         await postComment({ type: 'reply', comment: text, parentId: id });
+        setReplyDraft(id, '');
         showToast('Reply posted.');
         await loadPins();
         // loadPins defers its renderSidebar by a double rAF, so re-open the
@@ -1597,9 +2008,10 @@
           renderPinEl(m, c.x + Math.cos(angle) * radius, c.y + Math.sin(angle) * radius);
         });
         const collapseBtn = document.createElement('div');
-        collapseBtn.className = 'fb-cluster';
-        collapseBtn.style.cssText = `left:${c.x}px;top:${c.y}px;width:10px;height:10px;background:var(--fb-border-strong)`;
+        collapseBtn.className = 'fb-cluster fb-cluster--collapse';
+        collapseBtn.style.cssText = `left:${c.x}px;top:${c.y}px`;
         collapseBtn.addEventListener('click', () => { openClusterKey = null; renderPinLayer(); });
+        makeKeyboardButton(collapseBtn, 'Collapse comment group');
         pinContainer.appendChild(collapseBtn);
         clusterElements.push(collapseBtn);
       } else {
@@ -1608,6 +2020,7 @@
         btn.textContent = c.members.length;
         btn.style.cssText = `left:${c.x}px;top:${c.y}px`;
         btn.addEventListener('click', () => { openClusterKey = key; renderPinLayer(); });
+        makeKeyboardButton(btn, c.members.length + ' comments here — expand');
         pinContainer.appendChild(btn);
         clusterElements.push(btn);
       }
@@ -1617,8 +2030,8 @@
     if (draft && pinPositions['__draft__']?.visible) {
       const pos = pinPositions['__draft__'];
       const dPin = document.createElement('div');
-      dPin.className = 'fb-pin fb-pin--draft';
-      dPin.style.cssText = `left:${pos.x}px;top:${pos.y}px;background:${TAG_COLOR[draft.tag || 'other']}`;
+      dPin.className = 'fb-pin fb-pin--draft ' + tagCls(draft.tag, true);
+      dPin.style.cssText = `left:${pos.x}px;top:${pos.y}px`;
       pinContainer.appendChild(dPin);
       pinElements['__draft__'] = dPin;
     }
@@ -1628,10 +2041,11 @@
     const pin = item.pin;
 
     const btn = document.createElement('div');
-    btn.className = 'fb-pin';
+    btn.className = 'fb-pin ' + tagCls(pin.tag, true);
     btn.textContent = item.idx;
-    btn.style.cssText = `left:${x}px;top:${y}px;background:${TAG_COLOR[pin.tag || 'other']}`;
+    btn.style.cssText = `left:${x}px;top:${y}px`;
     btn.dataset.pinId = pin.id;
+    makeKeyboardButton(btn, 'Comment ' + item.idx + ' by ' + (pin.email || 'reviewer') + (pin.tag ? ' (' + (TAG_LABEL[pin.tag] || pin.tag) + ')' : ''));
 
     pinElements[pin.id] = btn;
 
@@ -1659,7 +2073,7 @@
       });
 
       const tagHtml = pin.tag
-        ? `<div class="fb-popover__tag" style="background:${TAG_COLOR[pin.tag]}">${TAG_LABEL[pin.tag]}</div>`
+        ? `<div class="fb-popover__tag ${tagCls(pin.tag)}">${TAG_LABEL[pin.tag]}</div>`
         : '';
 
       const timeStr = new Date(pin.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
@@ -1685,10 +2099,10 @@
           <div class="fb-popover__actions">
             <span class="fb-popover__timer">${formatRemaining(EDIT_WINDOW_MS - ageMs)} left to edit</span>
             <div class="fb-popover__btns">
-              <button class="fb-icon-btn" id="__pop-edit" title="Edit">
+              <button type="button" class="fb-icon-btn" id="__pop-edit" title="Edit" aria-label="Edit comment">
                 <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               </button>
-              <button class="fb-icon-btn fb-icon-btn--danger" id="__pop-del" title="Delete">
+              <button type="button" class="fb-icon-btn fb-icon-btn--danger" id="__pop-del" title="Delete" aria-label="Delete comment">
                 <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
               </button>
             </div>
@@ -1713,7 +2127,7 @@
           ${actionsHtml}
           ${repliesBlock}
           <div class="fb-reply-form">
-            <textarea class="fb-reply-input" rows="1" placeholder="Reply…"></textarea>
+            <textarea class="fb-reply-input" rows="1" placeholder="Reply…" aria-label="Reply"></textarea>
             <button class="fb-reply-btn" disabled>Reply</button>
           </div>`;
 
@@ -1721,7 +2135,7 @@
 
         // Flip popover left if it would overflow the right edge (accounting for sidebar width)
         const popRect = popoverEl.getBoundingClientRect();
-        const sidebarW = sidebarExpanded ? 260 : 32;
+        const sidebarW = sidebarInsetPx();
         if (popRect.right > window.innerWidth - sidebarW - 8) {
           popoverEl.style.left = 'auto';
           popoverEl.style.right = 'calc(100% + 8px)';
@@ -1747,10 +2161,9 @@
 
         const replyInput = popoverEl.querySelector('.fb-reply-input');
         const replyBtn   = popoverEl.querySelector('.fb-reply-btn');
-
-        replyInput.addEventListener('input', () => {
-          replyBtn.disabled = !replyInput.value.trim();
-        });
+        // Kept per thread: hover-out / outside-click / Esc close the popover but
+        // the half-typed reply comes back when it reopens.
+        wireReplyComposer(replyInput, replyBtn, pin.id);
 
         replyBtn.addEventListener('click', async e => {
           e.stopPropagation();
@@ -1760,6 +2173,7 @@
           replyBtn.textContent = 'Posting…';
           try {
             await postComment({ type: 'reply', comment: text, parentId: pin.id });
+            setReplyDraft(pin.id, '');
             showToast('Reply posted.');
             reopenPinId = pin.id;
             await loadPins();
@@ -1809,15 +2223,6 @@
   }
 
   /* ── range highlight rendering ── */
-  // TAG_COLOR values are design-system hex (e.g. #c0392b). Build a translucent
-  // fill from a hex color so a range highlight tints the text without hiding it.
-  function tagAlpha(hex, a) {
-    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex).trim());
-    if (!m) return hex; // non-hex fallback: use as-is
-    const r = parseInt(m[1], 16), g = parseInt(m[2], 16), b = parseInt(m[3], 16);
-    return `rgba(${r},${g},${b},${a})`;
-  }
-
   function renderRangeLayer() {
     // unwrap previous marks
     document.querySelectorAll('mark.__fb-mark').forEach(m => {
@@ -1835,7 +2240,7 @@
       const range = window.FBAnchor && window.FBAnchor.resolveAnchor(anchor, document.body);
       if (!range) { c.__unresolved = true; return; }
       c.__unresolved = false;
-      const color = TAG_COLOR[c.tag] || TAG_COLOR.other;
+      const tagClass = tagCls(c.tag, true);
       // Wrap the highlight as one <mark> per intersecting text node. A single
       // surroundContents() throws on any multi-text-node range — which rendered
       // markdown produces constantly (a word next to **bold** / `code` / a link
@@ -1843,8 +2248,8 @@
       // unable to track it on scroll. Per-node marks never throw.
       const marks = (window.FBAnchor && window.FBAnchor.wrapRange(range, document.body, () => {
         const mark = document.createElement('mark');
-        mark.className = '__fb-mark';
-        mark.style.cssText = `background:${tagAlpha(color, 0.28)};color:inherit;border-radius:2px;cursor:pointer`;
+        // Translucent tag tint (mark.__fb-mark rule) so the text stays readable.
+        mark.className = '__fb-mark ' + tagClass;
         mark.dataset.rangeId = c.id;
         return mark;
       })) || [];
@@ -1856,11 +2261,12 @@
       const pos = window.FBAnchor && window.FBAnchor.markerPos(posTarget);
       if (!pos) return;
       const marker = document.createElement('div');
-      marker.className = 'fb-pin';
+      marker.className = 'fb-pin ' + tagClass;
       marker.textContent = c.order || '';
-      marker.style.cssText = `position:fixed;left:${pos.left}px;top:${pos.top}px;background:${color};pointer-events:auto`;
+      marker.style.cssText = `position:fixed;left:${pos.left}px;top:${pos.top}px;pointer-events:auto`;
       marker.dataset.rangeMarker = c.id;
       marker.addEventListener('click', ev => { ev.stopPropagation(); openRangePopover(c, marker); });
+      makeKeyboardButton(marker, 'Comment ' + (c.order || '') + ' by ' + (c.email || 'reviewer'));
       rangeLayer.appendChild(marker);
     });
   }
@@ -1901,7 +2307,7 @@
 
     function renderView() {
       const tagHtml = c.tag
-        ? `<div class="fb-popover__tag" style="background:${TAG_COLOR[c.tag]}">${TAG_LABEL[c.tag]}</div>`
+        ? `<div class="fb-popover__tag ${tagCls(c.tag)}">${TAG_LABEL[c.tag]}</div>`
         : '';
       const timeStr = new Date(c.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 
@@ -1909,10 +2315,10 @@
         <div class="fb-popover__actions">
           <span class="fb-popover__timer">${formatRemaining(EDIT_WINDOW_MS - ageMs)} left to edit</span>
           <div class="fb-popover__btns">
-            <button class="fb-icon-btn" id="__rpop-edit" title="Edit">
+            <button type="button" class="fb-icon-btn" id="__rpop-edit" title="Edit" aria-label="Edit comment">
               <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
-            <button class="fb-icon-btn fb-icon-btn--danger" id="__rpop-del" title="Delete">
+            <button type="button" class="fb-icon-btn fb-icon-btn--danger" id="__rpop-del" title="Delete" aria-label="Delete comment">
               <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
             </button>
           </div>
@@ -1931,7 +2337,7 @@
         : '';
 
       const quoteBlock = c.anchor_quote
-        ? `<div class="fb-popover__meta" style="font-style:italic;margin-top:0;margin-bottom:6px;color:var(--fb-ink-soft)">“${escHtml(String(c.anchor_quote).slice(0, 80))}${String(c.anchor_quote).length > 80 ? '…' : ''}”</div>`
+        ? `<div class="fb-popover__meta fb-popover__quote">“${escHtml(String(c.anchor_quote).slice(0, 80))}${String(c.anchor_quote).length > 80 ? '…' : ''}”</div>`
         : '';
 
       pop.innerHTML = `${tagHtml}
@@ -1941,7 +2347,7 @@
         ${actionsHtml}
         ${repliesBlock}
         <div class="fb-reply-form">
-          <textarea class="fb-reply-input" rows="1" placeholder="Reply…"></textarea>
+          <textarea class="fb-reply-input" rows="1" placeholder="Reply…" aria-label="Reply"></textarea>
           <button class="fb-reply-btn" disabled>Reply</button>
         </div>`;
 
@@ -1956,7 +2362,7 @@
 
       const replyInput = pop.querySelector('.fb-reply-input');
       const replyBtn = pop.querySelector('.fb-reply-btn');
-      replyInput.addEventListener('input', () => { replyBtn.disabled = !replyInput.value.trim(); });
+      wireReplyComposer(replyInput, replyBtn, c.id);
       replyBtn.addEventListener('click', async ev => {
         ev.stopPropagation();
         const text = replyInput.value.trim();
@@ -1965,6 +2371,7 @@
         replyBtn.textContent = 'Posting…';
         try {
           await postComment({ type: 'reply', comment: text, parentId: c.id });
+          setReplyDraft(c.id, '');
           showToast('Reply posted.');
           closeRangePopover();
           await loadPins();
@@ -1978,7 +2385,7 @@
 
     function renderEdit() {
       const tagHtml = c.tag
-        ? `<div class="fb-popover__tag" style="background:${TAG_COLOR[c.tag]}">${TAG_LABEL[c.tag]}</div>`
+        ? `<div class="fb-popover__tag ${tagCls(c.tag)}">${TAG_LABEL[c.tag]}</div>`
         : '';
       pop.innerHTML = `${tagHtml}
         <textarea rows="3">${escHtml(c.comment)}</textarea>
@@ -2000,7 +2407,7 @@
 
     function position() {
       const r = anchorEl.getBoundingClientRect();
-      const sidebarW = sidebarExpanded ? 260 : 32;
+      const sidebarW = sidebarInsetPx();
       pop.style.left = (r.right + 8) + 'px';
       pop.style.top = Math.max(48, r.top) + 'px';
       const pr = pop.getBoundingClientRect();
@@ -2145,12 +2552,17 @@
     const shotWrap = document.getElementById('__fb-draft-shot-wrap');
     shotWrap.className = 'no-shot';
     document.getElementById('__fb-draft-shot-img').src = '';
-    document.getElementById('__fb-draft-textarea').value = '';
-    document.getElementById('__fb-draft-submit').disabled = true;
-    // reset tags
-    document.querySelectorAll('.fb-tag-pill').forEach(p => { p.classList.remove('active'); p.style.background = 'none'; p.style.color = TAG_COLOR[p.dataset.tag]; });
-    if (draft) draft.tag = null;
-    if (rangeDraft) rangeDraft.tagSel = null;
+    // Restore a kept draft for this same target (text + tag), else start clean.
+    const kept = keptDrafts[draftKeyFor(draft, rangeDraft)] || null;
+    const keptText = kept && kept.text && kept.text.trim() ? kept.text : '';
+    const keptTag = keptText && kept.tag && TAGS.indexOf(kept.tag) !== -1 ? kept.tag : null;
+    document.getElementById('__fb-draft-textarea').value = keptText;
+    document.getElementById('__fb-draft-submit').disabled = !keptText.trim();
+    if (draft) draft.tag = keptTag;
+    if (rangeDraft) rangeDraft.tagSel = keptTag;
+    renderTagPills(keptTag);
+    setDraftStatus(keptText ? 'Draft restored.' : '');
+    renderDiscardBtn();
     draftCard.classList.add('visible');
     document.body.classList.add('__fb-draft-open');
     positionDraftCard();
@@ -2187,7 +2599,7 @@
     }
     const cardW = draftCard.offsetWidth || (draftCard.classList.contains('has-shot') ? 480 : 296);
     const cardH = draftCard.offsetHeight || 260;
-    const sidebarW = sidebarExpanded ? 260 : 32;
+    const sidebarW = sidebarInsetPx();
     const GAP = 12, TOP_MIN = 52, MARGIN = 8;
     if (!rect || (rect.width === 0 && rect.height === 0)) {
       // No anchor — keep the historical top-right placement.
@@ -2208,28 +2620,43 @@
     draftCard.style.top = Math.round(top) + 'px';
   }
 
-  document.getElementById('__fb-draft-close').addEventListener('click', closeDraft);
+  function renderTagPills(active) {
+    document.querySelectorAll('.fb-tag-pill').forEach(p => {
+      const on = p.dataset.tag === active;
+      p.classList.toggle('active', on);
+      p.setAttribute('aria-pressed', String(on));
+    });
+  }
+  function setDraftStatus(msg) {
+    const el = document.getElementById('__fb-draft-status');
+    el.textContent = msg || '';
+    el.classList.toggle('visible', !!msg);
+  }
+  function renderDiscardBtn() {
+    document.getElementById('__fb-draft-discard').classList.toggle('visible', !!draftTextarea().value.trim());
+  }
+
+  // The X closes but KEEPS typed text (restored on reopen); Discard drops it.
+  document.getElementById('__fb-draft-close').addEventListener('click', () => closeDraft());
+  document.getElementById('__fb-draft-discard').addEventListener('click', () => closeDraft({ discard: true }));
 
   document.getElementById('__fb-draft-textarea').addEventListener('input', e => {
     document.getElementById('__fb-draft-submit').disabled = !e.target.value.trim();
+    setDraftStatus('');
+    renderDiscardBtn();
+    syncKeptDraft(); // keep sessionStorage current so a reload doesn't lose it
   });
+  bindSubmitShortcut(document.getElementById('__fb-draft-textarea'), document.getElementById('__fb-draft-submit'));
 
   document.getElementById('__fb-tag-row').addEventListener('click', e => {
     const pill = e.target.closest('.fb-tag-pill');
     if (!pill || (!draft && !rangeDraft)) return;
     const t = pill.dataset.tag;
-    const isActive = pill.classList.contains('active');
-    document.querySelectorAll('.fb-tag-pill').forEach(p => { p.classList.remove('active'); p.style.background = 'none'; p.style.color = TAG_COLOR[p.dataset.tag]; });
-    if (!isActive) {
-      pill.classList.add('active');
-      pill.style.background = TAG_COLOR[t];
-      pill.style.color = '#fff';
-      if (draft) draft.tag = t;
-      if (rangeDraft) rangeDraft.tagSel = t;
-    } else {
-      if (draft) draft.tag = null;
-      if (rangeDraft) rangeDraft.tagSel = null;
-    }
+    const next = pill.classList.contains('active') ? null : t;
+    renderTagPills(next);
+    if (draft) draft.tag = next;
+    if (rangeDraft) rangeDraft.tagSel = next;
+    syncKeptDraft();
   });
 
   document.getElementById('__fb-draft-submit').addEventListener('click', async () => {
@@ -2268,7 +2695,7 @@
         }
         if (shot) payload.screenshot = shot;
         const result = await postComment(payload);
-        closeDraft();
+        closeDraft({ discard: true }); // posted: the kept draft is spent
         await loadPins();
         // Text always saved; warn honestly when the screenshot could not be.
         if (result && result.warning === 'screenshot_not_saved') {
@@ -2282,7 +2709,7 @@
         btn.textContent = 'Post comment';
         return;
       }
-      closeDraft();
+      closeDraft({ discard: true });
       await loadPins();
       showToast('Comment added.');
     } catch (_) {
@@ -2292,7 +2719,23 @@
     }
   });
 
-  function closeDraft() {
+  // Close the composer. Default: any non-whitespace text is KEPT (stashed per
+  // target, restored on reopen) — mode switch, Esc, click-out, X and sidebar
+  // navigation all land here. `{ discard: true }` (explicit Discard, or after a
+  // successful post) drops the kept draft instead.
+  function closeDraft(opts) {
+    const discard = !!(opts && opts.discard);
+    if (draft || rangeDraft) {
+      const key = draftKeyFor(draft, rangeDraft);
+      if (discard) {
+        if (key) { delete keptDrafts[key]; persistDrafts(); }
+      } else if (syncKeptDraft()) {
+        showToast('Draft kept — reopen the comment to continue.');
+      }
+    }
+    setDraftStatus('');
+    draftTextarea().value = '';
+    renderDiscardBtn();
     draft = null;
     rangeDraft = null;
     draftCard.classList.remove('visible');
@@ -2346,10 +2789,17 @@
     await loadPins();
   }
 
+  // Computed --fb-marker (screenshot crosshair) — read once, on first capture.
+  let markerColorCache = '';
+  function markerColor() {
+    if (!markerColorCache) markerColorCache = getComputedStyle(document.documentElement).getPropertyValue('--fb-marker').trim();
+    return markerColorCache;
+  }
+
   /* ── toast ── */
   function showToast(msg, isError) {
     toast.textContent = msg;
-    toast.style.background = isError ? 'var(--fb-danger)' : 'var(--fb-success)';
+    toast.classList.toggle('fb-toast--error', !!isError);
     toast.classList.add('visible');
     setTimeout(() => toast.classList.remove('visible'), 2500);
   }
@@ -2503,8 +2953,8 @@
         const fx = vx * sx - cropX;
         const fy = vy * sy - cropY;
         // Canvas 2D takes literal colors (CSS var() does not resolve here), so the
-        // marker is drawn in the design-system cobalt --primary (#2563eb) directly.
-        const MARKER = '#2563eb';
+        // design-system --fb-marker token is read as its computed value.
+        const MARKER = markerColor();
         // Outer ring
         ctx.beginPath();
         ctx.arc(fx, fy, 36, 0, 2 * Math.PI);
@@ -2840,14 +3290,13 @@
 
   loadPins();
   rafId = requestAnimationFrame(recomputePositions);
-  const _storedSidebar = (() => { try { return localStorage.getItem('__fb_sidebar_' + PROTO_ID); } catch (_) { return null; } })();
-  if (_storedSidebar !== null) {
+  const _storedSidebar = readSidebarPref();
+  if (_storedSidebar !== null && !isNarrow()) {
     setSidebarExpanded(_storedSidebar === '1');
   } else {
-    sidebar.classList.add('collapsed');
-    document.body.style.setProperty('--fb-sidebar-w', '32px');
-    if (IS_FRAMED) layoutFrame();
-    else document.body.style.paddingRight = '32px';
+    // No preference yet, or a narrow screen (which always starts collapsed —
+    // the sheet would cover the prototype). Not persisted.
+    setSidebarExpanded(false, false);
   }
 
   // Thread page boot (plan §4): when the page carries data-thread on <body>,

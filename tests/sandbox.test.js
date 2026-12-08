@@ -12,7 +12,7 @@ const hasDb = !!process.env.DATABASE_URL;
 jest.setTimeout(15000);
 
 // In-memory prototype storage so /raw + /view resolve a real HTML document
-// without touching Supabase/disk.
+// without touching disk.
 const HTML_DOC = '<!DOCTYPE html><html><head></head><body><h1>Proto</h1></body></html>';
 const MD_DOC = '# Heading\n\nSome **markdown** with <script>alert(1)</script> embedded HTML.';
 jest.mock('../src/services/storage', () => {

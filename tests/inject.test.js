@@ -90,3 +90,27 @@ test('injectBridge omits data-shell-origin when none supplied (fail-closed bridg
   expect(out).toContain('/sdk/frame-bridge.js');
   expect(out).not.toContain('data-shell-origin');
 });
+
+describe('resolveShellTokens', () => {
+  const { resolveShellTokens } = require('../src/services/inject');
+  const fs = require('fs');
+  const path = require('path');
+
+  test('resolves --fb-* aliases to literal values and drops anything unsafe', () => {
+    const css = `:root{--primary:#123456;--ink:var(--primary)}
+/* --- [reviewer-shell] x --- */
+:root{--fb-primary:var(--primary);--fb-ink:var(--ink);--fb-missing:var(--nope);--fb-bad:red"x;--other:1px}
+/* --- [/reviewer-shell] --- */`;
+    expect(resolveShellTokens(css)).toEqual({ '--fb-primary': '#123456', '--fb-ink': '#123456' });
+  });
+
+  test('returns {} when the block is absent', () => {
+    expect(resolveShellTokens(':root{--a:1}')).toEqual({});
+  });
+
+  test('the real _base.css resolves every reviewer-shell token without var()', () => {
+    const out = resolveShellTokens(fs.readFileSync(path.join(__dirname, '../src/views/_base.css'), 'utf8'));
+    expect(Object.keys(out).length).toBeGreaterThan(20);
+    Object.values(out).forEach(v => expect(v).not.toMatch(/var\(/));
+  });
+});

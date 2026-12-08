@@ -4,7 +4,8 @@ process.env.UPLOADS_PATH = os.tmpdir();
 const hasDb = !!process.env.DATABASE_URL;
 jest.setTimeout(15000);
 
-const { initDb, getDb, closeDb, runAnnotationVersionBackfill } = require('../src/db');
+const { initDb, getDb, closeDb } = require('../src/db');
+const { runAnnotationVersionBackfill } = require('./fixtures');
 const { nanoid } = require('nanoid');
 
 let orgId;

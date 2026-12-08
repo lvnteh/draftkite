@@ -14,7 +14,6 @@
 //   POST /review/:invitationId/link/:secret/enter   → confirm email, establish grant
 //   GET  /review/:invitationId/view                 → clean review shell (needs grant)
 //   GET  /review/:invitationId/raw                   → sandboxed content (needs grant)
-//   POST /review/:invitationId/signout               → drop this prototype's grant
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
@@ -266,12 +265,6 @@ router.get('/:invitationId/raw', async (req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   setGateHeaders(res);
   res.send(output);
-});
-
-router.post('/:invitationId/signout', async (req, res) => {
-  const protoId = await invitationPrototypeId(req.params.invitationId);
-  if (protoId) await reviewerSessions.clearGrant(req, res, protoId);
-  res.redirect('/');
 });
 
 module.exports = router;

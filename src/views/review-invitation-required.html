@@ -7,14 +7,12 @@
 <title>Invitation required — DraftKite (Beta!)</title>
 <link rel="stylesheet" href="/_base.css">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center}
-.card{background:var(--surface);border-radius:16px;border:1px solid var(--border);padding:36px 40px;width:100%;max-width:440px;box-shadow:0 4px 24px rgba(0,0,0,.08);text-align:center}
+/* Page layout only — components (card, field, input, btn, alert) come from /_base.css. */
+body{display:flex;align-items:center;justify-content:center}
+.card--entry{max-width:440px;text-align:center}
 .logo{font-size:22px;font-weight:800;color:var(--primary);margin-bottom:18px;letter-spacing:-.5px}
 h1{font-size:18px;margin-bottom:10px}
 p{font-size:13px;color:var(--ink-soft);line-height:1.6;margin-bottom:14px}
-.btn{display:inline-block;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;background:var(--primary);color:var(--primary-ink);text-decoration:none}
-.btn:hover{background:var(--primary-hover)}
 </style>
 <link rel="stylesheet" href="/entry-art/entry-background.css">
 </head>
@@ -25,12 +23,12 @@ p{font-size:13px;color:var(--ink-soft);line-height:1.6;margin-bottom:14px}
   <span class="entry-scene__right"></span>
   <span class="entry-scene__compact"></span>
 </div>
-<div class="card">
+<div class="card card--entry">
   <div class="logo">DraftKite (Beta!)</div>
   <h1>A personal invitation is required</h1>
   <p>To review this prototype, open the personal invitation link that was shared with you. If you don't have one, ask the person who shared it to send you an invitation.</p>
   <p>If you belong to this workspace, sign in to open it with your account.</p>
-  <a class="btn" href="/admin/login?next=%2Fp%2F{{shareToken}}">Sign in</a>
+  <a class="btn btn-primary" href="/admin/login?next=%2Fp%2F{{shareToken}}">Sign in</a>
 </div>
 </body>
 </html>

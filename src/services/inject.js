@@ -1,4 +1,7 @@
 
+const fs = require('fs');
+const path = require('path');
+
 function escAttr(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -43,9 +46,57 @@ function bridgeScript(shellOrigin) {
   return `<script src="/sdk/frame-bridge.js"${attr}></script>`;
 }
 
+// Reviewer-shell design tokens, resolved to literal values for preview.js.
+// The admin HTML preview runs preview.js INSIDE the sandboxed prototype document,
+// which must not load /_base.css (its global element rules and un-prefixed tokens
+// would restyle or collide with the prototype's own CSS). So the `--fb-*` aliases
+// of the [reviewer-shell] block in src/views/_base.css (the single source) are
+// resolved here against the base :root tokens and handed to preview.js as a
+// data attribute; preview.js scopes them to its own pins/tooltip/marks.
+const BASE_CSS_PATH = path.join(__dirname, '..', 'views', '_base.css');
+let shellTokensCache = null;
+
+function parseDecls(block, into) {
+  const re = /(--[a-z0-9-]+)\s*:\s*([^;{}]+)(?:;|(?=}|$))/gi;
+  let m;
+  while ((m = re.exec(block))) into[m[1]] = m[2].trim();
+  return into;
+}
+
+function resolveShellTokens(css) {
+  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const base = {};
+  // Every top-level `:root{...}` block (theme variants use other selectors).
+  const rootRe = /(^|[}\s]):root\s*\{([^}]*)\}/g;
+  let m;
+  while ((m = rootRe.exec(noComments))) parseDecls(m[2], base);
+  const startTag = '/* --- [reviewer-shell]';
+  const endTag = '/* --- [/reviewer-shell] --- */';
+  const a = css.indexOf(startTag), b = css.indexOf(endTag);
+  if (a === -1 || b === -1 || b < a) return {};
+  const shell = parseDecls(css.slice(a, b).replace(/\/\*[\s\S]*?\*\//g, ''), {});
+  const resolve = (v, depth) => v.replace(/var\(\s*(--[a-z0-9-]+)\s*\)/gi, (_, name) => {
+    const next = base[name];
+    return next == null || depth > 8 ? '' : resolve(next, depth + 1);
+  });
+  const out = {};
+  Object.keys(shell).forEach(k => {
+    if (!/^--fb-[a-z0-9-]+$/.test(k)) return;
+    const v = resolve(shell[k], 0).trim();
+    if (v && !/[;{}<>"]/.test(v)) out[k] = v;
+  });
+  return out;
+}
+
+function shellTokens() {
+  if (shellTokensCache) return shellTokensCache;
+  try { shellTokensCache = resolveShellTokens(fs.readFileSync(BASE_CSS_PATH, 'utf8')); } catch { shellTokensCache = {}; }
+  return shellTokensCache;
+}
+
 function previewScript(protoId, highlightId, commentsJson) {
   return `<script src="/sdk/anchor.js"></script>\n`
-    + `<script src="/sdk/preview.js" data-proto-id="${escAttr(protoId)}" data-highlight-comment="${escAttr(highlightId)}" data-comments="${escAttr(commentsJson)}"></script>`;
+    + `<script src="/sdk/preview.js" data-proto-id="${escAttr(protoId)}" data-highlight-comment="${escAttr(highlightId)}" data-comments="${escAttr(commentsJson)}" data-tokens="${escAttr(JSON.stringify(shellTokens()))}"></script>`;
 }
 
 function matchesAt(html, pos, needle) {
@@ -145,4 +196,4 @@ function injectPreview(html, protoId, highlightId, commentsJson) {
   return html + `\n${tag}\n`;
 }
 
-module.exports = { injectSdk, injectBridge, injectPreview, shellSdkTag };
+module.exports = { injectSdk, injectBridge, injectPreview, shellSdkTag, resolveShellTokens };

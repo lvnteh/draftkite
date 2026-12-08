@@ -201,4 +201,27 @@ async function addOrgMember(userEmail, targetOrgId) {
     expect(res.text).toContain('id="version-upload-form"');
     expect(res.text).toContain('accept=".html"');     // html prototype → accept locked
   });
+
+  test('preview ?version=N serves THAT version\'s bytes; drafts are admin-only', async () => {
+    const agent = request.agent(app);
+    await agent.post('/admin/login').send(`email=${email}&password=${password}`);
+    const draft = await agent.post(`/admin/prototypes/${protoId}/versions`)
+      .attach('file', Buffer.from('<h1>preview-draft-marker</h1>'), 'd.html');
+    expect(draft.status).toBe(201);
+    const n = draft.body.version;
+    const base = `/admin/orgs/${orgId}/prototypes/${protoId}/preview`;
+
+    const d = await agent.get(`${base}?version=${n}`);
+    expect(d.status).toBe(200);
+    expect(d.text).toContain('preview-draft-marker');
+
+    const live = await agent.get(base);
+    expect(live.status).toBe(200);
+    expect(live.text).not.toContain('preview-draft-marker');
+
+    expect((await agent.get(`${base}?version=999`)).status).toBe(404);
+
+    const viewer = await addOrgMember(`ver-viewer-${nanoid(6)}@sap.com`.toLowerCase(), orgId);
+    expect((await viewer.get(`${base}?version=${n}`)).status).toBe(404);
+  });
 });

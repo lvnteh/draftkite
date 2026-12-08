@@ -7,9 +7,9 @@
 <title>Invitation unavailable — DraftKite (Beta!)</title>
 <link rel="stylesheet" href="/_base.css">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center}
-.card{background:var(--surface);border-radius:16px;border:1px solid var(--border);padding:36px 40px;width:100%;max-width:420px;box-shadow:0 4px 24px rgba(0,0,0,.08);text-align:center}
+/* Page layout only — components (card, field, input, btn, alert) come from /_base.css. */
+body{display:flex;align-items:center;justify-content:center}
+.card--entry{max-width:420px;text-align:center}
 .logo{font-size:22px;font-weight:800;color:var(--primary);margin-bottom:18px;letter-spacing:-.5px}
 h1{font-size:18px;margin-bottom:10px}
 p{font-size:13px;color:var(--ink-soft);line-height:1.6}
@@ -23,7 +23,7 @@ p{font-size:13px;color:var(--ink-soft);line-height:1.6}
   <span class="entry-scene__right"></span>
   <span class="entry-scene__compact"></span>
 </div>
-<div class="card">
+<div class="card card--entry">
   <div class="logo">DraftKite (Beta!)</div>
   <h1>This review invitation isn't available</h1>
   <p>The link may have expired, been replaced, or been withdrawn. Please contact the person who shared it with you and ask for a new invitation.</p>

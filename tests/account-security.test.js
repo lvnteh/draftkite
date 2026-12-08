@@ -24,7 +24,6 @@ const adminRouter = require('../src/routes/admin');
 const accountContext = require('../src/middleware/accountContext');
 const accountSessions = require('../src/services/accountSessions');
 const accounts = require('../src/services/accounts');
-const passwords = require('../src/services/passwords');
 
 const PW = 'test-account-passphrase-123';
 

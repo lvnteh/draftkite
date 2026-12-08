@@ -11,8 +11,8 @@ process.env.ADMIN_PASSWORD_HASH = bcrypt.hashSync('secret', 10);
 
 const hasDb = !!process.env.DATABASE_URL;
 
-// Mock Supabase Storage with an in-memory store so upload/read/delete work
-// without live Supabase credentials. Behaves like the real module: getPrototype
+// Mock storage with an in-memory store so upload/read/delete work
+// without touching disk. Behaves like the real module: getPrototype
 // returns what putPrototype stored, or null if absent.
 jest.mock('../src/services/storage', () => {
   const files = new Map();
