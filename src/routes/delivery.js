@@ -4,7 +4,6 @@ const path = require('path');
 const fs = require('fs');
 const { getDb } = require('../db');
 const { injectSdk, injectBridge, shellSdkTag } = require('../services/inject');
-const customerAuth = require('../middleware/customerAuth');
 const config = require('../config');
 const storage = require('../services/storage');
 const versions = require('../services/versions');
@@ -223,7 +222,9 @@ function setHtmlSandboxCsp(res) {
   res.setHeader('Content-Security-Policy', 'sandbox allow-scripts allow-forms');
 }
 
-router.get('/:shareToken/view', customerAuth, async (req, res) => {
+// Authorization happens in resolveServed (account members, personal-invitation
+// reviewers, legacy/member-view sessions); anyone else gets 403.
+router.get('/:shareToken/view', async (req, res) => {
   const resolved = await resolveServed(req, res);
   if (!resolved) return;
   const { proto, documentHtml, contentType, servedVersion, servedVersionId, actor } = resolved;
@@ -286,7 +287,7 @@ router.get('/:shareToken/view', customerAuth, async (req, res) => {
 // Raw HTML-prototype content for the shell iframe. Carries only the lightweight
 // frame-bridge (not the full SDK). Markdown is never served here — it has no
 // iframe — so a markdown token 302s to its in-document /view.
-router.get('/:shareToken/raw', customerAuth, async (req, res) => {
+router.get('/:shareToken/raw', async (req, res) => {
   const resolved = await resolveServed(req, res);
   if (!resolved) return;
   const { documentHtml, contentType } = resolved;

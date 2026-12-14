@@ -53,6 +53,18 @@
       || (document.body && document.body.getAttribute('data-review-brief'))
       || 'null');
   } catch (e) { REVIEW_BRIEF = null; }
+  // Thread entry (canonical thread link → shell ?thread=<rootId>&reply=<replyId>).
+  // When present the SDK opens that thread once comments load, and the review
+  // brief does not auto-open (the discussion keeps priority).
+  let THREAD_ENTRY = null;
+  try {
+    const qs = new URLSearchParams(location.search);
+    const t = qs.get('thread');
+    if (t && /^[A-Za-z0-9_-]{1,64}$/.test(t)) {
+      const r = qs.get('reply');
+      THREAD_ENTRY = { threadId: t, replyId: r && /^[A-Za-z0-9_-]{1,64}$/.test(r) ? r : null };
+    }
+  } catch (_) { THREAD_ENTRY = null; }
   // Session-scoped in-memory suppression: once dismissed this page load, don't
   // reopen automatically even if a server persist failed (plan §6).
   let briefDismissedThisLoad = false;
@@ -3299,12 +3311,12 @@
     setSidebarExpanded(false, false);
   }
 
-  // Thread page boot (plan §4): when the page carries data-thread on <body>,
+  // Thread entry boot (plan §4): when the URL carries ?thread=<id>,
   // open the requested thread after comments load. Runs after loadPins() so
   // the comment list is available.
   (function bootThreadPage() {
-    let threadData;
-    try { threadData = JSON.parse(document.body.getAttribute('data-thread') || 'null'); } catch (_) { return; }
+    // Canonical thread links redirect into the shell with ?thread=<root>&reply=<id>.
+    const threadData = THREAD_ENTRY;
     if (!threadData || !threadData.threadId) return;
     // Wait for loadPins() to populate the lists, then open the thread.
     // A minimal poll (bounded) is simpler and reliable across all comment types.
@@ -3333,12 +3345,12 @@
 
   // Review brief boot (plan §3). Always reflect the sidebar button. Auto-open the
   // welcome ONLY on a normal review entry (the server set autoOpen) and never on
-  // the thread page (data-thread present) — there the discussion keeps priority
+  // a thread entry (?thread present) — there the discussion keeps priority
   // and the brief stays available via the sidebar button with an unseen dot.
   (function bootReviewBrief() {
     updateBriefButton();
     if (!REVIEW_BRIEF) return;
-    const onThreadPage = !!(document.body && document.body.getAttribute('data-thread'));
+    const onThreadPage = !!THREAD_ENTRY;
     if (REVIEW_BRIEF.autoOpen && !REVIEW_BRIEF.seen && !onThreadPage && !briefDismissedThisLoad) {
       // Open before any comment-mode screenshot prompt (the reviewer hasn't
       // entered comment mode yet on a fresh entry, so this naturally precedes it).

@@ -218,19 +218,22 @@ describe('threadQuery.threadUrl', () => {
     expect(res.text).not.toContain('thread root'); // thread text must not leak
   });
 
-  test('authorized reviewer gets thread page with data attributes', async () => {
-    const res = await reviewerAgent.get(`/prototypes/${protoId}/threads/${rootId}`);
-    expect(res.status).toBe(200);
+  test('authorized reviewer is redirected into the review shell with the thread opened', async () => {
+    const res = await reviewerAgent.get(`/prototypes/${protoId}/threads/${rootId}`).redirects(0);
+    expect(res.status).toBe(302);
     expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.text).toContain('data-thread=');
-    expect(res.text).toContain(protoId);
-    expect(res.text).toContain(rootId);
+    const url = new URL(res.headers.location, 'http://x');
+    expect(url.pathname).toMatch(/^\/p\/[^/]+\/view$/);
+    expect(url.searchParams.get('thread')).toBe(rootId);
+    expect(url.searchParams.get('reply')).toBeNull();
   });
 
-  test('authorized reviewer with ?reply= gets thread page', async () => {
-    const res = await reviewerAgent.get(`/prototypes/${protoId}/threads/${rootId}?reply=${replyId}`);
-    expect(res.status).toBe(200);
-    expect(res.text).toContain(replyId);
+  test('authorized reviewer with ?reply= keeps the reply in the shell URL', async () => {
+    const res = await reviewerAgent.get(`/prototypes/${protoId}/threads/${rootId}?reply=${replyId}`).redirects(0);
+    expect(res.status).toBe(302);
+    const url = new URL(res.headers.location, 'http://x');
+    expect(url.searchParams.get('thread')).toBe(rootId);
+    expect(url.searchParams.get('reply')).toBe(replyId);
   });
 
   test('reply ID as thread input redirects to canonical root URL', async () => {
