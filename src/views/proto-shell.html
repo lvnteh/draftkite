@@ -27,9 +27,12 @@
      form UX working; top navigation is NOT allowed (no allow-top-navigation), so
      the prototype can never break out of the frame. The matching
      `Content-Security-Policy: sandbox allow-scripts` header on /raw governs the
-     raw URL when opened directly and all of its descendants. -->
+     raw URL when opened directly and all of its descendants.
+     With CONTENT_ORIGIN set, src is a signed URL on that separate site and the
+     sandbox adds allow-same-origin (so the prototype's own nested frames and
+     storage work); it is still cut off from this app because it is another site. -->
 <iframe id="__fb-proto-frame" src="{{rawSrc}}" title="Prototype"
-        sandbox="allow-scripts allow-forms"></iframe>
+        sandbox="{{frameSandbox}}"></iframe>
 {{sdkTag}}
 </body>
 </html>

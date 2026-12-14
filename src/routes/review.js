@@ -18,6 +18,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const { getDb } = require('../db');
+const contentUrls = require('../services/contentUrls');
 const { injectSdk, injectBridge, shellSdkTag } = require('../services/inject');
 const config = require('../config');
 const storage = require('../services/storage');
@@ -240,9 +241,13 @@ router.get('/:invitationId/view', async (req, res) => {
     // existing iframe.
     const rawVersion = servedVersion != null ? servedVersion : req.query.version;
     const qs = rawVersion != null ? `?version=${encodeURIComponent(rawVersion)}` : '';
-    const rawSrc = `/review/${invitation.id}/raw${qs}`;
+    const frame = contentUrls.shellFrame({
+      prototypeId: proto.id, versionId: servedVersionId, shellOrigin: shellOriginFor(req),
+      legacySrc: `/review/${invitation.id}/raw${qs}`,
+    });
     output = readView('proto-shell.html')
-      .split('{{rawSrc}}').join(rawSrc)
+      .split('{{rawSrc}}').join(frame.src.replace(/&/g, '&amp;').replace(/"/g, '&quot;'))
+      .split('{{frameSandbox}}').join(frame.sandbox)
       .split('{{sdkTag}}').join(shellSdkTag(proto.id, invitation.email, versionCtx));
   }
 

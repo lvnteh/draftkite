@@ -43,7 +43,10 @@
   }
 
   function pageUrl() {
-    try { return window.location.href; } catch (_) { return ''; }
+    // On the separate content origin the document URL is a signed capability
+    // (/c/<token>); never report the token itself (it would end up stored with
+    // comments/navigation). Keep everything else (query, hash routes) intact.
+    try { return window.location.href.replace(/\/c\/[^/?#]+/, '/c/~'); } catch (_) { return ''; }
   }
 
   function announcePage() {

@@ -3,6 +3,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const { getDb } = require('../db');
+const contentUrls = require('../services/contentUrls');
 const { injectSdk, injectBridge, shellSdkTag } = require('../services/inject');
 const config = require('../config');
 const storage = require('../services/storage');
@@ -268,9 +269,13 @@ router.get('/:shareToken/view', async (req, res) => {
     // the shell was served.
     const rawVersion = servedVersion != null ? servedVersion : req.query.version;
     const qs = rawVersion != null ? `?version=${encodeURIComponent(rawVersion)}` : '';
-    const rawSrc = `/p/${req.params.shareToken}/raw${qs}`;
+    const frame = contentUrls.shellFrame({
+      prototypeId: proto.id, versionId: servedVersionId, shellOrigin: shellOriginFor(req),
+      legacySrc: `/p/${req.params.shareToken}/raw${qs}`,
+    });
     output = readView('proto-shell.html')
-      .split('{{rawSrc}}').join(rawSrc)
+      .split('{{rawSrc}}').join(frame.src.replace(/&/g, '&amp;').replace(/"/g, '&quot;'))
+      .split('{{frameSandbox}}').join(frame.sandbox)
       .split('{{sdkTag}}').join(shellSdkTag(proto.id, displayEmail, versionCtx));
   }
 

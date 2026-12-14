@@ -3229,6 +3229,19 @@
   // toggle). We never post anything secret, authenticated, or actionable to the
   // child, so a '*' target leaking to some other document would reveal nothing.
   const FRAME_PRESENTATION_TYPES = { commentMode: true };
+  // The origin the prototype frame presents. Legacy: the frame is served from
+  // this app's own origin with an opaque sandbox, so it presents "null". With a
+  // separate content origin (CONTENT_ORIGIN) the frame is a real, nameable
+  // origin on ANOTHER site — then we expect exactly that origin and can target
+  // it precisely instead of '*'. A frame on our own origin is never trusted as
+  // such (it would mean allow-same-origin on the app origin).
+  const FRAME_ORIGIN = (function () {
+    if (!PROTO_FRAME) return 'null';
+    try {
+      const o = new URL(PROTO_FRAME.getAttribute('src') || '', location.href).origin;
+      return o && o !== 'null' && o !== location.origin ? o : 'null';
+    } catch (_) { return 'null'; }
+  })();
   function postToFrame(msg) {
     if (!IS_FRAMED || !PROTO_FRAME || !PROTO_FRAME.contentWindow) return;
     // Defence-in-depth: refuse to broadcast anything that isn't a known
@@ -3236,7 +3249,7 @@
     // sensitive data to a wildcard target.
     if (!msg || !FRAME_PRESENTATION_TYPES[msg.type]) return;
     try {
-      PROTO_FRAME.contentWindow.postMessage(Object.assign({ __fb: true }, msg), '*');
+      PROTO_FRAME.contentWindow.postMessage(Object.assign({ __fb: true }, msg), FRAME_ORIGIN === 'null' ? '*' : FRAME_ORIGIN);
     } catch (_) {}
   }
 
@@ -3245,12 +3258,12 @@
       // Trust gate (both conditions required):
       //   1. The message must originate from OUR iframe's window — a sibling
       //      window, a popup, or window.top cannot spoof this.
-      //   2. The origin must be the opaque "null" the sandbox produces. The
-      //      prototype can NEVER present the app origin (it has no
-      //      allow-same-origin), so anything claiming the app origin here is a
-      //      forgery from a non-sandboxed context and is rejected.
+      //   2. The origin must be the frame's expected origin: the opaque "null"
+      //      of the legacy sandbox, or the separate content origin. The
+      //      prototype can NEVER present the app origin, so anything claiming
+      //      it here is a forgery and is rejected.
       if (!PROTO_FRAME || e.source !== PROTO_FRAME.contentWindow) return;
-      if (e.origin !== 'null') return;
+      if (e.origin !== FRAME_ORIGIN) return;
       const d = e.data;
       if (!d || d.__fb !== true || typeof d.type !== 'string') return;
       // EVERY field below is treated as untrusted attacker-controlled input.

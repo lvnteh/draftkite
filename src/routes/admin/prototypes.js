@@ -3,6 +3,7 @@
 const path = require('path');
 const { nanoid } = require('nanoid');
 const { getDb } = require('../../db');
+const contentUrls = require('../../services/contentUrls');
 const orgs = require('../../services/orgs');
 const config = require('../../config');
 const { injectPreview } = require('../../services/inject');
@@ -503,6 +504,12 @@ async function previewHandler(req, res) {
   const raw = await storage.getPrototype(filename);
   if (raw === null) return res.status(404).send('Prototype file not found.');
   const highlightId = req.query.comment || '';
+  // With a separate content origin, render the preview there (its own site, so
+  // the prototype's nested frames and storage work) via a short-lived signed URL.
+  if (contentUrls.enabled()) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(302, contentUrls.previewUrl({ prototypeId: proto.id, versionId, highlightId: String(highlightId) }));
+  }
   const comments = await annotations.listComments(proto.id, versionId);
   let documentHtml = raw;
   if (contentType === 'markdown') {

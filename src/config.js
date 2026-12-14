@@ -61,6 +61,14 @@ function resolvePositiveInt(envName, def, { allowZero = false } = {}) {
   return n;
 }
 
+function resolveContentOrigin(raw) {
+  if (!raw) return '';
+  let u;
+  try { u = new URL(raw); } catch { throw new Error('CONTENT_ORIGIN must be an absolute http(s) URL.'); }
+  if (!/^https?:$/.test(u.protocol)) throw new Error('CONTENT_ORIGIN must be http(s).');
+  return u.origin;
+}
+
 module.exports = {
   port: parseInt(process.env.PORT || '3000', 10),
   sessionSecret: resolveSessionSecret(),
@@ -71,6 +79,12 @@ module.exports = {
   // Shared password for the pre-launch holding gate on the landing page (/).
   // Empty/unset = no gate. Checked server-side; never shipped to the browser.
   landingPassword: process.env.LANDING_PASSWORD || '',
+  // Separate origin that serves uploaded prototype HTML (e.g.
+  // https://draftkite-content.up.railway.app). When set, prototypes run there
+  // with `allow-same-origin`, so their own nested frames and storage work, while
+  // staying a different SITE from the app (no access to DraftKite sessions).
+  // Unset = the legacy same-origin opaque sandbox.
+  contentOrigin: resolveContentOrigin(process.env.CONTENT_ORIGIN),
   baseUrl: process.env.BASE_URL || 'http://localhost:3000',
   uploadsPath: process.env.UPLOADS_PATH || './uploads',
   databaseUrl: process.env.DATABASE_URL || '',

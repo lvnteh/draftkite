@@ -12,6 +12,8 @@ const apiRouter = require('./routes/api');
 const adminRouter = require('./routes/admin');
 const apiV2Router = require('./routes/apiV2');
 const landingGateRouter = require('./routes/landingGate');
+const contentRouter = require('./routes/content');
+const contentUrls = require('./services/contentUrls');
 const csrf = require('./middleware/csrf');
 const accountContext = require('./middleware/accountContext');
 const storageCleanup = require('./services/storageCleanup');
@@ -35,6 +37,22 @@ app.set('trust proxy', 1);
 // inline styles/scripts — a strict CSP would break served prototypes. Future
 // work: a route-scoped CSP that relaxes only the /p delivery paths.
 app.use(helmet({ contentSecurityPolicy: false }));
+
+// Separate content origin (CONTENT_ORIGIN). Requests addressed to that host get
+// ONLY the signed prototype documents (/c/:token) and the public SDK scripts
+// they load; none of the app (no sessions, admin, API, landing) is reachable
+// there. See src/routes/content.js.
+const sdkStatic = express.static(path.join(__dirname, '../public/sdk'), {
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  },
+});
+const contentApp = express.Router();
+contentApp.use('/sdk', sdkStatic);
+contentApp.use(contentRouter);
+contentApp.use((_req, res) => res.status(404).type('text').send('Not found.'));
+app.use((req, res, next) => (contentUrls.isContentHost(req) ? contentApp(req, res, next) : next()));
 
 app.use(express.urlencoded({ extended: true }));
 // Comment-screenshot dataUrls (base64 PNG) ride in the JSON body of POST
