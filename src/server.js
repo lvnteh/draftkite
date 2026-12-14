@@ -228,8 +228,10 @@ if (require.main === module) {
     // connect-pg-simple never races against a slow-waking Postgres.
     sessionMiddleware = buildSessionMiddleware(pool);
 
-    const server = app.listen(config.port, '0.0.0.0', () => {
-      console.log(`DraftKite running on http://0.0.0.0:${config.port}`);
+    // '::' = dual-stack (IPv6 + IPv4): Railway's private network (used by the
+    // content relay, see relay/) may reach us over IPv6.
+    const server = app.listen(config.port, '::', () => {
+      console.log(`DraftKite running on port ${config.port}`);
     });
 
     // Start the bounded storage-cleanup runner (every 60s, no overlapping

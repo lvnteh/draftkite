@@ -1,0 +1,7 @@
+{
+  "name": "draftkite-content-relay",
+  "private": true,
+  "description": "Forwards DraftKite prototype-content requests from the separate content domain to the app over Railway's private network.",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22" }
+}
