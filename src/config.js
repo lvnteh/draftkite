@@ -68,6 +68,9 @@ module.exports = {
   adminEmail: process.env.ADMIN_EMAIL || '',
   adminPasswordHash: process.env.ADMIN_PASSWORD_HASH || '',
   allowedEmailDomains: ['sap.com', 'emarsys.com'],
+  // Shared password for the pre-launch holding gate on the landing page (/).
+  // Empty/unset = no gate. Checked server-side; never shipped to the browser.
+  landingPassword: process.env.LANDING_PASSWORD || '',
   baseUrl: process.env.BASE_URL || 'http://localhost:3000',
   uploadsPath: process.env.UPLOADS_PATH || './uploads',
   databaseUrl: process.env.DATABASE_URL || '',

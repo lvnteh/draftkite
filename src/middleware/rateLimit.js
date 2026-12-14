@@ -179,8 +179,19 @@ const reviewEntryLimiter = rateLimit({
   message: 'Too many attempts. Please wait and try again.',
 });
 
+// Landing-page holding gate (POST /unlock): bounds guessing the shared password.
+const landingGateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: sharedStore('rl_landing_gate'),
+  message: 'Too many attempts. Please wait and try again.',
+});
+
 module.exports = {
   postOnly,
+  landingGateLimiter,
   mutatingOnly,
   apiWriteLimiter,
   machineApiLimiter,

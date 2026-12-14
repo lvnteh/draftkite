@@ -1200,10 +1200,11 @@
         } else {
           const wrap = box('.workflow > .wrap');
           const steps = box('.steps');
+          const first = box('.surface:nth-child(1)');
           const second = box('.surface:nth-child(2)');
-          const third = box('.surface:nth-child(3)');
           const gutter = (steps.right + demo.left) / 2;
-          const cardGutter = (second.right + third.left) / 2;
+          // The thread drops through the gap between the two surface cards.
+          const cardGutter = (first.right + second.left) / 2;
           const outer = wrap.right - 18;
 
           curve(start.x + 74, start.y + 78, outer - 35, workflow.top + 70, outer, workflow.top + 148);

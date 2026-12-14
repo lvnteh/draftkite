@@ -11,6 +11,7 @@ const threadsRouter = require('./routes/threads');
 const apiRouter = require('./routes/api');
 const adminRouter = require('./routes/admin');
 const apiV2Router = require('./routes/apiV2');
+const landingGateRouter = require('./routes/landingGate');
 const csrf = require('./middleware/csrf');
 const accountContext = require('./middleware/accountContext');
 const storageCleanup = require('./services/storageCleanup');
@@ -146,7 +147,8 @@ app.use('/admin', accountContext, csrf, adminRouter);
 // The GitHub-backed Docs app was split out of DraftKite on 2026-12-08
 // (parked in ../docs). /docs is no longer served.
 
-app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'views/landing.html')));
+// Landing page, behind the optional pre-launch password gate (LANDING_PASSWORD).
+app.use(landingGateRouter);
 
 
 // Shared design-system stylesheet (single source of truth for chrome colors +
